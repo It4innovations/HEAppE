@@ -28,6 +28,12 @@ public static class DateTimeZoneExtension
     }
 
     /// <summary>
+    ///     DateTime.MinValue / MaxValue mean "not set" and cannot be shifted by a time zone offset
+    ///     without falling outside the DateTime range, so they are returned unchanged.
+    /// </summary>
+    private static bool IsUnconvertible(DateTime value) => value == DateTime.MinValue || value == DateTime.MaxValue;
+
+    /// <summary>
     ///     Convert date with specific zone to UTC
     ///     Available zones https://nodatime.org/TimeZones
     /// </summary>
@@ -36,6 +42,7 @@ public static class DateTimeZoneExtension
     /// <returns></returns>
     public static DateTime Convert(this DateTime dateInZone, string zone)
     {
+        if (IsUnconvertible(dateInZone)) return dateInZone;
         zone = NormalizeZone(zone);
         var timeZone = string.IsNullOrEmpty(zone)
             ? DateTimeZoneProviders.Bcl.GetSystemDefault()
@@ -56,6 +63,7 @@ public static class DateTimeZoneExtension
     public static DateTime? ConvertUtcToLocal(this DateTime? utcTime, string zone)
     {
         if (!utcTime.HasValue) return null;
+        if (IsUnconvertible(utcTime.Value)) return utcTime.Value;
         zone = NormalizeZone(zone);
         var timeZone = string.IsNullOrEmpty(zone)
             ? DateTimeZoneProviders.Bcl.GetSystemDefault()
@@ -75,6 +83,7 @@ public static class DateTimeZoneExtension
     /// </summary>
     public static DateTime ConvertUtcToLocal(this DateTime utcTime, string zone)
     {
+        if (IsUnconvertible(utcTime)) return utcTime;
         zone = NormalizeZone(zone);
         var timeZone = string.IsNullOrEmpty(zone)
             ? DateTimeZoneProviders.Bcl.GetSystemDefault()
@@ -96,6 +105,7 @@ public static class DateTimeZoneExtension
     /// <returns></returns>
     public static DateTime Convert(this DateTime dateInZone)
     {
+        if (IsUnconvertible(dateInZone)) return dateInZone;
         var timeZone = DateTimeZoneProviders.Bcl.GetSystemDefault();
         var utcTime = LocalDateTime.FromDateTime(dateInZone).InZoneLeniently(timeZone).ToDateTimeUtc();
         return utcTime;
