@@ -1,6 +1,6 @@
 name: CodeQL
 
-# Advanced setup (replaces GitHub "default setup") so vendored libraries can be excluded via paths-ignore.
+# Advanced setup (replaces GitHub "default setup") so vendored tests/examples can be excluded via paths-ignore.
 # NOTE: default setup must be disabled in Settings > Advanced Security > CodeQL analysis, otherwise uploads are rejected.
 
 on:
