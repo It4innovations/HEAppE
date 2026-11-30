@@ -11,8 +11,9 @@ public static class LogSanitizer
     /// </summary>
     public static string Sanitize(string? value)
     {
-        if (string.IsNullOrEmpty(value)) return value ?? string.Empty;
-        return value.Replace("\r", string.Empty).Replace("\n", string.Empty);
+        // Every value must pass through Replace: an early "return value" branch would be treated
+        // by static analysis (CodeQL cs/log-forging) as an unsanitized path.
+        return (value ?? string.Empty).Replace("\r", string.Empty).Replace("\n", string.Empty);
     }
 
     /// <summary>
