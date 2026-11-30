@@ -16,9 +16,9 @@ public class NullUserOrgService : IUserOrgService
         return Task.FromResult(new UserInfoExtendedModel());
     }
 
-    public Task<CommandTemplatePermissionsModel> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger)
+    public Task<CommandTemplatePermissionsModel?> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger)
     {
-        return Task.FromResult<CommandTemplatePermissionsModel>(null);
+        return Task.FromResult<CommandTemplatePermissionsModel?>(null);
     }
 
     public void ValidatePermissions(CommandTemplatePermissionsModel permissions, string clusterName, string queueName, string accountingString, string commandTemplateName, ILogger logger)

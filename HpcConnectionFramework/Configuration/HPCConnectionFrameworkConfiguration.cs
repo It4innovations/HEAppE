@@ -69,7 +69,7 @@ public sealed class HPCConnectionFrameworkConfiguration
     /// <param name="projectAccountingString"></param>
     /// <param name="scriptName"></param>
     /// <returns></returns>
-    public static string GetPathToScript(string projectAccountingString, string scriptName)
+    public static string GetPathToScript(string? projectAccountingString, string scriptName)
     {
         return GetPathToScript(projectAccountingString, scriptName, null);
     }
@@ -81,7 +81,7 @@ public sealed class HPCConnectionFrameworkConfiguration
     /// <param name="scriptName"></param>
     /// <param name="customConfiguration"></param>
     /// <returns></returns>
-    public static string GetPathToScript(string projectAccountingString, string scriptName, Dictionary<string, string>? customConfiguration)
+    public static string GetPathToScript(string? projectAccountingString, string scriptName, Dictionary<string, string>? customConfiguration)
     {
         var config = ClusterRuntimeConfiguration.For(customConfiguration);
         return config.GetPathToScript(projectAccountingString, scriptName);

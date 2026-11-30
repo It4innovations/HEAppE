@@ -84,7 +84,7 @@ internal class FirecRestSchedulerFactory : SchedulerFactory
         ISshCertificateAuthorityService sshCertificateAuthorityService,
         long? adaptorUserId,
         IExpirioService expirio,
-        string token,
+        string? token,
         ILogger logger)
     {
         string url = FirecRestUtils.GetFirecRestUrl(cluster);

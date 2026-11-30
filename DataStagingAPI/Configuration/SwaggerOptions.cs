@@ -5,25 +5,6 @@ namespace HEAppE.DataStagingAPI.Configuration;
 /// </summary>
 public sealed class SwaggerOptions
 {
-    #region Instances
-
-    /// <summary>
-    ///     Host address with schema
-    /// </summary>
-    private string _host;
-
-    /// <summary>
-    ///     Host postfix address
-    /// </summary>
-    private string _hostPostfix;
-
-    /// <summary>
-    ///     Swagger prefix
-    /// </summary>
-    private string _prefixDocPath;
-
-    #endregion
-
     #region Properties
 
     /// <summary>

@@ -34,6 +34,10 @@ public class CredentialsController : ControllerBase
     /// </summary>
     /// <param name="logger">Logger instance</param>
     /// <param name="memoryCache">Memory cache provider</param>
+    /// <param name="userOrgService">User organization service</param>
+    /// <param name="sshCertificateAuthorityService">SSH Certificate Authority service</param>
+    /// <param name="httpContextKeys">HTTP context keys</param>
+    /// <param name="expirioService">Expirio service</param>
     public CredentialsController(ILogger<ManagementController> logger, IMemoryCache memoryCache, IUserOrgService userOrgService, ISshCertificateAuthorityService sshCertificateAuthorityService, IHttpContextKeys httpContextKeys, IExpirioService expirioService) : base()
     {
         _managementService = new ManagementService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger);

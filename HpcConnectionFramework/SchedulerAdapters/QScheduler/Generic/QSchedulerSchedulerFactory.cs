@@ -58,7 +58,7 @@ internal class QSchedulerSchedulerFactory : SchedulerFactory
         ISshCertificateAuthorityService sshCertificateAuthorityService, 
         long? adaptorUserId,
         IExpirioService expirio,
-        string token,
+        string? token,
         ILogger logger)
     {
         // Over HTTP the user is sent per request (for auditing), so one scheduler per project is enough.

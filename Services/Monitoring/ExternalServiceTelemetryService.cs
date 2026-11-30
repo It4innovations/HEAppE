@@ -15,9 +15,9 @@ namespace HEAppE.Services.Monitoring;
 /// </summary>
 public class ExternalServiceTelemetryService : IExternalServiceTelemetryService
 {
-    private static IExternalServiceTelemetryService _instance;
+    private static IExternalServiceTelemetryService? _instance;
     private readonly Channel<ExternalServiceHealthLog> _channel;
-    private readonly ILogger<ExternalServiceTelemetryService> _logger;
+    private readonly ILogger<ExternalServiceTelemetryService>? _logger;
 
     public ExternalServiceTelemetrySettings Settings { get; }
     public ChannelReader<ExternalServiceHealthLog> Reader => _channel.Reader;
@@ -32,8 +32,8 @@ public class ExternalServiceTelemetryService : IExternalServiceTelemetryService
     }
 
     public ExternalServiceTelemetryService(
-        ExternalServiceTelemetrySettings settings = null,
-        ILogger<ExternalServiceTelemetryService> logger = null)
+        ExternalServiceTelemetrySettings? settings = null,
+        ILogger<ExternalServiceTelemetryService>? logger = null)
     {
         Settings = settings ?? new ExternalServiceTelemetrySettings();
         _logger = logger;
@@ -77,13 +77,13 @@ public class ExternalServiceTelemetryService : IExternalServiceTelemetryService
         string operation,
         long durationMs,
         bool isSuccess,
-        string statusCode = null,
-        string errorMessage = null,
+        string? statusCode = null,
+        string? errorMessage = null,
         long? jobId = null,
         long? taskId = null,
         long? clusterId = null,
-        string endpointOrHost = null,
-        string protocol = null,
+        string? endpointOrHost = null,
+        string? protocol = null,
         string source = "Execution")
     {
         if (!Settings.IsEnabled) return;
@@ -116,8 +116,8 @@ public class ExternalServiceTelemetryService : IExternalServiceTelemetryService
         string operation,
         Func<Task<T>> action,
         long? clusterId = null,
-        string endpointOrHost = null,
-        string protocol = null)
+        string? endpointOrHost = null,
+        string? protocol = null)
     {
         if (!Settings.IsEnabled)
         {
@@ -146,8 +146,8 @@ public class ExternalServiceTelemetryService : IExternalServiceTelemetryService
         string operation,
         Func<Task> action,
         long? clusterId = null,
-        string endpointOrHost = null,
-        string protocol = null)
+        string? endpointOrHost = null,
+        string? protocol = null)
     {
         if (!Settings.IsEnabled)
         {

@@ -13,7 +13,7 @@ public static class ResourceAccountingUtils
     private static readonly DataTable _calculator = new DataTable();
     private static readonly char[] _operators = "+-*/%()".ToCharArray();
 
-    public static void ComputeAccounting(SubmittedTaskInfo dbTaskInfo, SubmittedTaskInfo submittedTaskInfo, ILogger logger, Func<long, ResourceConsumed> getExistingResourceConsumed = null)
+    public static void ComputeAccounting(SubmittedTaskInfo dbTaskInfo, SubmittedTaskInfo submittedTaskInfo, ILogger logger, Func<long, ResourceConsumed?> getExistingResourceConsumed = null)
     {
         if (dbTaskInfo == null || submittedTaskInfo == null)
         {

@@ -218,9 +218,9 @@ public class FirecRestFileSystemManager : AbstractFileSystemManager
         }
     }
 
-    protected override async Task CopyAllAsync(string hostTimeZone, string source, string target, bool overwrite, DateTime? lastModificationLimit, string[] excludedFiles, ClusterAuthenticationCredentials credentials, Cluster cluster, string sshCaToken, string lexisToken)
+    protected override Task CopyAllAsync(string hostTimeZone, string source, string target, bool overwrite, DateTime? lastModificationLimit, string[] excludedFiles, ClusterAuthenticationCredentials credentials, Cluster cluster, string sshCaToken, string lexisToken)
     {
-        throw new NotSupportedException("CopyAllAsync not supported for FirecREST filesystem manager.");
+        return Task.FromException(new NotSupportedException("CopyAllAsync not supported for FirecREST filesystem manager."));
     }
 
     protected override async Task<ICollection<FileInformation>> ListChangedFilesForTaskAsync(string hostTimeZone, string taskClusterDirectoryPath, DateTime? jobSubmitTime, ClusterAuthenticationCredentials clusterAuthenticationCredentials, Cluster cluster, string sshCaToken, string lexisToken)

@@ -22,12 +22,12 @@ public class RoleMappingTests : IDisposable
 
     private static void ResetRoleMapping()
     {
-        RoleMapping.ManagementAdmin = null;
-        RoleMapping.Maintainer = null;
-        RoleMapping.Manager = null;
-        RoleMapping.Submitter = null;
-        RoleMapping.GroupReporter = null;
-        RoleMapping.Reporter = null;
+        RoleMapping.ManagementAdmin = null!;
+        RoleMapping.Maintainer = null!;
+        RoleMapping.Manager = null!;
+        RoleMapping.Submitter = null!;
+        RoleMapping.GroupReporter = null!;
+        RoleMapping.Reporter = null!;
         RoleMapping.Reset();
     }
 
@@ -107,7 +107,7 @@ public class RoleMappingTests : IDisposable
     public void GetRolesForPermission_UnmappedOrNull_ReturnsEmpty()
     {
         RoleMapping.GetRolesForPermission("nonexistent:permission").Should().BeEmpty();
-        RoleMapping.GetRolesForPermission(null).Should().BeEmpty();
+        RoleMapping.GetRolesForPermission(null!).Should().BeEmpty();
         RoleMapping.GetRolesForPermission("").Should().BeEmpty();
     }
 

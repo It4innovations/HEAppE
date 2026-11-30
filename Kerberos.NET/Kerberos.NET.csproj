@@ -2,6 +2,8 @@
   <PropertyGroup>
     <!--TargetFrameworks>netstandard2.0</TargetFrameworks-->
     <TargetFramework>net9.0</TargetFramework>
+    <!-- Vendored third-party code: warnings are not fixed locally to keep it in sync with upstream. -->
+    <NoWarn>$(NoWarn);CA2265;CS8601;SYSLIB0004;SYSLIB0028;SYSLIB0051</NoWarn>
     <Product>Kerberos.NET library</Product>
     <Description>A cross-platform, managed-code Kerberos Ticket parsing, validation, and authentication library.</Description>
     <PackageTags>security kerberos</PackageTags>

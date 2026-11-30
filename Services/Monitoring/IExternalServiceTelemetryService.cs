@@ -30,13 +30,13 @@ public interface IExternalServiceTelemetryService
         string operation,
         long durationMs,
         bool isSuccess,
-        string statusCode = null,
-        string errorMessage = null,
+        string? statusCode = null,
+        string? errorMessage = null,
         long? jobId = null,
         long? taskId = null,
         long? clusterId = null,
-        string endpointOrHost = null,
-        string protocol = null,
+        string? endpointOrHost = null,
+        string? protocol = null,
         string source = "Execution");
 
     /// <summary>
@@ -48,8 +48,8 @@ public interface IExternalServiceTelemetryService
         string operation,
         Func<Task<T>> action,
         long? clusterId = null,
-        string endpointOrHost = null,
-        string protocol = null);
+        string? endpointOrHost = null,
+        string? protocol = null);
 
     /// <summary>
     /// Measures the execution time of an asynchronous action, captures exceptions, and records telemetry automatically.
@@ -60,8 +60,8 @@ public interface IExternalServiceTelemetryService
         string operation,
         Func<Task> action,
         long? clusterId = null,
-        string endpointOrHost = null,
-        string protocol = null);
+        string? endpointOrHost = null,
+        string? protocol = null);
 
     /// <summary>
     /// Streams all queued telemetry logs for background persistence.

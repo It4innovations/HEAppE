@@ -92,7 +92,7 @@ public class ClusterRuntimeConfigurationTests
     [Fact]
     public void ClusterRuntimeConfiguration_ForNullOrEmpty_ReturnsSameDefaultInstance()
     {
-        var config1 = ClusterRuntimeConfiguration.For(null);
+        var config1 = ClusterRuntimeConfiguration.For(null!);
         var config2 = ClusterRuntimeConfiguration.For(new Dictionary<string, string>());
 
         Assert.Same(config1, config2);
@@ -139,7 +139,7 @@ public class ClusterRuntimeConfigurationTests
         var globalConfig = new ConfigurationBuilder()
             .Add(new MemoryConfigurationSource
             {
-                InitialData = new Dictionary<string, string>
+                InitialData = new Dictionary<string, string?>
                 {
                     { "SomeGlobalSetting", "GlobalVal" },
                     { "OverriddenSetting", "GlobalVal2" }

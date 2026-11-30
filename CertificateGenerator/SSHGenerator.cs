@@ -83,7 +83,7 @@ public class SSHGenerator
 
     #region Methods
 
-    public SecureShellKey GetEncryptedSecureShellKey(string username, string passphrase)
+    public SecureShellKey GetEncryptedSecureShellKey(string username, string? passphrase)
     {
         var key = new SecureShellKey
         {

@@ -154,6 +154,9 @@ public class Startup
         {
             options.Filters.Add<LogRequestModelFilter>();
             options.Filters.Add(new AuthorizeFilter());
+            // API models use nullable annotations only for documentation; keep the previous validation behaviour
+            // (non-nullable reference properties/parameters are not implicitly [Required]).
+            options.SuppressImplicitRequiredAttributeForNonNullableReferenceTypes = true;
         }).AddJsonOptions(options =>
         {
             options.JsonSerializerOptions.PropertyNamingPolicy = null;

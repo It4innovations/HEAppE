@@ -9,8 +9,8 @@ public class CredentialResponse
     public string Username { get; set; }
     public ClusterAuthenticationCredentialsAuthType AuthType { get; set; }
     public bool IsGenerated { get; set; }
-    public string? PublicKeyFingerprint { get; set; }
-    public string? PublicKeyExt { get; set; }
+    public string PublicKeyFingerprint { get; set; }
+    public string PublicKeyExt { get; set; }
 
     public long? AdaptorUserId { get; set; }
 

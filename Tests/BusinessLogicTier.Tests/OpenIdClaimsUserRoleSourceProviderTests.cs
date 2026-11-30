@@ -61,7 +61,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         DatabaseSourceConfiguration.AllowUnassignedUsers = false;
 
         JwtTokenIntrospectionConfiguration.IsEnabled = false;
-        LexisAuthenticationConfiguration.BaseAddress = null;
+        LexisAuthenticationConfiguration.BaseAddress = null!;
     }
 
     #region Provider Resolver Tests
@@ -150,11 +150,11 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         SetupMockProjectAndGroup("proj01", 101, 201);
 
         _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("keycloak-user-guid-1234"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser01"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
         _mockUserRepo.Setup(r => r.GetByEmailIgnoreQueryFiltersAsync("testuser@example.com"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -182,11 +182,11 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         SetupMockProjectAndGroup("proj01", 101, 201);
 
         _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("sub-guid-123"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("fallbackuser@example.com"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
         _mockUserRepo.Setup(r => r.GetByEmailIgnoreQueryFiltersAsync("fallbackuser@example.com"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -206,9 +206,9 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         SetupMockProjectAndGroup("proj01", 101, 201);
 
         _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("sub-guid-456"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("sub-guid-456"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -239,7 +239,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         }));
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("unknown_user"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -296,7 +296,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         };
 
         _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("new-sub-guid"))
-            .ReturnsAsync((AdaptorUser?)null);
+            .ReturnsAsync((AdaptorUser)null!);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("existing_user"))
             .ReturnsAsync(existingUser);
 

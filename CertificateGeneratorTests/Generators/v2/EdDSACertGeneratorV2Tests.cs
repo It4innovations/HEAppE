@@ -116,7 +116,7 @@ public class EdDSACertGeneratorV2Tests
         var privateKey = _generator.ToPrivateKeyInPEM();
 
         // Act
-        var publicKey = EdDSACertGeneratorV2.ToPublicKeyInAuthorizedKeysFormatFromPrivateKey(privateKey, null);
+        var publicKey = EdDSACertGeneratorV2.ToPublicKeyInAuthorizedKeysFormatFromPrivateKey(privateKey, null!);
 
         // Assert
         Assert.NotNull(publicKey);
@@ -133,7 +133,7 @@ public class EdDSACertGeneratorV2Tests
         var privateKey = _generator.ToPrivateKeyInPEM();
 
         // Act
-        var publicKey = EdDSACertGeneratorV2.ToPublicKeyInAuthorizedKeysFormatFromPrivateKey(privateKey, null, comment);
+        var publicKey = EdDSACertGeneratorV2.ToPublicKeyInAuthorizedKeysFormatFromPrivateKey(privateKey, null!, comment);
 
         // Assert
         Assert.NotNull(publicKey);

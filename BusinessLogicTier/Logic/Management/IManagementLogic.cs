@@ -73,10 +73,10 @@ public interface IManagementLogic
 
     ClusterProject GetProjectAssignmentToClusterById(long projectId, long clusterId);
     List<ClusterProject> GetProjectAssignmentToClusters(long projectId);
-    ClusterProject CreateProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath,
-        string  projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType);
-    ClusterProject ModifyProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath,
-        string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType);
+    ClusterProject CreateProjectAssignmentToCluster(long projectId, long clusterId, string? scratchStoragePath,
+        string?  projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType);
+    ClusterProject ModifyProjectAssignmentToCluster(long projectId, long clusterId, string? scratchStoragePath,
+        string? projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType);
     void RemoveProjectAssignmentToCluster(long projectId, long clusterId);
 
     Task<List<ClusterInitReport>> InitializeClusterScriptDirectory(long projectId,
@@ -212,7 +212,7 @@ public interface IManagementLogic
 
     StatusCheckLogs StatusErrorLogs(long projectId, DateTime? timeFrom, DateTime? timeTo);
 
-    Task<dynamic> CheckClusterProjectCredentialsStatus();
+    Task<dynamic?> CheckClusterProjectCredentialsStatus();
     AdaptorUserCreated CreateAdaptorUser(string username);
     AdaptorUserCreated ModifyAdaptorUser(string oldUsername, string newUsername);
     AdaptorUserCreated SetAdaptorUserBlockStatus(string username, bool isBlocked);
@@ -230,7 +230,7 @@ public interface IManagementLogic
     Task<JobMonitoringPage> GetJobsMonitoring(int pageSize, long? lastJobId);
     Task<ExternalServicesReport> GetExternalServicesReport(DateTime? from, DateTime? to);
     Task<List<ExternalServiceHealthLog>> GetJobExternalServiceLogs(long jobId);
-    Task<List<ExternalServiceStatistics>> GetExternalServicesStatistics(DateTime? from, DateTime? to, string serviceName = null, long? clusterId = null);
+    Task<List<ExternalServiceStatistics>> GetExternalServicesStatistics(DateTime? from, DateTime? to, string? serviceName = null, long? clusterId = null);
     Task<List<ExternalServiceLiveStatus>> GetExternalServicesLiveStatus();
     Task LogExternalServiceHealth(ExternalServiceHealthLog log);
     Task PurgeOldExternalServiceHealthLogs();

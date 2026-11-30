@@ -2,6 +2,7 @@
     <PropertyGroup>
         <OutputType>Library</OutputType>
         <TargetFramework>net9.0</TargetFramework>
+        <Nullable>annotations</Nullable>
         <AssemblyName>Utils</AssemblyName>
         <RootNamespace>HEAppE.Utils</RootNamespace>
     </PropertyGroup>

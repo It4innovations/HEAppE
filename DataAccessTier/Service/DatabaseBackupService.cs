@@ -417,7 +417,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
     /// <summary>
     ///     Export migration package containing database and vault secrets.
     /// </summary>
-    public async Task<byte[]> ExportMigrationPackage(string passphrase)
+    public async Task<byte[]> ExportMigrationPackage(string? passphrase)
     {
         var keyToUse = string.IsNullOrEmpty(passphrase) ? MigrationSettings.EncryptionKey : passphrase;
         ValidatePassphraseStrength(keyToUse);
@@ -550,7 +550,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
     /// <summary>
     ///     Import migration package, restore database and restore Vault secrets.
     /// </summary>
-    public async Task ImportMigrationPackage(Stream encryptedPackageStream, string passphrase)
+    public async Task ImportMigrationPackage(Stream encryptedPackageStream, string? passphrase)
     {
         var keyToUse = string.IsNullOrEmpty(passphrase) ? MigrationSettings.EncryptionKey : passphrase;
         ValidatePassphraseStrength(keyToUse);

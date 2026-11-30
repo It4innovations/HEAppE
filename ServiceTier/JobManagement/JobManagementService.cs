@@ -24,7 +24,6 @@ using HEAppE.ServiceTier.UserAndLimitationManagement;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
-using HEAppE.ExtModels.JobManagement.Models;
 using HEAppE.DataAccessTier.Vault;
 using SshCaAPI;
 using HEAppE.HpcConnectionFramework.SchedulerAdapters;

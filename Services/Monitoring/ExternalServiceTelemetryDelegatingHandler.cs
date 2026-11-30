@@ -15,12 +15,12 @@ public class ExternalServiceTelemetryDelegatingHandler : DelegatingHandler
 {
     private readonly string _serviceName;
     private readonly string _serviceType;
-    private readonly IExternalServiceTelemetryService _telemetryService;
+    private readonly IExternalServiceTelemetryService? _telemetryService;
 
     public ExternalServiceTelemetryDelegatingHandler(
         string serviceName = "http-service",
         string serviceType = "http",
-        IExternalServiceTelemetryService telemetryService = null)
+        IExternalServiceTelemetryService? telemetryService = null)
     {
         _serviceName = serviceName;
         _serviceType = serviceType;
@@ -30,8 +30,8 @@ public class ExternalServiceTelemetryDelegatingHandler : DelegatingHandler
     protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
     {
         var sw = Stopwatch.StartNew();
-        HttpResponseMessage response = null;
-        Exception capturedException = null;
+        HttpResponseMessage? response = null;
+        Exception? capturedException = null;
 
         try
         {

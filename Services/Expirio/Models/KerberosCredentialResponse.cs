@@ -4,8 +4,8 @@ namespace HEAppE.Services.Expirio.Models;
 
 public class KerberosCredentialResponse
 {
-    public string FileName { get; set; }
-    public string Content { get; set; }
+    public string FileName { get; set; } = null!;
+    public string Content { get; set; } = null!;
     [JsonPropertyName("preferredUsername")]
     public string? PreferredUsername { get; set; }
     public int Size { get; set; }

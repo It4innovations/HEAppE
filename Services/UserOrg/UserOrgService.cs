@@ -12,7 +12,7 @@ namespace HEAppE.Services.UserOrg;
 public interface IUserOrgService
 {
     Task<UserInfoExtendedModel> GetUserInfoAsync(string accessToken, string instanceId, ILogger logger);
-    Task<CommandTemplatePermissionsModel> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger);
+    Task<CommandTemplatePermissionsModel?> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger);
     void ValidatePermissions(CommandTemplatePermissionsModel permissions, string clusterName, string queueName, string accountingString, string commandTemplateName, ILogger logger);
     bool IsTemplateEnabledInLexis(CommandTemplatePermissionsModel permissions, string clusterName, string queueName, string accountingString, string templateName);
 }
@@ -69,7 +69,7 @@ public class UserOrgService : IUserOrgService
         return await ResolveService().GetUserInfoAsync(accessToken, instanceId, logger);
     }
 
-    public async Task<CommandTemplatePermissionsModel> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger)
+    public async Task<CommandTemplatePermissionsModel?> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger)
     {
         if (string.IsNullOrWhiteSpace(LexisAuthenticationConfiguration.BaseAddress))
         {

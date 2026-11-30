@@ -93,7 +93,7 @@ public class CreateClusterModel : SessionCodeModel
     /// </summary>
     [DataMember(Name = "CustomConfiguration", IsRequired = false)]
     [Description("Custom configuration")]
-    public System.Collections.Generic.Dictionary<string, string>? CustomConfiguration { get; set; }
+    public System.Collections.Generic.Dictionary<string, string?>? CustomConfiguration { get; set; }
 
     /// <summary>
     /// Custom configuration vault toggles

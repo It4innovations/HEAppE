@@ -2,6 +2,8 @@
 
   <PropertyGroup>
     <TargetFrameworks>net9.0</TargetFrameworks>
+    <!-- Vendored third-party code: warnings are not fixed locally to keep it in sync with upstream. -->
+    <NoWarn>$(NoWarn);CS0162;CS8600;CS8601;CS8603;CS8604;CS8618;CS8629</NoWarn>
     <AllowUnsafeBlocks>true</AllowUnsafeBlocks>
     <Nullable>enable</Nullable>
     <ImplicitUsings>enable</ImplicitUsings>

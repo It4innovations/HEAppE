@@ -108,7 +108,7 @@ public class SlurmScriptGenerationTests
         adapterGres.SetRequestedResourceNumber(
             requestedNodeGroups: Array.Empty<string>(),
             requiredNodes: new List<string>(),
-            placementPolicy: null,
+            placementPolicy: null!,
             paralizationSpecs: Array.Empty<TaskParalizationSpecification>(),
             minCores: 8,
             maxCores: 8,
@@ -125,7 +125,7 @@ public class SlurmScriptGenerationTests
         adapterBoth.SetRequestedResourceNumber(
             requestedNodeGroups: Array.Empty<string>(),
             requiredNodes: new List<string>(),
-            placementPolicy: null,
+            placementPolicy: null!,
             paralizationSpecs: Array.Empty<TaskParalizationSpecification>(),
             minCores: 8,
             maxCores: 8,
@@ -165,7 +165,7 @@ public class SlurmScriptGenerationTests
     [InlineData(null, null)]
     public void NormalizeShellPath_CorrectlyNormalizesTilde(string? input, string? expected)
     {
-        SlurmTaskAdapter.NormalizeShellPath(input).Should().Be(expected);
+        SlurmTaskAdapter.NormalizeShellPath(input!).Should().Be(expected);
     }
 
     [Fact]
@@ -183,7 +183,7 @@ public class SlurmScriptGenerationTests
             commandLine: "echo run",
             stdOutFile: "~/test-p01/HEAppE/Executions/kon0379/38988/38988/stdout",
             stdErrFile: "~/test-p01/HEAppE/Executions/kon0379/38988/38988/stderr",
-            recursiveSymlinkCommand: null
+            recursiveSymlinkCommand: null!
         );
 
         var cmd = adapter.AllocationCmd.ToString();
@@ -281,7 +281,7 @@ public class SlurmScriptGenerationTests
 
     private class TestSlurmDataConvertor : HEAppE.HpcConnectionFramework.SchedulerAdapters.Slurm.Generic.SlurmDataConvertor
     {
-        public TestSlurmDataConvertor() : base(null, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance) { }
+        public TestSlurmDataConvertor() : base(null!, Microsoft.Extensions.Logging.Abstractions.NullLogger.Instance) { }
         public string TestResolveExecutableFile(CommandTemplate template, JobSpecification jobSpec) =>
             ResolveExecutableFile(template, jobSpec);
     }
@@ -294,11 +294,11 @@ public class SlurmScriptGenerationTests
 
         adapter.SetPreparationAndCommand(
             workDir: "/scratch/project_12345/cluster/HEAppE/Executions/user1/101/101",
-            preparationScript: null,
+            preparationScript: null!,
             commandLine: "~/.HEAppE/.project_12345/cluster/.key_scripts/test.sh 'Hello from Cluster'",
             stdOutFile: "/scratch/project_12345/cluster/HEAppE/Executions/user1/101/101/stdout",
             stdErrFile: "/scratch/project_12345/cluster/HEAppE/Executions/user1/101/101/stderr",
-            recursiveSymlinkCommand: null
+            recursiveSymlinkCommand: null!
         );
 
         var cmd = adapter.AllocationCmd.ToString();
@@ -319,7 +319,7 @@ public class SlurmScriptGenerationTests
             commandLine: "echo 'running job'",
             stdOutFile: "/scratch/job/stdout",
             stdErrFile: "/scratch/job/stderr",
-            recursiveSymlinkCommand: null
+            recursiveSymlinkCommand: null!
         );
 
         var cmd = adapter.AllocationCmd.ToString();

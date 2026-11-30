@@ -15,7 +15,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"waiting\"}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         Assert.Equal(TaskState.Queued, results[0].State);
@@ -28,7 +28,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"running\"}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         Assert.Equal(TaskState.Running, results[0].State);
@@ -40,7 +40,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"finished\"}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         Assert.Equal(TaskState.Finished, results[0].State);
@@ -52,7 +52,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"failed\", \"error\": \"insufficient qubits\"}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         Assert.Equal(TaskState.Failed, results[0].State);
@@ -65,7 +65,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"started\"}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         Assert.Equal(TaskState.Running, results[0].State);
@@ -77,7 +77,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"finished\", \"start_time\": \"2026-07-13T06:56:09Z\", \"end_time\": \"2026-07-13T06:56:10.5Z\", \"allocated_time\": 1.5, \"extra_metric\": 42, \"nested\": {\"val\": \"test\"}}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         var task = results[0];
@@ -97,7 +97,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"finished\", \"started_at\": 1783856169, \"finished_at\": 1783856170123}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         var task = results[0];
@@ -123,7 +123,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"finished\", \"finished_at\": \"2026-07-13T06:56:10.000Z\", \"exectime_ms\": 2500}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         var task = results[0];
@@ -138,7 +138,7 @@ public class QSchedulerDataConvertorTests
         var convertor = new QSchedulerDataConvertor(NullLogger.Instance);
         var response = "{\"state\": \"finished\", \"finished_at\": \"2026-07-13T06:56:10.000Z\", \"exectime_ms\": \"1500\"}";
         
-        var results = convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = convertor.ReadParametersFromResponse(null!, response).ToList();
         
         Assert.Single(results);
         var task = results[0];

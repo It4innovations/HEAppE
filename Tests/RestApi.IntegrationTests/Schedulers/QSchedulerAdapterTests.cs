@@ -178,7 +178,7 @@ public class QSchedulerAdapterTests
 
         var directConn = new HttpConnection("http://localhost:4300");
 
-        var act = () => _adapter.SubmitJobAsync(directConn, jobSpec, null);
+        var act = () => _adapter.SubmitJobAsync(directConn, jobSpec, null!);
         await act.Should().ThrowAsync<QSchedulerApiException>();
     }
 }

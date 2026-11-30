@@ -1,6 +1,7 @@
 <Project Sdk="Microsoft.NET.Sdk">
     <PropertyGroup>
         <TargetFramework>net9.0</TargetFramework>
+        <Nullable>annotations</Nullable>
         <AssemblyName>BusinessLogicTier</AssemblyName>
         <RootNamespace>HEAppE.BusinessLogicTier</RootNamespace>
     </PropertyGroup>

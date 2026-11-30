@@ -132,7 +132,7 @@ public class ClusterAuthenticationCredentialsUtilsTests
             PrivateKey = "-----BEGIN OPENSSH PRIVATE KEY-----\ntest\n-----END OPENSSH PRIVATE KEY-----"
         };
 
-        var act = () => ClusterAuthenticationCredentialsUtils.GetCredentialsAuthenticationType(cred, null);
+        var act = () => ClusterAuthenticationCredentialsUtils.GetCredentialsAuthenticationType(cred, null!);
 
         act.Should().NotThrow();
     }

@@ -37,7 +37,7 @@ public class UserOrgV1Service(IHttpClientFactory httpClientFactory) : IUserOrgSe
         return await SendAsync<UserInfoExtendedModel>(request, logger);
     }
 
-    public async Task<CommandTemplatePermissionsModel> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger)
+    public async Task<CommandTemplatePermissionsModel?> GetCommandTemplatePermissionsAsync(string accessToken, string heappeInstanceIdentifier, string instanceId, ILogger logger)
     {
         string relativeUri = BuildUrl(
             LexisAuthenticationConfiguration.EndpointPrefix, 
