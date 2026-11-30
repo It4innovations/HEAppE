@@ -1,0 +1,8 @@
+name: HEAppE CodeQL config
+
+# Vendored third-party libraries are maintained upstream; their findings are not actionable here.
+paths-ignore:
+  - Tmds.Ssh/**
+  - Kerberos.NET/**
+  - "**/bin/**"
+  - "**/obj/**"

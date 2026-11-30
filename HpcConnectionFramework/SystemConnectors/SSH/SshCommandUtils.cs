@@ -5,6 +5,7 @@ using HEAppE.Exceptions.External;
 using HEAppE.Exceptions.Internal;
 using HEAppE.HpcConnectionFramework.Configuration;
 using Microsoft.Extensions.Logging;
+using HEAppE.Utils;
 
 namespace HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
 
@@ -56,7 +57,7 @@ public static class SshCommandUtils
             }
             catch (Exception ex)
             {
-                logger.LogError("SSH command failed after {Attempt} attempts. Error: {Error}, Command: {Command}", attempt, ex.Message, command);
+                logger.LogError("SSH command failed after {Attempt} attempts. Error: {Error}, Command: {Command}", attempt, LogSanitizer.Sanitize(ex.Message), LogSanitizer.Sanitize(command));
                 throw;
             }
         }
@@ -68,13 +69,13 @@ public static class SshCommandUtils
     /// </summary>
     private static async Task<SshCommandWrapper> ExecuteInternalAsync(SshClientAdapter client, string command, int attempt, ILogger logger)
     {
-        logger.LogInformation("Executing SSH command async (Attempt {Attempt}). Command: {Command}, Client: {Client}", attempt, command, client);
+        logger.LogInformation("Executing SSH command async (Attempt {Attempt}). Command: {Command}, Client: {Client}", attempt, LogSanitizer.Sanitize(command), LogSanitizer.Sanitize(client));
         
         var startTime = DateTime.UtcNow;
         var sshCommand = await client.RunCommandAsync(command); 
         var duration = DateTime.UtcNow - startTime;
 
-        logger.LogInformation("SSH command executed async. Command: {Command}, Duration: {Duration}ms, Exit Code: {ExitCode}", command, duration.TotalMilliseconds, sshCommand.ExitStatus);
+        logger.LogInformation("SSH command executed async. Command: {Command}, Duration: {Duration}ms, Exit Code: {ExitCode}", LogSanitizer.Sanitize(command), duration.TotalMilliseconds, sshCommand.ExitStatus);
         
         try
         {
@@ -146,7 +147,7 @@ public static class SshCommandUtils
         // Log warnings if stderr has content even with ExitCode 0
         if (!string.IsNullOrEmpty(sshCommand.Error))
         {
-            logger.LogWarning("SSH command finished with warnings. Error: {Error}, Command: {Command}", sshCommand.Error, sshCommand.CommandText);
+            logger.LogWarning("SSH command finished with warnings. Error: {Error}, Command: {Command}", LogSanitizer.Sanitize(sshCommand.Error), LogSanitizer.Sanitize(sshCommand.CommandText));
         }
 
         if (!string.IsNullOrEmpty(sshCommand.Result))

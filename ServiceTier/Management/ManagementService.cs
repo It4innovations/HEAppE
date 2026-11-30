@@ -17,6 +17,7 @@ using HEAppE.ExtModels.JobManagement.Models;
 using HEAppE.ExtModels.Management.Converts;
 using HEAppE.ExtModels.Management.Models;
 using HEAppE.ServiceTier.UserAndLimitationManagement;
+using HEAppE.Utils;
 #nullable enable
 using System;
 using System.Collections.Generic;
@@ -67,7 +68,7 @@ public class ManagementService : IManagementService
         long modelProjectId, long modelClusterNodeTypeId, string modelSessionCode)
     {
         _logger.LogInformation(
-            $"CreateCommandTemplateModel: Name: {modelName}, Description: {modelDescription}, ExtendedAllocationCommand: {modelExtendedAllocationCommand}, ExecutableFile: {modelExecutableFile}, PreparationScript: {modelPreparationScript}, ProjectId: {modelProjectId}, ClusterNodeTypeId: {modelClusterNodeTypeId}");
+            $"CreateCommandTemplateModel: Name: {LogSanitizer.Sanitize(modelName)}, Description: {LogSanitizer.Sanitize(modelDescription)}, ExtendedAllocationCommand: {LogSanitizer.Sanitize(modelExtendedAllocationCommand)}, ExecutableFile: {LogSanitizer.Sanitize(modelExecutableFile)}, PreparationScript: {LogSanitizer.Sanitize(modelPreparationScript)}, ProjectId: {modelProjectId}, ClusterNodeTypeId: {modelClusterNodeTypeId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
@@ -86,7 +87,7 @@ public class ManagementService : IManagementService
         string sessionCode)
     {
         _logger.LogInformation(
-            $"CreateCommandTemplateFromGeneric: GenericCommandTemplateId: {genericCommandTemplateId}, Name: {name}, ProjectId: {projectId}, Description: {description}, ExtendedAllocationCommand: {extendedAllocationCommand}, ExecutableFile: {executableFile}, PreparationScript: {preparationScript}");
+            $"CreateCommandTemplateFromGeneric: GenericCommandTemplateId: {genericCommandTemplateId}, Name: {LogSanitizer.Sanitize(name)}, ProjectId: {projectId}, Description: {LogSanitizer.Sanitize(description)}, ExtendedAllocationCommand: {LogSanitizer.Sanitize(extendedAllocationCommand)}, ExecutableFile: {LogSanitizer.Sanitize(executableFile)}, PreparationScript: {LogSanitizer.Sanitize(preparationScript)}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
@@ -105,7 +106,7 @@ public class ManagementService : IManagementService
         long modelClusterNodeTypeId, bool modelIsEnabled, string modelSessionCode)
     {
         _logger.LogInformation(
-            $"ModifyCommandTemplateModel: Id: {modelId}, Name: {modelName}, Description: {modelDescription}, ExtendedAllocationCommand: {modelExtendedAllocationCommand}, ExecutableFile: {modelExecutableFile}, PreparationScript: {modelPreparationScript}, ClusterNodeTypeId: {modelClusterNodeTypeId}, IsEnabled: {modelIsEnabled}");
+            $"ModifyCommandTemplateModel: Id: {modelId}, Name: {LogSanitizer.Sanitize(modelName)}, Description: {LogSanitizer.Sanitize(modelDescription)}, ExtendedAllocationCommand: {LogSanitizer.Sanitize(modelExtendedAllocationCommand)}, ExecutableFile: {LogSanitizer.Sanitize(modelExecutableFile)}, PreparationScript: {LogSanitizer.Sanitize(modelPreparationScript)}, ClusterNodeTypeId: {modelClusterNodeTypeId}, IsEnabled: {modelIsEnabled}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var commandTemplate = unitOfWork.CommandTemplateRepository.GetById(modelId)
@@ -128,7 +129,7 @@ public class ManagementService : IManagementService
         string sessionCode)
     {
         _logger.LogInformation(
-            $"ModifyCommandTemplateFromGeneric: Id: {commandTemplateId}, Name: {name}, ProjectId: {projectId}, Description: {description}, ExtendedAllocationCommand: {extendedAllocationCommand}, ExecutableFile: {executableFile}, PreparationScript: {preparationScript}");
+            $"ModifyCommandTemplateFromGeneric: Id: {commandTemplateId}, Name: {LogSanitizer.Sanitize(name)}, ProjectId: {projectId}, Description: {LogSanitizer.Sanitize(description)}, ExtendedAllocationCommand: {LogSanitizer.Sanitize(extendedAllocationCommand)}, ExecutableFile: {LogSanitizer.Sanitize(executableFile)}, PreparationScript: {LogSanitizer.Sanitize(preparationScript)}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
@@ -207,7 +208,7 @@ public class ManagementService : IManagementService
         string sessionCode)
     {
         _logger.LogInformation(
-            $"CreateProject: AccountingString: {accountingString}, UsageType: {usageType}, Name: {name}, Description: {description}, StartDate: {startDate}, EndDate: {endDate}, UseAccountingStringForScheduler: {useAccountingStringForScheduler}, PiEmail: {piEmail}, IsOneToOneMapping: {isOneToOneMapping}");
+            $"CreateProject: AccountingString: {LogSanitizer.Sanitize(accountingString)}, UsageType: {usageType}, Name: {LogSanitizer.Sanitize(name)}, Description: {LogSanitizer.Sanitize(description)}, StartDate: {startDate}, EndDate: {endDate}, UseAccountingStringForScheduler: {useAccountingStringForScheduler}, IsOneToOneMapping: {isOneToOneMapping}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
@@ -241,7 +242,7 @@ public class ManagementService : IManagementService
         DateTime endDate, bool? useAccountingStringForScheduler, bool isOneToOneMapping, string sessionCode)
     {
         _logger.LogInformation(
-            $"ModifyProject: Id: {id}, UsageType: {usageType}, Name: {name}, Description: {description}, StartDate: {startDate}, EndDate: {endDate}, UseAccountingStringForScheduler: {useAccountingStringForScheduler}, IsOneToOneMapping: {isOneToOneMapping}");
+            $"ModifyProject: Id: {id}, UsageType: {usageType}, Name: {LogSanitizer.Sanitize(name)}, Description: {LogSanitizer.Sanitize(description)}, StartDate: {startDate}, EndDate: {endDate}, UseAccountingStringForScheduler: {useAccountingStringForScheduler}, IsOneToOneMapping: {isOneToOneMapping}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
@@ -800,7 +801,7 @@ public class ManagementService : IManagementService
         string modelDescription, long modelCommandTemplateId, string modelSessionCode, bool isVisible = true)
     {
         _logger.LogInformation(
-            $"CreateCommandTemplateParameter: Identifier: {modelIdentifier}, Query: {modelQuery}, Description: {modelDescription}, CommandTemplateId: {modelCommandTemplateId}");
+            $"CreateCommandTemplateParameter: Identifier: {LogSanitizer.Sanitize(modelIdentifier)}, Query: {LogSanitizer.Sanitize(modelQuery)}, Description: {LogSanitizer.Sanitize(modelDescription)}, CommandTemplateId: {modelCommandTemplateId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var commandTemplate = unitOfWork.CommandTemplateRepository.GetById(modelCommandTemplateId)
@@ -826,7 +827,7 @@ public class ManagementService : IManagementService
         string modelQuery,
         string modelDescription, string modelSessionCode)
     {
-        _logger.LogInformation($"ModifyCommandTemplateParameter: Id: {id}, Identifier: {modelIdentifier}, Query: {modelQuery}, Description: {modelDescription}");
+        _logger.LogInformation($"ModifyCommandTemplateParameter: Id: {id}, Identifier: {LogSanitizer.Sanitize(modelIdentifier)}, Query: {LogSanitizer.Sanitize(modelQuery)}, Description: {LogSanitizer.Sanitize(modelDescription)}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var commandTemplateParameter = unitOfWork.CommandTemplateParameterRepository.GetByIdWithCommandTemplate(id)
@@ -980,7 +981,7 @@ public class ManagementService : IManagementService
             {
                 if (t.IsFaulted)
                     _logger.LogError(
-                        $"Error while computing accounting for project {projectId} with session code {modelSessionCode}: {t.Exception}");
+                        $"Error while computing accounting for project {projectId} with session code {LogSanitizer.Sanitize(modelSessionCode)}: {LogSanitizer.Sanitize(t.Exception)}");
             });
     }
 

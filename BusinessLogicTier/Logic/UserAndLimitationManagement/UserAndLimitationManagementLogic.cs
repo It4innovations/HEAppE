@@ -950,7 +950,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
     private AdaptorUser GetActiveUser(string username)
     {
-        _logger.LogInformation($"User \"{username}\" wants to authenticate to the system.");
+        _logger.LogInformation($"User \"{LogSanitizer.Sanitize(username)}\" wants to authenticate to the system.");
         var user = _unitOfWork.AdaptorUserRepository.GetByName(username)
                ?? _unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFilters(username);
 
@@ -961,7 +961,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (user.IsBlocked)
         {
-            _logger.LogWarning($"User \"{username}\" is blocked and access was rejected.");
+            _logger.LogWarning($"User \"{LogSanitizer.Sanitize(username)}\" is blocked and access was rejected.");
             throw new UnauthorizedAccessException($"User '{username}' is blocked.");
         }
 

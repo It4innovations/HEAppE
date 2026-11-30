@@ -248,7 +248,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
         {
             var baseUri = httpConn.BaseUri;
             var url = $"{baseUri.TrimEnd('/')}/{relativeUrl.TrimStart('/')}";
-            _logger.LogInformation($"Executing direct HTTP/HTTPS request: {method} {url}");
+            _logger.LogInformation($"Executing direct HTTP/HTTPS request: {LogSanitizer.Sanitize(method)} {LogSanitizer.Sanitize(url)}");
             
             using var client = _httpClientFactory.CreateClient();
             using var request = new HttpRequestMessage(new HttpMethod(method), url);
@@ -332,7 +332,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
             
             var host = GetQSchedulerHost(cluster);
             var cmd = $"curl -s -w \"\\nHTTP_STATUS:%{{http_code}}\" {methodArg}{dataArg}\"http://{host}:{port}/{relativeUrl.TrimStart('/')}\"";
-            _logger.LogInformation($"Querying QScheduler via SSH command: \"{cmd}\"");
+            _logger.LogInformation($"Querying QScheduler via SSH command: \"{LogSanitizer.Sanitize(cmd)}\"");
             
             SshCommandWrapper commandResult;
             try
@@ -992,11 +992,11 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
 
     public async Task<string> GetMachineCalibrationAsync(object connectorClient, Cluster cluster, string machineId, string calibrationId, string endpoint)
     {
-        _logger.LogInformation($"GetMachineCalibrationAsync started for machine ID: {machineId}, calibration ID: {calibrationId}, endpoint: {endpoint}, cluster ID: {cluster.Id}");
+        _logger.LogInformation($"GetMachineCalibrationAsync started for machine ID: {LogSanitizer.Sanitize(machineId)}, calibration ID: {LogSanitizer.Sanitize(calibrationId)}, endpoint: {LogSanitizer.Sanitize(endpoint)}, cluster ID: {cluster.Id}");
         var relativeUrl = $"machine/{machineId}/calibration/{calibrationId}/{endpoint}";
         var result = await ExecuteRequestAsync(connectorClient, cluster, "GET", relativeUrl);
-        _logger.LogDebug($"GetMachineCalibrationAsync response for machine ID {machineId}: '{result}'");
-        _logger.LogInformation($"GetMachineCalibrationAsync completed for machine ID {machineId}. Response length: {result?.Length ?? 0} chars.");
+        _logger.LogDebug($"GetMachineCalibrationAsync response for machine ID {LogSanitizer.Sanitize(machineId)}: '{LogSanitizer.Sanitize(result)}'");
+        _logger.LogInformation($"GetMachineCalibrationAsync completed for machine ID {LogSanitizer.Sanitize(machineId)}. Response length: {result?.Length ?? 0} chars.");
         return result;
     }
 
@@ -1152,7 +1152,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
         var sessionIdStr = sessionResponse.Trim();
         if (!long.TryParse(sessionIdStr, out long sessionId))
         {
-            _logger.LogError($"Failed to parse sessionId for machine {machineId}. Response: '{sessionResponse}'");
+            _logger.LogError($"Failed to parse sessionId for machine {LogSanitizer.Sanitize(machineId)}. Response: '{LogSanitizer.Sanitize(sessionResponse)}'");
             throw new Exception($"Failed to create QScheduler session for machine {machineId}. Response: {sessionResponse}");
         }
         return sessionId;

@@ -10,6 +10,7 @@ using HEAppE.BusinessLogicTier.Factory;
 using HEAppE.DataAccessTier.Factory.UnitOfWork;
 using HEAppE.DomainObjects.UserAndLimitationManagement;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Authentication;
+using HEAppE.Utils;
 using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Caching.Memory;
@@ -65,7 +66,7 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
         
         if (!Request.Headers.TryGetValue(ApiKeyHeaderName, out var extractedApiKey))
         {
-            _logger.LogInformation($"[LocalAuth] {ApiKeyHeaderName} present but empty. Path: {Request.Path}");
+            _logger.LogInformation($"[LocalAuth] {ApiKeyHeaderName} present but empty. Path: {LogSanitizer.Sanitize(Request.Path.Value)}");
             return AuthenticateResult.Fail("Missing API Key");
         }
 

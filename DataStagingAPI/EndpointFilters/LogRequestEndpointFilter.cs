@@ -2,6 +2,7 @@ using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
 using HEAppE.RestUtils;
+using HEAppE.Utils;
 
 namespace HEAppE.DataStagingAPI.EndpointFilters;
 
@@ -95,12 +96,12 @@ public class LogRequestEndpointFilter : IEndpointFilter
 
             _logger.LogInformation(
                 "Endpoint: {Endpoint}, Headers: {Headers}, Arguments: {Arguments}",
-                context.HttpContext.Request.Path, serializedHeaders, serializedArgs);
+                LogSanitizer.Sanitize(context.HttpContext.Request.Path.Value), LogSanitizer.Sanitize(serializedHeaders), LogSanitizer.Sanitize(serializedArgs));
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to log request information for endpoint {Endpoint}",
-                context.HttpContext.Request.Path);
+                LogSanitizer.Sanitize(context.HttpContext.Request.Path.Value));
         }
     }
 

@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.HpcConnectionFramework.Configuration;
+using HEAppE.Utils;
 using HEAppE.Services.UserOrg;
 using IdentityModel.AspNetCore.OAuth2Introspection;
 using IdentityModel.Client;
@@ -70,16 +71,16 @@ public static class JwtIntrospectionExtensions
                     var endpoint = context.GetEndpoint();
                     if (endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null)
                     {
-                        log.LogDebug("[SmartScheme] Path: {Path} (Anonymous) -> LocalScheme", context.Request.Path);
+                        log.LogDebug("[SmartScheme] Path: {Path} (Anonymous) -> LocalScheme", LogSanitizer.Sanitize(context.Request.Path.Value));
                         return "LocalScheme";
                     }
                     var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
                     if (JwtTokenIntrospectionConfiguration.IsEnabled && !string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
                     {
-                        log.LogDebug("[SmartScheme] Path: {Path} -> OAuth2Introspection", context.Request.Path);
+                        log.LogDebug("[SmartScheme] Path: {Path} -> OAuth2Introspection", LogSanitizer.Sanitize(context.Request.Path.Value));
                         return OAuth2IntrospectionDefaults.AuthenticationScheme;
                     }
-                    log.LogDebug("[SmartScheme] Path: {Path} -> LocalScheme", context.Request.Path);
+                    log.LogDebug("[SmartScheme] Path: {Path} -> LocalScheme", LogSanitizer.Sanitize(context.Request.Path.Value));
                     return "LocalScheme";
                 };
             })

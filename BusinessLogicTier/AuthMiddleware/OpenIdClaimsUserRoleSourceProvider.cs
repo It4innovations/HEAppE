@@ -11,6 +11,7 @@ using HEAppE.DomainObjects.UserAndLimitationManagement.Enums;
 using HEAppE.Exceptions.External;
 using HEAppE.ExternalAuthentication;
 using HEAppE.ExternalAuthentication.Configuration;
+using HEAppE.Utils;
 using Microsoft.Extensions.Logging;
 
 namespace HEAppE.BusinessLogicTier.AuthMiddleware;
@@ -52,7 +53,7 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
 
         if (user.IsBlocked)
         {
-            logger.LogWarning($"[OpenIdClaimsProvider] User '{user.Username}' is blocked.");
+            logger.LogWarning($"[OpenIdClaimsProvider] User with Id '{user.Id}' is blocked.");
             throw new UnauthorizedAccessException($"User '{user.Username}' is blocked.");
         }
 
@@ -131,11 +132,11 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
         {
             if (!OpenIdClaimsConfiguration.AutoCreateUser)
             {
-                logger.LogWarning($"[OpenIdClaimsProvider] User '{username}' does not exist and AutoCreateUser is false.");
+                logger.LogWarning($"[OpenIdClaimsProvider] User with IdP sub '{LogSanitizer.Sanitize(idpSid)}' does not exist and AutoCreateUser is false.");
                 throw new AuthenticationTypeException("UserNotRegisteredInHEAppE", username);
             }
 
-            logger.LogInformation($"[OpenIdClaimsProvider] Creating new AdaptorUser account for '{username}' (email: '{email}').");
+            logger.LogInformation($"[OpenIdClaimsProvider] Creating new AdaptorUser account for IdP sub '{LogSanitizer.Sanitize(idpSid)}'.");
             user = new AdaptorUser
             {
                 Username = username,
@@ -270,7 +271,7 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
 
         if (desiredRoles.Count == 0)
         {
-            logger.LogWarning($"[OpenIdClaimsProvider] No matching projects/roles found for user '{user.Username}'.");
+            logger.LogWarning($"[OpenIdClaimsProvider] No matching projects/roles found for user with Id '{user.Id}'.");
             throw new AuthenticationTypeException("NoUserGroup", user.Username);
         }
 
@@ -282,11 +283,11 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
 
         if (desiredRoles.SetEquals(currentActiveRoles))
         {
-            logger.LogDebug($"[OpenIdClaimsProvider] Roles for user '{user.Username}' unchanged. Skipping DB update.");
+            logger.LogDebug($"[OpenIdClaimsProvider] Roles for user with Id '{user.Id}' unchanged. Skipping DB update.");
             return;
         }
 
-        logger.LogInformation($"[OpenIdClaimsProvider] Roles for user '{user.Username}' changed. Synchronizing to DB ({desiredRoles.Count} roles).");
+        logger.LogInformation($"[OpenIdClaimsProvider] Roles for user with Id '{user.Id}' changed. Synchronizing to DB ({desiredRoles.Count} roles).");
         DateTime changeTime = DateTime.UtcNow;
 
         // Soft-delete removed roles

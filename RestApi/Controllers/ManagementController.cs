@@ -932,11 +932,11 @@ public class ManagementController : BaseController<ManagementController>
             {
                 var project = _managementService.GetProjectByAccountingString(element, sessionCode);
                 projects.Add(project);
-                _logger.LogDebug($"Project with accounting string \"{element}\" found.");
+                _logger.LogDebug($"Project with accounting string \"{LogSanitizer.Sanitize(element)}\" found.");
             }
             catch (RequestedObjectDoesNotExistException e)
             {
-                _logger.LogWarning($"Project with accounting string \"{element}\" not found. {e.Message}");
+                _logger.LogWarning($"Project with accounting string \"{LogSanitizer.Sanitize(element)}\" not found. {LogSanitizer.Sanitize(e.Message)}");
             }
 
         return Ok(projects);

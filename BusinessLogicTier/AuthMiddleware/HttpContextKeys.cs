@@ -15,6 +15,7 @@ using HEAppE.ExternalAuthentication;
 using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
+using HEAppE.Utils;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
@@ -293,7 +294,7 @@ public class HttpContextKeys : IHttpContextKeys
 
     private void LogRequestDetails(string url, Dictionary<string, string> form)
     {
-        _logger.LogDebug($"[SshCaExchange Details] URL: {url}, GrantType: {form["grant_type"]}, Audience: {form["audience"]}");
+        _logger.LogDebug($"[SshCaExchange Details] URL: {LogSanitizer.Sanitize(url)}, GrantType: {LogSanitizer.Sanitize(form["grant_type"])}, Audience: {LogSanitizer.Sanitize(form["audience"])}");
     }
 
     private class TokenResponse

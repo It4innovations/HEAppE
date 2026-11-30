@@ -75,7 +75,7 @@ public class SftpFileSystemManager : AbstractFileSystemManager
 
         var connection =
             await ConnectionPool.GetConnectionForUserAsync(jobInfo.Specification.ClusterUser, jobInfo.Specification.Cluster, sshCaToken, lexisToken);
-        _logger.LogInformation($"Downloading file {relativeFilePath} from cluster");
+        _logger.LogInformation($"Downloading file {LogSanitizer.Sanitize(relativeFilePath)} from cluster");
         try
         {
             var client = SftpClientAdapter.FromObject(connection.Connection);
@@ -100,7 +100,7 @@ public class SftpFileSystemManager : AbstractFileSystemManager
     public override async Task<byte[]> DownloadFileFromClusterByAbsolutePathAsync(JobSpecification jobSpecification,
         string absoluteFilePath, string sshCaToken, string lexisToken)
     {
-        _logger.LogInformation($"Downloading file {absoluteFilePath} from cluster");
+        _logger.LogInformation($"Downloading file {LogSanitizer.Sanitize(absoluteFilePath)} from cluster");
         var connection = await ConnectionPool.GetConnectionForUserAsync(jobSpecification.ClusterUser, jobSpecification.Cluster, sshCaToken, lexisToken);
         try
         {
