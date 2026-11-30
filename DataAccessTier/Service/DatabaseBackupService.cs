@@ -763,7 +763,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
         byte[] ciphertext = new byte[plaintext.Length];
         byte[] tag = new byte[16];
 
-        using (var aesGcm = new AesGcm(key))
+        using (var aesGcm = new AesGcm(key, tag.Length))
         {
             aesGcm.Encrypt(nonce, plaintext, ciphertext, tag);
         }
@@ -799,7 +799,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
         byte[] key = pbkdf2.GetBytes(32);
 
         byte[] plaintext = new byte[ciphertextLength];
-        using (var aesGcm = new AesGcm(key))
+        using (var aesGcm = new AesGcm(key, tag.Length))
         {
             aesGcm.Decrypt(nonce, ciphertext, tag, plaintext);
         }
