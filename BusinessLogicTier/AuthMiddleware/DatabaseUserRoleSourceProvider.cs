@@ -7,6 +7,7 @@ using HEAppE.DomainObjects.UserAndLimitationManagement;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Enums;
 using HEAppE.Exceptions.External;
 using HEAppE.ExternalAuthentication.Configuration;
+using HEAppE.Utils;
 using Microsoft.Extensions.Logging;
 
 namespace HEAppE.BusinessLogicTier.AuthMiddleware;
@@ -65,11 +66,11 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
         {
             if (!DatabaseSourceConfiguration.AutoCreateUser)
             {
-                logger.LogWarning($"[DatabaseUserRoleSourceProvider] User '{username}' does not exist in HEAppE and AutoCreateUser is false.");
+                logger.LogWarning($"[DatabaseUserRoleSourceProvider] User with IdP sub '{LogSanitizer.Sanitize(idpSid)}' does not exist in HEAppE and AutoCreateUser is false.");
                 throw new AuthenticationTypeException("UserNotRegisteredInHEAppE", username);
             }
 
-            logger.LogInformation($"[DatabaseUserRoleSourceProvider] Creating new AdaptorUser '{username}'.");
+            logger.LogInformation($"[DatabaseUserRoleSourceProvider] Creating new AdaptorUser for IdP sub '{LogSanitizer.Sanitize(idpSid)}'.");
             user = new AdaptorUser
             {
                 Username = username,
@@ -88,7 +89,7 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
 
         if (user.IsBlocked)
         {
-            logger.LogWarning($"[DatabaseUserRoleSourceProvider] User '{user.Username}' is blocked.");
+            logger.LogWarning($"[DatabaseUserRoleSourceProvider] User with Id '{user.Id}' is blocked.");
             throw new UnauthorizedAccessException($"User '{user.Username}' is blocked.");
         }
 
@@ -98,7 +99,7 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
             bool hasRoles = user.AdaptorUserUserGroupRoles.Any(r => !r.IsDeleted);
             if (!hasRoles)
             {
-                logger.LogWarning($"[DatabaseUserRoleSourceProvider] User '{user.Username}' has no assigned project roles in HEAppE.");
+                logger.LogWarning($"[DatabaseUserRoleSourceProvider] User with Id '{user.Id}' has no assigned project roles in HEAppE.");
                 throw new AuthenticationTypeException("NoUserGroup", user.Username);
             }
         }

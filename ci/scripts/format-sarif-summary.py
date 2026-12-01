@@ -25,7 +25,9 @@ def parse_sarif(sarif_path: str) -> List[Dict[str, Any]]:
     runs = data.get("runs", [])
     if not runs:
         return []
-    return runs[0].get("results", [])
+    # Skip results suppressed in source (e.g. `// nosemgrep`) or via external
+    # suppression files; SARIF keeps them but marks them with `suppressions`.
+    return [r for r in runs[0].get("results", []) if not r.get("suppressions")]
 
 
 def format_gitleaks_summary(results: List[Dict[str, Any]], title: str) -> str:

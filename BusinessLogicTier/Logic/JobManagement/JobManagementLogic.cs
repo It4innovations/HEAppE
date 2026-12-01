@@ -1326,7 +1326,7 @@ internal class JobManagementLogic : IJobManagementLogic
             }
         }
         CompleteJobSpecification(specification, loggedUser, clusterLogic, userLogic, credentials);
-        _logger.LogInformation($"User {loggedUser.GetLogIdentification()} is creating a job: {specification.ToLogSafeJsonString()}");
+        _logger.LogInformation($"User {LogSanitizer.Sanitize(loggedUser.GetLogIdentification())} is creating a job: {LogSanitizer.Sanitize(specification.ToLogSafeJsonString())}");
 
         foreach (var task in specification.Tasks)
         {
@@ -1795,7 +1795,7 @@ internal class JobManagementLogic : IJobManagementLogic
     }
     public async Task<long> ProcessTaskCallbackAsync(string scheduledJobId, string token, string? rawResponse, string? qSchedulerState)
     {
-        _logger.LogDebug($"ProcessTaskCallbackAsync: Callback received for scheduledJobId '{scheduledJobId}', qSchedulerState '{qSchedulerState}'");
+        _logger.LogDebug($"ProcessTaskCallbackAsync: Callback received for scheduledJobId '{LogSanitizer.Sanitize(scheduledJobId)}', qSchedulerState '{LogSanitizer.Sanitize(qSchedulerState)}'");
         // 1. Find all potential candidate tasks matching this scheduledJobId
         var candidates = await _unitOfWork.SubmittedTaskInfoRepository.GetTasksByScheduledJobIdAsync(scheduledJobId);
         if (candidates == null || !candidates.Any())
@@ -1806,7 +1806,7 @@ internal class JobManagementLogic : IJobManagementLogic
                 return await sessionHandler.ProcessSessionCallbackAsync(scheduledJobId, token, qSchedulerState);
             }
 
-            _logger.LogWarning($"ProcessTaskCallbackAsync: Session callback received for '{scheduledJobId}' but no matching task or session found in DB. Acknowledging with success.");
+            _logger.LogWarning($"ProcessTaskCallbackAsync: Session callback received for '{LogSanitizer.Sanitize(scheduledJobId)}' but no matching task or session found in DB. Acknowledging with success.");
             return 0;
         }
 

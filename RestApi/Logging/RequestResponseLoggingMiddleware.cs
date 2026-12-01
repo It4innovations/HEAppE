@@ -3,6 +3,7 @@ using System.IO;
 using System.Text;
 using System.Threading.Tasks;
 using HEAppE.RestUtils;
+using HEAppE.Utils;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.Logging;
 
@@ -45,7 +46,7 @@ namespace HEAppE.RestApi.Logging
                 // Log request
                 if (!context.Items.ContainsKey("LogRequestModelFilter_Executed"))
                 {
-                    _logger.LogInformation($"[Request] Method: {context.Request.Method}, Path: {context.Request.Path}");
+                    _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
                 }
 
                 bool isDebugEnabled = _logger.IsEnabled(LogLevel.Debug);
@@ -60,7 +61,7 @@ namespace HEAppE.RestApi.Logging
                     if (isDebugEnabled && (isStreamingEndpoint || isHeadersOnly))
                     {
                         // Log response status code only, avoiding reading/buffering response body
-                        _logger.LogDebug($"[HEAppE Response] Path: {context.Request.Path}, Status: {context.Response.StatusCode}");
+                        _logger.LogDebug($"[HEAppE Response] Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}, Status: {context.Response.StatusCode}");
                     }
                     return;
                 }
@@ -154,10 +155,10 @@ namespace HEAppE.RestApi.Logging
                     // Fallback logging for non-debug/streaming/headers-only early failures
                     if (!context.Items.ContainsKey("LateLogging_Executed"))
                     {
-                        _logger.LogInformation($"[Request] Method: {context.Request.Method}, Path: {context.Request.Path}");
+                        _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
                         if (isDebug && (isStreaming || isHeadersOnlyEarly))
                         {
-                            _logger.LogDebug($"[HEAppE Response] Path: {context.Request.Path}, Status: {context.Response.StatusCode}");
+                            _logger.LogDebug($"[HEAppE Response] Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}, Status: {context.Response.StatusCode}");
                         }
                     }
                     log4net.LogicalThreadContext.Properties.Remove("requestId");
@@ -185,8 +186,8 @@ namespace HEAppE.RestApi.Logging
                 
                 if (!context.Items.ContainsKey("LateLogging_Executed"))
                 {
-                    _logger.LogInformation($"[Request] Method: {context.Request.Method}, Path: {context.Request.Path}");
-                    _logger.LogDebug($"[HEAppE Response] Path: {context.Request.Path}, Status: 400, Body: Client disconnected prematurely.");
+                    _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
+                    _logger.LogDebug($"[HEAppE Response] Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}, Status: 400, Body: Client disconnected prematurely.");
                 }
                 return;
             }
@@ -210,7 +211,7 @@ namespace HEAppE.RestApi.Logging
             }
 
             // Fallback logging (under SYSTEM context) for requests that failed before late logging ran
-            _logger.LogInformation($"[Request] Method: {context.Request.Method}, Path: {context.Request.Path}");
+            _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
 
             // Request body logging
             try

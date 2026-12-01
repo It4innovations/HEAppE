@@ -293,7 +293,7 @@ internal class ClusterInformationLogic : IClusterInformationLogic
 
     public async Task<string> GetMachineCalibrationAsync(long clusterNodeTypeId, string calibrationId, string endpoint, AdaptorUser loggedUser, long projectId)
     {
-        _logger.LogInformation($"GetMachineCalibrationAsync logic tier call. clusterNodeTypeId: {clusterNodeTypeId}, calibrationId: '{calibrationId}', endpoint: '{endpoint}', userId: {loggedUser?.Id}, projectId: {projectId}");
+        _logger.LogInformation($"GetMachineCalibrationAsync logic tier call. clusterNodeTypeId: {clusterNodeTypeId}, calibrationId: '{LogSanitizer.Sanitize(calibrationId)}', endpoint: '{LogSanitizer.Sanitize(endpoint)}', userId: {loggedUser?.Id}, projectId: {projectId}");
 
         var nodeType = await _unitOfWork.ClusterNodeTypeRepository.GetByIdWithClusterAndProjectsAsync(clusterNodeTypeId)
             ?? throw new RequestedObjectDoesNotExistException("ClusterNodeTypeNotFound", clusterNodeTypeId);

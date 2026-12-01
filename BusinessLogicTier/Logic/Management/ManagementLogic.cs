@@ -144,7 +144,7 @@ public class ManagementLogic : IManagementLogic
             CreatedAt = DateTime.UtcNow
         };
 
-        _logger.LogInformation($"Creating new command template: {newCommandTemplate.Name}");
+        _logger.LogInformation($"Creating new command template: {LogSanitizer.Sanitize(newCommandTemplate.Name)}");
         _unitOfWork.CommandTemplateRepository.Insert(newCommandTemplate);
         _unitOfWork.Save();
 
@@ -186,7 +186,7 @@ public class ManagementLogic : IManagementLogic
             CreatedFrom = null
         };
 
-        _logger.LogInformation($"Creating new command template: {commandTemplate}");
+        _logger.LogInformation($"Creating new command template: {LogSanitizer.Sanitize(commandTemplate)}");
         _unitOfWork.CommandTemplateRepository.Insert(commandTemplate);
         _unitOfWork.Save();
 
@@ -227,7 +227,7 @@ public class ManagementLogic : IManagementLogic
         commandTemplate.ClusterNodeTypeId = clusterNodeType.Id;
         commandTemplate.ModifiedAt = DateTime.UtcNow;
 
-        _logger.LogInformation($"Modifying command template: {commandTemplate}");
+        _logger.LogInformation($"Modifying command template: {LogSanitizer.Sanitize(commandTemplate)}");
         _unitOfWork.Save();
 
         return commandTemplate;
@@ -292,7 +292,7 @@ public class ManagementLogic : IManagementLogic
         commandTemplate.CommandParameters = string.Join(' ', commandTemplateParameters.Select(x => $"%%{"{"}{x}{"}"}"));
         commandTemplate.ModifiedAt = DateTime.UtcNow;
 
-        _logger.LogInformation($"Modifying command template: {commandTemplate}");
+        _logger.LogInformation($"Modifying command template: {LogSanitizer.Sanitize(commandTemplate)}");
         _unitOfWork.Save();
         return commandTemplate;
     }
@@ -869,7 +869,7 @@ public class ManagementLogic : IManagementLogic
             cred.Username = newUsername;
             cred.Password = newPassword;
             await _unitOfWork.ClusterAuthenticationCredentialsRepository.UpdateAsync(cred);
-            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{newUsername}'.");
+            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{LogSanitizer.Sanitize(newUsername)}'.");
         }
 
         _unitOfWork.Save();
@@ -1216,7 +1216,7 @@ public class ManagementLogic : IManagementLogic
             if (authTypeWasAutoResolved)
             {
                 var existingCredential = existingCredentials.First();
-                _logger.LogWarning($"AuthType was auto-resolved to '{authType}' but existing credential for user '{username}' " +
+                _logger.LogWarning($"AuthType was auto-resolved to '{authType}' but existing credential for user '{LogSanitizer.Sanitize(username)}' " +
                     $"has type '{existingCredential.AuthenticationType}'. Returning existing credential (ID: {existingCredential.Id}).");
                 return CreateCredentialResponse(existingCredential, adaptorUserId);
             }
@@ -1266,7 +1266,7 @@ public class ManagementLogic : IManagementLogic
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, $"Failed to derive public key for credential {clusterCredentials.Id} ({clusterCredentials.Username}).");
+                _logger.LogWarning(ex, $"Failed to derive public key for credential {clusterCredentials.Id} ({LogSanitizer.Sanitize(clusterCredentials.Username)}).");
             }
         }
 
@@ -1289,7 +1289,7 @@ public class ManagementLogic : IManagementLogic
     private async Task<CredentialResponse> CreateCredential(string username, string? password, Project project, long? adaptorUserId, 
                                                         ClusterAuthenticationCredentialsAuthType authType, bool? generateNewKey, string? privateKey, string? passphrase, SecureShellKey? preGeneratedKey = null)
     {
-        _logger.LogInformation($"Creating credential for user {username} for project {project.Name}.");
+        _logger.LogInformation($"Creating credential for user {LogSanitizer.Sanitize(username)} for project {LogSanitizer.Sanitize(project.Name)}.");
         var clusterProjects = _unitOfWork.ClusterProjectRepository.GetAll().Where(x => x.ProjectId == project.Id && !x.IsDeleted)
             .ToList();
         if (!clusterProjects.Any()) 
@@ -1482,7 +1482,7 @@ public class ManagementLogic : IManagementLogic
             cred.Username = newUsername;
             cred.Password = newPassword;
             await _unitOfWork.ClusterAuthenticationCredentialsRepository.UpdateAsync(cred);
-            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{newUsername}'.");
+            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{LogSanitizer.Sanitize(newUsername)}'.");
         }
 
         await _unitOfWork.SaveAsync();
@@ -1675,7 +1675,7 @@ public class ManagementLogic : IManagementLogic
             }
         }
         
-        _logger.LogInformation($"Tested cluster access for project {projectId} with username {username} (Admin: {isAdministrator}) with results: {string.Join(", ", clusterAccountAccess.Select(x => $"{x.Cluster.Name}: {x.IsClusterAccessible}"))}");
+        _logger.LogInformation($"Tested cluster access for project {projectId} with username {LogSanitizer.Sanitize(username)} (Admin: {isAdministrator}) with results: {LogSanitizer.Sanitize(string.Join(", ", clusterAccountAccess.Select(x => $"{x.Cluster.Name}: {x.IsClusterAccessible}")))}");
         return clusterAccountAccess;
     }
 
@@ -3540,7 +3540,7 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.Save();
         EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
-        _logger.LogInformation($"SetAdaptorUserBlockStatus: User '{username}' block status set to {isBlocked}.");
+        _logger.LogInformation($"SetAdaptorUserBlockStatus: User '{LogSanitizer.Sanitize(username)}' block status set to {isBlocked}.");
 
         return new AdaptorUserCreated
         {
