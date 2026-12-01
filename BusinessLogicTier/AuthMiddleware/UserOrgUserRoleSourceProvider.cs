@@ -42,7 +42,7 @@ public class UserOrgUserRoleSourceProvider : IUserRoleSourceProvider
         IUnitOfWork unitOfWork,
         ILogger logger)
     {
-        logger.LogInformation("[UserOrgUserRoleSourceProvider] Starting UserOrg authorization flow.");
+        logger.LogDebug("[UserOrgUserRoleSourceProvider] Starting UserOrg authorization flow.");
 
         var userLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(
             unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, logger);

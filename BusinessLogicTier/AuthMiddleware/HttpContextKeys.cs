@@ -156,7 +156,7 @@ public class HttpContextKeys : IHttpContextKeys
 
     public async Task<AdaptorUser> Authorize(ISshCertificateAuthorityService sshCertificateAuthorityService, IUserOrgService userOrgService, IExpirioService expirioService)
     {
-        _logger.LogInformation("[Authorize] Starting user authorization flow.");
+        _logger.LogDebug("[Authorize] Starting user authorization flow.");
 
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
         AdaptorUser user = null;
@@ -178,7 +178,7 @@ public class HttpContextKeys : IHttpContextKeys
             
             if(user != null)
             {
-                _logger.LogInformation($"[Authorize] Success. User: {user.Username}:{user.Email} (ID: {user.Id})");
+                _logger.LogInformation($"[Authorize] Success. User: {user.Username} (ID: {user.Id})");
                 _context.AdaptorUserId = user.Id;
                 _context.UserName = user.Username;
                 _context.Email = user.Email;

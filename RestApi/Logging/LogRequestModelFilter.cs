@@ -67,7 +67,7 @@ public class LogRequestModelFilter : IAsyncActionFilter
         try
         {
             var actionName = context.ActionDescriptor.DisplayName ?? "UnknownAction";
-            var headersJson = SerializeHeadersFast(context.HttpContext.Request.Headers);
+            var headersJson = SerializeHeadersFast(context.HttpContext.Request.Headers, _logger.IsEnabled(LogLevel.Debug));
             var serviceParameterNames = GetServiceParameterNames(context);
             var argumentsJson = SerializeArgumentsFast(context.ActionArguments, serviceParameterNames);
 
@@ -81,7 +81,19 @@ public class LogRequestModelFilter : IAsyncActionFilter
         }
     }
 
-    private static string SerializeHeadersFast(IHeaderDictionary headers)
+    /// <summary>
+    ///     Headers relevant for auditing (who/where the call came from). Other headers (Host, Connection, traceparent,
+    ///     X-Forwarded-Proto, ...) are only logged when Debug is enabled. Sensitive headers are always kept (redacted)
+    ///     so the audit trail shows which authentication mechanism was used.
+    /// </summary>
+    private static readonly HashSet<string> AuditHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "User-Agent",
+        "X-Real-IP",
+        "X-Forwarded-For"
+    };
+
+    private static string SerializeHeadersFast(IHeaderDictionary headers, bool includeAllHeaders)
     {
         if (headers == null || headers.Count == 0) return "{}";
 
@@ -95,7 +107,7 @@ public class LogRequestModelFilter : IAsyncActionFilter
             {
                 writer.WriteString(key, "***REDACTED***");
             }
-            else
+            else if (includeAllHeaders || AuditHeaders.Contains(key))
             {
                 writer.WriteString(key, value.ToString());
             }
