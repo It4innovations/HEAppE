@@ -15,9 +15,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Fixed
 - **Time Zones:** Unset dates no longer throw for zones west of UTC.
+- **Health Checks:** Unhealthy Vault/SQL checks report a reason.
 
 ### Changed
 - **CI:** Advanced CodeQL workflow; Trivy/Semgrep ignore unfixed OS CVEs and vendored false positives.
+- **Logging:** Less verbose `INFO` logs; new `[Response]` line with status and duration.
 
 ## V6.7.5
 

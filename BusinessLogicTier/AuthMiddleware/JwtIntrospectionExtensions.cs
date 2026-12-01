@@ -123,10 +123,9 @@ public static class JwtIntrospectionExtensions
                             var log = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
                                 .CreateLogger(nameof(JwtIntrospectionExtensions));
                             var sub = context.Principal?.FindFirst("sub")?.Value;
-                            log.LogInformation("[Introspection] Token Validated. User: {User}, Sub: {Sub}",
-                                context.Principal?.Identity?.Name, sub);
+                            log.LogDebug("[Introspection] Token Validated. Sub: {Sub}", sub);
                             HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
-                                0, context.Principal?.Identity?.Name, null, sub);
+                                0, null, null, sub);
 
                             if (log.IsEnabled(LogLevel.Debug))
                             {

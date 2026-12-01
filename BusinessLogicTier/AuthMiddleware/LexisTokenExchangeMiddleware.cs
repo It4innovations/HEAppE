@@ -69,13 +69,13 @@ public class LexisTokenExchangeMiddleware
             // === New unified token exchange: PreAuth phase ===
             if (tokenExchangeService.HasAutoExchangeTargets("PreAuth"))
             {
-                _logger.LogInformation("LexisTokenExchangeMiddleware: Using unified token exchange (PreAuth phase).");
+                _logger.LogDebug("LexisTokenExchangeMiddleware: Using unified token exchange (PreAuth phase).");
                 try
                 {
                     if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IntrospectLexisToken &&
                         !tokenExchangeService.HasPreIntrospectionConfigured("PreAuth"))
                     {
-                        _logger.LogInformation("LexisTokenExchangeMiddleware: Introspecting incoming LEXIS token on LEXIS Keycloak before PreAuth exchange.");
+                        _logger.LogDebug("LexisTokenExchangeMiddleware: Introspecting incoming LEXIS token on LEXIS Keycloak before PreAuth exchange.");
                         await lexisTokenService.IntrospectLexisTokenAsync(incomingToken);
                     }
 
@@ -130,7 +130,7 @@ public class LexisTokenExchangeMiddleware
                 if ((LexisAuthenticationConfiguration.UseBearerAuth && JwtTokenIntrospectionConfiguration.IsEnabled) ||
                     JwtTokenIntrospectionConfiguration.IsEnabled)
                 {
-                    _logger.LogInformation(
+                    _logger.LogDebug(
                         $"LexisTokenExchangeMiddleware: Introspection enabled but Lexis token exchange flow disabled. Using incoming token as IdP token.");
                     context.Request.Headers["Authorization"] = $"Bearer {incomingToken}";
                     contextKeysService.Context.IdpToken = incomingToken;
@@ -139,18 +139,18 @@ public class LexisTokenExchangeMiddleware
                 else if (LexisAuthenticationConfiguration.UseBearerAuth &&
                          !JwtTokenIntrospectionConfiguration.IsEnabled)
                 {
-                    _logger.LogInformation(
+                    _logger.LogDebug(
                         $"LexisTokenExchangeMiddleware: Bearer auth enabled but introspection disabled. Using incoming token.");
                 }
             }
             else if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IsEnabled)
             {
-                _logger.LogInformation("LexisTokenExchangeMiddleware: Exchanging LEXIS token for IdP token (legacy)");
+                _logger.LogDebug("LexisTokenExchangeMiddleware: Exchanging LEXIS token for IdP token (legacy)");
                 try
                 {
                     if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IntrospectLexisToken)
                     {
-                        _logger.LogInformation("LexisTokenExchangeMiddleware: Introspecting LEXIS token on LEXIS Keycloak before exchange (legacy)");
+                        _logger.LogDebug("LexisTokenExchangeMiddleware: Introspecting LEXIS token on LEXIS Keycloak before exchange (legacy)");
                         await lexisTokenService.IntrospectLexisTokenAsync(incomingToken);
                     }
 
@@ -171,7 +171,7 @@ public class LexisTokenExchangeMiddleware
                         if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration
                             .UseExpirioServiceForTokenExchange)
                         {
-                            _logger.LogInformation(
+                            _logger.LogDebug(
                                 $"LexisTokenExchangeMiddleware: Using Expirio (Provider: {ExpirioSettings.ProviderName})");
                             var request = new ExchangeRequest()
                             {
@@ -182,7 +182,7 @@ public class LexisTokenExchangeMiddleware
                         }
                         else
                         {
-                            _logger.LogInformation("LexisTokenExchangeMiddleware: Using LexisTokenService");
+                            _logger.LogDebug("LexisTokenExchangeMiddleware: Using LexisTokenService");
                             exchanged = await lexisTokenService.ExchangeLexisTokenForIdpAsync(incomingToken);
                         }
 

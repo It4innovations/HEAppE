@@ -1,4 +1,5 @@
 using System;
+using System.Diagnostics;
 using System.IO;
 using System.Text;
 using System.Threading.Tasks;
@@ -42,12 +43,6 @@ namespace HEAppE.RestApi.Logging
             if (_isLate)
             {
                 context.Items["LateLogging_Executed"] = true;
-
-                // Log request
-                if (!context.Items.ContainsKey("LogRequestModelFilter_Executed"))
-                {
-                    _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
-                }
 
                 bool isDebugEnabled = _logger.IsEnabled(LogLevel.Debug);
                 bool isStreamingEndpoint = context.Request.Path.Value
@@ -116,6 +111,7 @@ namespace HEAppE.RestApi.Logging
                 return;
             }
 
+            long startTimestamp = Stopwatch.GetTimestamp();
             var traceId = System.Diagnostics.Activity.Current?.TraceId.ToHexString() ?? context.TraceIdentifier;
             // Set requestId in log4net context so it gets logged properly
             log4net.LogicalThreadContext.Properties["requestId"] = traceId;
@@ -146,21 +142,24 @@ namespace HEAppE.RestApi.Logging
 
             if (!isDebug || isStreaming || isHeadersOnlyEarly)
             {
+                bool failed = false;
                 try
                 {
                     await _next(context);
                 }
+                catch
+                {
+                    failed = true;
+                    throw;
+                }
                 finally
                 {
-                    // Fallback logging for non-debug/streaming/headers-only early failures
-                    if (!context.Items.ContainsKey("LateLogging_Executed"))
+                    // Fallback logging for streaming/headers-only requests that failed before late logging ran
+                    if (!context.Items.ContainsKey("LateLogging_Executed") && isDebug && (isStreaming || isHeadersOnlyEarly))
                     {
-                        _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
-                        if (isDebug && (isStreaming || isHeadersOnlyEarly))
-                        {
-                            _logger.LogDebug($"[HEAppE Response] Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}, Status: {context.Response.StatusCode}");
-                        }
+                        _logger.LogDebug($"[HEAppE Response] Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}, Status: {context.Response.StatusCode}");
                     }
+                    LogRequestCompleted(context, startTimestamp, traceId, failed);
                     log4net.LogicalThreadContext.Properties.Remove("requestId");
                 }
                 return;
@@ -186,20 +185,23 @@ namespace HEAppE.RestApi.Logging
                 
                 if (!context.Items.ContainsKey("LateLogging_Executed"))
                 {
-                    _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
                     _logger.LogDebug($"[HEAppE Response] Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}, Status: 400, Body: Client disconnected prematurely.");
                 }
+                LogRequestCompleted(context, startTimestamp, traceId, failed: false);
                 return;
             }
             catch (Exception)
             {
                 context.Response.Body = originalBodyStream;
+                LogRequestCompleted(context, startTimestamp, traceId, failed: true);
                 throw;
             }
             finally
             {
                 log4net.LogicalThreadContext.Properties.Remove("requestId");
             }
+
+            LogRequestCompleted(context, startTimestamp, traceId, failed: false);
 
             // If the late middleware executed, it already logged everything. We just need to copy the buffer back.
             if (context.Items.ContainsKey("LateLogging_Executed"))
@@ -210,10 +212,7 @@ namespace HEAppE.RestApi.Logging
                 return;
             }
 
-            // Fallback logging (under SYSTEM context) for requests that failed before late logging ran
-            _logger.LogInformation($"[Request] Method: {LogSanitizer.Sanitize(context.Request.Method)}, Path: {LogSanitizer.Sanitize(context.Request.Path.Value)}");
-
-            // Request body logging
+            // Fallback request body logging (under SYSTEM context) for requests that failed before late logging ran
             try
             {
                 context.Request.Body.Position = 0;
@@ -253,6 +252,47 @@ namespace HEAppE.RestApi.Logging
             responseBodyStream.Seek(0, SeekOrigin.Begin);
             await responseBodyStream.CopyToAsync(originalBodyStream);
             context.Response.Body = originalBodyStream;
+        }
+
+        /// <summary>
+        ///     Logs a single audit line per request with its outcome (status code and duration).
+        ///     Runs in the outermost middleware, so the user context captured by <see cref="LogUserContextMiddleware"/>
+        ///     (stored in HttpContext.Items) is re-applied to make the line attributable to the caller.
+        /// </summary>
+        private void LogRequestCompleted(HttpContext context, long startTimestamp, string traceId, bool failed)
+        {
+            if (!_logger.IsEnabled(LogLevel.Information))
+                return;
+
+            var elapsedMs = Stopwatch.GetElapsedTime(startTimestamp).TotalMilliseconds;
+            var method = LogSanitizer.Sanitize(context.Request.Method);
+            var path = LogSanitizer.Sanitize(context.Request.Path.Value);
+            var status = failed ? StatusCodes.Status500InternalServerError : context.Response.StatusCode;
+
+            log4net.LogicalThreadContext.Properties["requestId"] = traceId;
+            LoggingUtils.AddUserPropertiesToLogThreadContext(
+                context.Items.TryGetValue("UserId", out var userId) && userId is long id ? id : 0,
+                context.Items.TryGetValue("UserName", out var userName) ? userName as string : null,
+                context.Items.TryGetValue("UserEmail", out var userEmail) ? userEmail as string : null,
+                context.Items.TryGetValue("UserSub", out var userSub) ? userSub as string : null);
+            if (context.Items.TryGetValue("JobId", out var jobId) && jobId is long jid)
+                LoggingUtils.AddJobIdToLogThreadContext(jid);
+
+            try
+            {
+                if (failed || status >= StatusCodes.Status500InternalServerError)
+                    _logger.LogWarning("[Response] {Method} {Path} -> {Status} in {ElapsedMs:0} ms{Failure}",
+                        method, path, status, elapsedMs, failed ? " (unhandled exception)" : string.Empty);
+                else
+                    _logger.LogInformation("[Response] {Method} {Path} -> {Status} in {ElapsedMs:0} ms",
+                        method, path, status, elapsedMs);
+            }
+            finally
+            {
+                LoggingUtils.RemoveUserPropertiesFromLogThreadContext();
+                LoggingUtils.RemoveJobIdFromLogThreadContext();
+                log4net.LogicalThreadContext.Properties.Remove("requestId");
+            }
         }
     }
 }
