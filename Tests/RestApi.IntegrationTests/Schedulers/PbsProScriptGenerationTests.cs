@@ -45,7 +45,7 @@ public class PbsProScriptGenerationTests
         adapter.SetRequestedResourceNumber(
             requestedNodeGroups: Array.Empty<string>(),
             requiredNodes: new List<string>(),
-            placementPolicy: null,
+            placementPolicy: null!,
             paralizationSpecs: Array.Empty<TaskParalizationSpecification>(),
             minCores: 16,
             maxCores: 16,
@@ -88,7 +88,7 @@ public class PbsProScriptGenerationTests
             commandLine: "test.sh 'Hello PBS'",
             stdOutFile: "/scratch/job/101/stdout",
             stdErrFile: "/scratch/job/101/stderr",
-            recursiveSymlinkCommand: null
+            recursiveSymlinkCommand: null!
         );
 
         var cmd = adapter.AllocationCmd.ToString();

@@ -290,7 +290,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ClusterProjectExt CreateProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType,
+    public ClusterProjectExt CreateProjectAssignmentToCluster(long projectId, long clusterId, string? scratchStoragePath, string? projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType,
         string sessionCode)
     {
         _logger.LogInformation(
@@ -305,7 +305,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ClusterProjectExt ModifyProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType,
+    public ClusterProjectExt ModifyProjectAssignmentToCluster(long projectId, long clusterId, string? scratchStoragePath, string? projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType,
         string sessionCode)
     {
         _logger.LogInformation(
@@ -339,7 +339,7 @@ public class ManagementService : IManagementService
             var project = unitOfWork.ProjectRepository.GetById(projectId);
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user
@@ -368,7 +368,7 @@ public class ManagementService : IManagementService
             var project = unitOfWork.ProjectRepository.GetById(projectId);
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user
@@ -400,7 +400,7 @@ public class ManagementService : IManagementService
             var project = unitOfWork.ProjectRepository.GetById(projectId);
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user
@@ -430,7 +430,7 @@ public class ManagementService : IManagementService
             var project = unitOfWork.ProjectRepository.GetById(projectId);
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user
@@ -457,7 +457,7 @@ public class ManagementService : IManagementService
             var project = unitOfWork.ProjectRepository.GetById(projectId);
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user
@@ -693,7 +693,7 @@ public class ManagementService : IManagementService
             var project = unitOfWork.ProjectRepository.GetById(projectId);
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user
@@ -722,7 +722,7 @@ public class ManagementService : IManagementService
             var project = unitOfWork.ProjectRepository.GetById(projectId);
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user
@@ -753,7 +753,7 @@ public class ManagementService : IManagementService
             if (project == null)
                 throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
             List<Project> projects = new();
-            AdaptorUser loggedUser = null;
+            AdaptorUser? loggedUser = null;
             if (project.IsOneToOneMapping)
             {
                 // In one-to-one mapping, the session code is used to identify the user

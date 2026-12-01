@@ -182,7 +182,7 @@ public class RexSchedulerWrapper : IRexScheduler
     /// <param name="userScriptPath">Generic script path</param>
     /// <returns></returns>
     public async Task<IEnumerable<string>> GetParametersFromGenericUserScriptAsync(Cluster cluster,
-        ClusterAuthenticationCredentials serviceCredentials, string userScriptPath, string sshCaToken, string lexisToken)
+        ClusterAuthenticationCredentials serviceCredentials, string userScriptPath, string sshCaToken, string? lexisToken)
     {
         var schedulerConnection = await GetConnectionForUserAsync(serviceCredentials, cluster, sshCaToken, lexisToken);
         try
@@ -429,7 +429,7 @@ public class RexSchedulerWrapper : IRexScheduler
     /// <param name="clusterAuthCredentials">Credentials</param>
     /// <param name="isServiceAccount">Is servis account</param>
     public async Task<bool> InitializeClusterScriptDirectoryAsync(string clusterProjectRootDirectory, bool overwriteExistingProjectRootDirectory, string localBasepath,
-        Cluster cluster, ClusterAuthenticationCredentials clusterAuthCredentials, bool isServiceAccount, string sshCaToken, string lexisToken)
+        Cluster cluster, ClusterAuthenticationCredentials clusterAuthCredentials, bool isServiceAccount, string sshCaToken, string? lexisToken)
     {
         ConnectionInfo schedulerConnection = null;
         try
@@ -475,7 +475,7 @@ public class RexSchedulerWrapper : IRexScheduler
         }
     }
 
-    public async Task<(bool,string)> TestClusterAccessForAccountAsync(Cluster cluster, ClusterAuthenticationCredentials clusterAuthCredentials, string sshCaToken, string lexisToken)
+    public async Task<(bool,string)> TestClusterAccessForAccountAsync(Cluster cluster, ClusterAuthenticationCredentials clusterAuthCredentials, string sshCaToken, string? lexisToken)
     {
         try
         {

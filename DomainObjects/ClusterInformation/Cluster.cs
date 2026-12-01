@@ -57,9 +57,9 @@ public class Cluster : IdentifiableDbEntity, ISoftDeletableEntity
     public virtual ClusterProxyConnection ProxyConnection { get; set; }
     public virtual List<ClusterProject> ClusterProjects { get; set; } = new();
 
-    public Dictionary<string, string>? CustomConfiguration { get; set; }
+    public Dictionary<string, string> CustomConfiguration { get; set; }
 
-    public Dictionary<string, bool>? CustomConfigurationVaultToggles { get; set; }
+    public Dictionary<string, bool> CustomConfigurationVaultToggles { get; set; }
 
     #endregion
 }

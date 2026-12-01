@@ -44,7 +44,7 @@ public static class CacheUtils
     /// <summary>
     /// Evicts cached AdaptorUser entries by user ID and, when provided, by username.
     /// </summary>
-    public static void EvictUserCache(IMemoryCache cache, long userId, string username = null, ILogger logger = null)
+    public static void EvictUserCache(IMemoryCache cache, long userId, string? username = null, ILogger logger = null)
     {
         if (cache == null) return;
 

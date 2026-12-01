@@ -49,6 +49,7 @@ public class JobManagementController : BaseController<JobManagementController>
     /// <param name="userOrgService"></param>
     /// <param name="sshCertificateAuthorityService">SSH Certificate Authority service</param>
     /// <param name="httpContextKeys"></param>
+    /// <param name="expirioService">Expirio service</param>
     public JobManagementController(ILogger<JobManagementController> logger, IMemoryCache memoryCache, IUserOrgService userOrgService, ISshCertificateAuthorityService sshCertificateAuthorityService, IHttpContextKeys httpContextKeys, IExpirioService expirioService) : base(logger,
         memoryCache)
     {
@@ -239,6 +240,7 @@ public class JobManagementController : BaseController<JobManagementController>
     /// </summary>
     /// <param name="sessionCode">Session code</param>
     /// <param name="submittedJobInfoId">SubmittedJobInfo ID</param>
+    /// <param name="forceDirectQuery">Force direct status query on cluster scheduler (overrides callback DB cache)</param>
     /// <returns></returns>
     [HttpGet("CurrentInfoForJob")]
     [RequestSizeLimit(98)]

@@ -24,7 +24,7 @@ internal class ExternalServiceHealthLogRepository : GenericRepository<ExternalSe
             .ToListAsync();
     }
 
-    public async Task<List<ExternalServiceHealthLog>> GetFilteredLogsInTimeRangeAsync(DateTime from, DateTime to, string serviceName = null, long? clusterId = null)
+    public async Task<List<ExternalServiceHealthLog>> GetFilteredLogsInTimeRangeAsync(DateTime from, DateTime to, string? serviceName = null, long? clusterId = null)
     {
         var query = _dbSet
             .AsNoTracking()

@@ -37,7 +37,7 @@ public class HeaderAuthSessionCodeTests
         mockAuthLogic.Setup(l => l.GetUserById(42)).Returns(expectedUser);
 
         // Act
-        var result = UserAndLimitationManagementService.AuthenticateUser(sessionCode, mockAuthLogic.Object, mockHttpContextKeys.Object);
+        var result = UserAndLimitationManagementService.AuthenticateUser(sessionCode!, mockAuthLogic.Object, mockHttpContextKeys.Object);
 
         // Assert
         result.Should().NotBeNull();
@@ -64,7 +64,7 @@ public class HeaderAuthSessionCodeTests
         var mockAuthLogic = new Mock<IUserAndLimitationManagementLogic>();
 
         // Act
-        var act = () => UserAndLimitationManagementService.AuthenticateUser(sessionCode, mockAuthLogic.Object, mockHttpContextKeys.Object);
+        var act = () => UserAndLimitationManagementService.AuthenticateUser(sessionCode!, mockAuthLogic.Object, mockHttpContextKeys.Object);
 
         // Assert
         act.Should().Throw<UnauthorizedAccessException>();

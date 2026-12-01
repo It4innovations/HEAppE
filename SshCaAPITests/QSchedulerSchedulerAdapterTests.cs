@@ -129,7 +129,7 @@ public class QSchedulerSchedulerAdapterTests
         // Staging the payload file locally
         var taskDir = HEAppE.Utils.FileSystemUtils.GetTaskClusterDirectoryPath(jobSpec.Tasks.First(), "Identifier", "HEAppE/Executions").Replace('\\', '/');
         var payloadPath = $"{taskDir}/payload.json";
-        Directory.CreateDirectory(Path.GetDirectoryName(payloadPath));
+        Directory.CreateDirectory(Path.GetDirectoryName(payloadPath)!);
         System.IO.File.WriteAllText(payloadPath, "{}");
 
         try
@@ -140,7 +140,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/projects")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/projects")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage
@@ -152,7 +152,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage
@@ -165,7 +165,7 @@ public class QSchedulerSchedulerAdapterTests
                 .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
             // Act
-            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null);
+            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null!);
 
             // Assert
             Assert.Single(results);
@@ -206,7 +206,7 @@ public class QSchedulerSchedulerAdapterTests
         var directConn = new HttpConnection("http://localhost:3000");
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(() => _adapter.SubmitJobAsync(directConn, jobSpec, null));
+        await Assert.ThrowsAsync<ArgumentException>(() => _adapter.SubmitJobAsync(directConn, jobSpec, null!));
     }
 
     [Fact]
@@ -243,7 +243,7 @@ public class QSchedulerSchedulerAdapterTests
         var directConn = new HttpConnection("http://localhost:3000");
 
         // Act & Assert
-        await Assert.ThrowsAsync<ArgumentException>(() => _adapter.SubmitJobAsync(directConn, jobSpec, null));
+        await Assert.ThrowsAsync<ArgumentException>(() => _adapter.SubmitJobAsync(directConn, jobSpec, null!));
     }
 
     [Fact]
@@ -282,7 +282,7 @@ public class QSchedulerSchedulerAdapterTests
         // Staging the payload file locally
         var taskDir = HEAppE.Utils.FileSystemUtils.GetTaskClusterDirectoryPath(jobSpec.Tasks.First(), "Identifier", "HEAppE/Executions").Replace('\\', '/');
         var payloadPath = $"{taskDir}/payload.json";
-        Directory.CreateDirectory(Path.GetDirectoryName(payloadPath));
+        Directory.CreateDirectory(Path.GetDirectoryName(payloadPath)!);
         System.IO.File.WriteAllText(payloadPath, "{}");
 
         try
@@ -291,7 +291,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/projects")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/projects")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage
@@ -304,7 +304,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Patch && req.RequestUri.AbsolutePath.Contains("/projects")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Patch && req.RequestUri!.AbsolutePath.Contains("/projects")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage
@@ -316,7 +316,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage
@@ -329,7 +329,7 @@ public class QSchedulerSchedulerAdapterTests
                 .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
             // Act
-            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null);
+            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null!);
 
             // Assert
             Assert.Single(results);
@@ -393,7 +393,7 @@ public class QSchedulerSchedulerAdapterTests
         // Staging the payload file locally
         var taskDir = HEAppE.Utils.FileSystemUtils.GetTaskClusterDirectoryPath(jobSpec.Tasks.First(), "Identifier", "HEAppE/Executions").Replace('\\', '/');
         var payloadPath = $"{taskDir}/payload.json";
-        Directory.CreateDirectory(Path.GetDirectoryName(payloadPath));
+        Directory.CreateDirectory(Path.GetDirectoryName(payloadPath)!);
         System.IO.File.WriteAllText(payloadPath, "{}");
 
         try
@@ -404,8 +404,8 @@ public class QSchedulerSchedulerAdapterTests
                     "SendAsync",
                     ItExpr.Is<HttpRequestMessage>(req => 
                         req.Method == HttpMethod.Post && 
-                        req.RequestUri.AbsolutePath.Contains("/projects") && 
-                        req.Content.ReadAsStringAsync().Result.Contains("\"limit_ms\":5000000")),
+                        req.RequestUri!.AbsolutePath.Contains("/projects") && 
+                        req.Content!.ReadAsStringAsync().Result.Contains("\"limit_ms\":5000000")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage
@@ -418,7 +418,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage
@@ -431,7 +431,7 @@ public class QSchedulerSchedulerAdapterTests
                 .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
             // Act
-            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null);
+            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null!);
 
             // Assert
             Assert.Single(results);
@@ -494,7 +494,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/projects")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/projects")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage { StatusCode = HttpStatusCode.Created, Content = new StringContent("Created") });
@@ -503,7 +503,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedTaskRequest = req)
@@ -513,7 +513,7 @@ public class QSchedulerSchedulerAdapterTests
                 .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
             // Act
-            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null);
+            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null!);
 
             // Assert
             Assert.NotNull(capturedTaskRequest);
@@ -576,7 +576,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/projects")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/projects")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage { StatusCode = HttpStatusCode.Created, Content = new StringContent("Created") });
@@ -585,7 +585,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedTaskRequest = req)
@@ -595,7 +595,7 @@ public class QSchedulerSchedulerAdapterTests
                 .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
             // Act
-            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null);
+            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null!);
 
             // Assert
             Assert.NotNull(capturedTaskRequest);
@@ -658,7 +658,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/projects")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/projects")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage { StatusCode = HttpStatusCode.Created, Content = new StringContent("Created") });
@@ -667,7 +667,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedTaskRequest = req)
@@ -677,7 +677,7 @@ public class QSchedulerSchedulerAdapterTests
                 .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
             // Act
-            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null);
+            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null!);
 
             // Assert
             Assert.NotNull(capturedTaskRequest);
@@ -740,7 +740,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/projects")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/projects")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .ReturnsAsync(new HttpResponseMessage { StatusCode = HttpStatusCode.Created, Content = new StringContent("Created") });
@@ -749,7 +749,7 @@ public class QSchedulerSchedulerAdapterTests
             _mockHttpMessageHandler.Protected()
                 .Setup<Task<HttpResponseMessage>>(
                     "SendAsync",
-                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                    ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                     ItExpr.IsAny<CancellationToken>()
                 )
                 .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedTaskRequest = req)
@@ -759,7 +759,7 @@ public class QSchedulerSchedulerAdapterTests
                 .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
             // Act
-            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null);
+            var results = await _adapter.SubmitJobAsync(directConn, jobSpec, null!);
 
             // Assert
             Assert.NotNull(capturedTaskRequest);
@@ -815,7 +815,7 @@ public class QSchedulerSchedulerAdapterTests
         _mockHttpMessageHandler.Protected()
             .Setup<Task<HttpResponseMessage>>(
                 "SendAsync",
-                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/projects")),
+                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/projects")),
                 ItExpr.IsAny<CancellationToken>()
             )
             .ReturnsAsync(new HttpResponseMessage { StatusCode = HttpStatusCode.Created, Content = new StringContent("Created") });
@@ -823,7 +823,7 @@ public class QSchedulerSchedulerAdapterTests
         _mockHttpMessageHandler.Protected()
             .Setup<Task<HttpResponseMessage>>(
                 "SendAsync",
-                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/sessions")),
+                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/sessions")),
                 ItExpr.IsAny<CancellationToken>()
             )
             .Callback<HttpRequestMessage, CancellationToken>((req, _) => capturedSessionRequest = req)
@@ -904,7 +904,7 @@ public class QSchedulerSchedulerAdapterTests
         _mockHttpMessageHandler.Protected()
             .Setup<Task<HttpResponseMessage>>(
                 "SendAsync",
-                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Get && req.RequestUri.AbsolutePath.Contains($"/sessions/{sessionId}")),
+                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Get && req.RequestUri!.AbsolutePath.Contains($"/sessions/{sessionId}")),
                 ItExpr.IsAny<CancellationToken>()
             )
             .ReturnsAsync(new HttpResponseMessage { StatusCode = HttpStatusCode.OK, Content = new StringContent("{\"state\": \"open\"}") });
@@ -913,7 +913,7 @@ public class QSchedulerSchedulerAdapterTests
         _mockHttpMessageHandler.Protected()
             .Setup<Task<HttpResponseMessage>>(
                 "SendAsync",
-                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri.AbsolutePath.Contains("/tasks")),
+                ItExpr.Is<HttpRequestMessage>(req => req.Method == HttpMethod.Post && req.RequestUri!.AbsolutePath.Contains("/tasks")),
                 ItExpr.IsAny<CancellationToken>()
             )
             .Callback<HttpRequestMessage, CancellationToken>((req, _) =>
@@ -921,7 +921,7 @@ public class QSchedulerSchedulerAdapterTests
                 capturedTaskSubmitRequest = req;
                 if (req.Content != null)
                 {
-                    capturedContent = req.Content.ReadAsStringAsync().GetAwaiter().GetResult();
+                    capturedContent = req.Content!.ReadAsStringAsync().GetAwaiter().GetResult();
                 }
             })
             .ReturnsAsync(new HttpResponseMessage { StatusCode = HttpStatusCode.Created, Content = new StringContent(qSchedulerTaskId.ToString()) });
@@ -930,7 +930,7 @@ public class QSchedulerSchedulerAdapterTests
             .Returns(() => new HttpClient(_mockHttpMessageHandler.Object, disposeHandler: false));
 
         // Act
-        var results = (await _adapter.GetActualTasksInfoAsync(directConn, cluster, new[] { taskInfo }, null)).ToList();
+        var results = (await _adapter.GetActualTasksInfoAsync(directConn, cluster, new[] { taskInfo }, null!)).ToList();
 
         // Assert
         Assert.Single(results);

@@ -106,7 +106,7 @@ public class KerberosSshClient : Renci.SshNet.SshClient
         }
     }
 
-    public void Disconnect()
+    public new void Disconnect()
     {
         _isConnected = false;
         _client?.Dispose();

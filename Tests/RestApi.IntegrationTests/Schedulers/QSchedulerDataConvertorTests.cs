@@ -26,7 +26,7 @@ public class QSchedulerDataConvertorTests
     public void ReadParametersFromResponse_MapsStateCorrectly(string stateJson, TaskState expectedState)
     {
         var response = $"{{\"state\": \"{stateJson}\"}}";
-        var results = _convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = _convertor.ReadParametersFromResponse(null!, response).ToList();
 
         results.Should().ContainSingle();
         results[0].State.Should().Be(expectedState);
@@ -36,7 +36,7 @@ public class QSchedulerDataConvertorTests
     public void ReadParametersFromResponse_ErrorField_CapturedInErrorMessage()
     {
         var response = "{\"state\": \"failed\", \"error\": \"Qubit calibration expired\"}";
-        var results = _convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = _convertor.ReadParametersFromResponse(null!, response).ToList();
 
         results.Should().ContainSingle();
         results[0].State.Should().Be(TaskState.Failed);
@@ -47,7 +47,7 @@ public class QSchedulerDataConvertorTests
     public void ReadParametersFromResponse_QpuSecondsAndAllocatedTime_ParsesCorrectly()
     {
         var response = "{\"state\": \"finished\", \"qpu_seconds\": 4.56}";
-        var results = _convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = _convertor.ReadParametersFromResponse(null!, response).ToList();
 
         results.Should().ContainSingle();
         results[0].AllocatedTime.Should().Be(4.56);
@@ -57,7 +57,7 @@ public class QSchedulerDataConvertorTests
     public void ReadParametersFromResponse_BillableTimeMs_ParsesCorrectly()
     {
         var response = "{\"state\": \"finished\", \"billable_time_ms\": 2500}";
-        var results = _convertor.ReadParametersFromResponse(null, response).ToList();
+        var results = _convertor.ReadParametersFromResponse(null!, response).ToList();
 
         results.Should().ContainSingle();
         results[0].AllocatedTime.Should().Be(2500);
@@ -66,9 +66,9 @@ public class QSchedulerDataConvertorTests
     [Fact]
     public void ReadParametersFromResponse_EmptyOrWhitespace_ReturnsEmpty()
     {
-        var resultsNull = _convertor.ReadParametersFromResponse(null, null).ToList();
-        var resultsEmpty = _convertor.ReadParametersFromResponse(null, "").ToList();
-        var resultsWhitespace = _convertor.ReadParametersFromResponse(null, "   ").ToList();
+        var resultsNull = _convertor.ReadParametersFromResponse(null!, null!).ToList();
+        var resultsEmpty = _convertor.ReadParametersFromResponse(null!, "").ToList();
+        var resultsWhitespace = _convertor.ReadParametersFromResponse(null!, "   ").ToList();
 
         resultsNull.Should().BeEmpty();
         resultsEmpty.Should().BeEmpty();
@@ -78,7 +78,7 @@ public class QSchedulerDataConvertorTests
     [Fact]
     public void ReadParametersFromResponse_InvalidJson_ThrowsFormatException()
     {
-        var action = () => _convertor.ReadParametersFromResponse(null, "{not valid json").ToList();
+        var action = () => _convertor.ReadParametersFromResponse(null!, "{not valid json").ToList();
         action.Should().Throw<FormatException>();
     }
 

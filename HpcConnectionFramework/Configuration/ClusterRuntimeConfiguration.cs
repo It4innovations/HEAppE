@@ -217,7 +217,7 @@ public sealed class ClusterRuntimeConfiguration
     ///     <c>CustomConfiguration</c>.  Returns a config that uses only global appsettings
     ///     when <paramref name="clusterCustomConfig" /> is <c>null</c> or empty.
     /// </summary>
-    public static ClusterRuntimeConfiguration For(Dictionary<string, string> clusterCustomConfig)
+    public static ClusterRuntimeConfiguration For(Dictionary<string, string>? clusterCustomConfig)
     {
         if (clusterCustomConfig is null || clusterCustomConfig.Count == 0)
         {

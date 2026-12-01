@@ -44,6 +44,7 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="httpContextKeys"></param>
     /// <param name="sshCertificateAuthorityService"></param>
     /// <param name="memoryCache">Memory cache provider</param>
+    /// <param name="expirioService">Expirio service</param>
     public JobReportingController(ILogger<JobReportingController> logger, IUserOrgService userOrgService, ISshCertificateAuthorityService sshCertificateAuthorityService, IHttpContextKeys httpContextKeys, IMemoryCache memoryCache, IExpirioService expirioService) : base(logger,
         memoryCache)
     {
@@ -85,6 +86,9 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="endTime">EndTime</param>
     /// <param name="subProjects">SubProjects</param>
     /// <param name="sessionCode">SessionCode</param>
+    /// <param name="limit">Max number of jobs to return</param>
+    /// <param name="offset">Number of jobs to skip</param>
+    /// <param name="clusterId">Filter by cluster ID</param>
     /// <returns></returns>
     [HttpGet("UserResourceUsageReport")]
     [RequestSizeLimit(200)]
@@ -121,6 +125,10 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="endTime">EndTime</param>
     /// <param name="subProjects">SubProjects</param>
     /// <param name="sessionCode">SessionCode</param>
+    /// <param name="limit">Max number of jobs to return</param>
+    /// <param name="offset">Number of jobs to skip</param>
+    /// <param name="clusterId">Filter by cluster ID</param>
+    /// <param name="userId">Filter by user ID</param>
     /// <returns></returns>
     [HttpGet("UserGroupResourceUsageReport")]
     [RequestSizeLimit(200)]
@@ -155,6 +163,10 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="startTime"></param>
     /// <param name="endTime"></param>
     /// <param name="sessionCode"></param>
+    /// <param name="limit">Max number of jobs to return</param>
+    /// <param name="offset">Number of jobs to skip</param>
+    /// <param name="clusterId">Filter by cluster ID</param>
+    /// <param name="userId">Filter by user ID</param>
     /// <returns></returns>
     [HttpGet("AggregatedUserGroupResourceUsageReport")]
     [ApiExplorerSettings(GroupName = "DetailedJobReporting")]
@@ -237,6 +249,10 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="timeFrom"></param>
     /// <param name="timeTo"></param>
     /// <param name="sessionCode"></param>
+    /// <param name="limit">Max number of jobs to return</param>
+    /// <param name="offset">Number of jobs to skip</param>
+    /// <param name="clusterId">Filter by cluster ID</param>
+    /// <param name="userId">Filter by user ID</param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("JobsDetailedReport")]

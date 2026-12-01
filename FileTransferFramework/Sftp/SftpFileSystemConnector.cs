@@ -589,10 +589,10 @@ public class SftpFileSystemConnector : IPoolableAdapter
         }
     }
 
-    private async Task<NoAuthenticationSftpClient> CreateConnectionObjectUsingNoAuthenticationAsync(string masterNodeName,
+    private Task<NoAuthenticationSftpClient> CreateConnectionObjectUsingNoAuthenticationAsync(string masterNodeName,
         string username, int? port)
     {
-        return new NoAuthenticationSftpClient(_logger, masterNodeName, username, port);
+        return Task.FromResult(new NoAuthenticationSftpClient(_logger, masterNodeName, username, port));
     }
 
     private async Task<KerberosSftpClient> CreateConnectionObjectUsingKerberosAuthenticationAsync(string masterNodeName,

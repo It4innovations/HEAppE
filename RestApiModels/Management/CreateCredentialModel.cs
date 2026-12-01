@@ -27,7 +27,7 @@ public class CreateCredentialModel
     /// </summary>
     [DataMember(Name = "SessionCode", IsRequired = false)]
     [Description("Session code")]
-    public string SessionCode { get; set; }
+    public string SessionCode { get; set; } = null!;
 
     /// <summary>
     /// Adaptor user id (optional, for project managers acting on behalf of other users)

@@ -27,7 +27,7 @@ namespace HEAppE.DomainObjects.UserAndLimitationManagement
         public string Email { get; set; }
 
         [StringLength(250)]
-        public string? IdpSid { get; set; }
+        public string IdpSid { get; set; }
         public bool Synchronize { get; set; }
 
         public bool IsDeleted { get; set; } = false;

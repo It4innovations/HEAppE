@@ -236,7 +236,7 @@ public abstract class SchedulerFactory
         ISshCertificateAuthorityService sshCertificateAuthorityService, 
         long? adaptorUserId,
         IExpirioService expirio,
-        string token,
+        string? token,
         ILogger logger);
 
     /// <summary>

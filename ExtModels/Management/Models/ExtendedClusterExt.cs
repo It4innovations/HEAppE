@@ -108,7 +108,7 @@ public class ExtendedClusterExt
     /// </summary>
     [DataMember(Name = "CustomConfiguration")]
     [Description("Custom configuration")]
-    public Dictionary<string, string>? CustomConfiguration { get; set; }
+    public Dictionary<string, string?>? CustomConfiguration { get; set; }
 
     /// <summary>
     /// Custom configuration vault toggles

@@ -387,8 +387,8 @@ internal class HyperQueueSchedulerAdapter : ISchedulerAdapter
     public Task<string> GetMachineInfoAsync(object connectorClient, Cluster cluster, string machineId) =>
         throw new NotSupportedException("GetMachineInfo is not supported by HyperQueue");
 
-    public async Task<string> GetQSchedulerVersionAsync(object connectorClient, Cluster cluster) =>
-        throw new NotSupportedException("GetQSchedulerVersionAsync is not supported by HyperQueue");
+    public Task<string> GetQSchedulerVersionAsync(object connectorClient, Cluster cluster) =>
+        Task.FromException<string>(new NotSupportedException("GetQSchedulerVersionAsync is not supported by HyperQueue"));
 
     public Task<string> GetMachineCalibrationAsync(object connectorClient, HEAppE.DomainObjects.ClusterInformation.Cluster cluster, string machineId, string calibrationId, string endpoint)
     {

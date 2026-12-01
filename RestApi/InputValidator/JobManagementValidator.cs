@@ -1,7 +1,6 @@
 using System.Linq;
 using HEAppE.ExtModels.JobManagement.Models;
 using HEAppE.RestApiModels.JobManagement;
-using HEAppE.ExtModels.JobManagement.Models;
 using HEAppE.Utils.Validation;
 
 namespace HEAppE.RestApi.InputValidator;

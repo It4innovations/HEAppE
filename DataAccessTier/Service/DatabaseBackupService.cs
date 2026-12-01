@@ -437,7 +437,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
     /// <summary>
     ///     Export migration package containing database and vault secrets.
     /// </summary>
-    public async Task<byte[]> ExportMigrationPackage(string passphrase)
+    public async Task<byte[]> ExportMigrationPackage(string? passphrase)
     {
         var keyToUse = string.IsNullOrEmpty(passphrase) ? MigrationSettings.EncryptionKey : passphrase;
         ValidatePassphraseStrength(keyToUse);
@@ -570,7 +570,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
     /// <summary>
     ///     Import migration package, restore database and restore Vault secrets.
     /// </summary>
-    public async Task ImportMigrationPackage(Stream encryptedPackageStream, string passphrase)
+    public async Task ImportMigrationPackage(Stream encryptedPackageStream, string? passphrase)
     {
         var keyToUse = string.IsNullOrEmpty(passphrase) ? MigrationSettings.EncryptionKey : passphrase;
         ValidatePassphraseStrength(keyToUse);
@@ -783,7 +783,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
         byte[] ciphertext = new byte[plaintext.Length];
         byte[] tag = new byte[16];
 
-        using (var aesGcm = new AesGcm(key))
+        using (var aesGcm = new AesGcm(key, tag.Length))
         {
             aesGcm.Encrypt(nonce, plaintext, ciphertext, tag);
         }
@@ -819,7 +819,7 @@ internal class DatabaseBackupService : IDatabaseBackupService
         byte[] key = pbkdf2.GetBytes(32);
 
         byte[] plaintext = new byte[ciphertextLength];
-        using (var aesGcm = new AesGcm(key))
+        using (var aesGcm = new AesGcm(key, tag.Length))
         {
             aesGcm.Decrypt(nonce, ciphertext, tag, plaintext);
         }

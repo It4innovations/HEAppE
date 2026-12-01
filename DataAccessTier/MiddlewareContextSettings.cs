@@ -1,4 +1,5 @@
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using HEAppE.DomainObjects.ClusterInformation;
 using HEAppE.DomainObjects.FileTransfer;
 using HEAppE.DomainObjects.JobManagement;
@@ -10,14 +11,15 @@ namespace HEAppE.DataAccessTier;
 
 public class MiddlewareContextSettings
 {
-    private static string _connectionString;
-    public static string ConnectionString
+    private static string? _connectionString;
+    public static string? ConnectionString
     {
         get => _connectionString;
         set => _connectionString = NormalizeConnectionString(value);
     }
 
-    public static string NormalizeConnectionString(string connectionString, int defaultMaxPoolSize = 250, int defaultConnectTimeout = 30)
+    [return: NotNullIfNotNull(nameof(connectionString))]
+    public static string? NormalizeConnectionString(string? connectionString, int defaultMaxPoolSize = 250, int defaultConnectTimeout = 30)
     {
         if (string.IsNullOrWhiteSpace(connectionString)) return connectionString;
         try

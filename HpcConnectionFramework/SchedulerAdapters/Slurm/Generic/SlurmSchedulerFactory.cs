@@ -55,7 +55,7 @@ internal class SlurmSchedulerFactory : SchedulerFactory
         ISshCertificateAuthorityService sshCertificateAuthorityService, 
         long? adaptorUserId,
         IExpirioService expirio,
-        string token,
+        string? token,
         ILogger logger)
     {
         var uniqueIdentifier = (configuration.MasterNodeName, project.Id, project.IsOneToOneMapping ? adaptorUserId : null);

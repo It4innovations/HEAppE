@@ -6,7 +6,7 @@ namespace SshCaAPITests
 {
     public class SshCertificateAuthorityServiceTests
     {
-        ISshCertificateAuthorityService _sshCaService;
+        ISshCertificateAuthorityService _sshCaService = null!;
 
         public SshCertificateAuthorityServiceTests()
         {

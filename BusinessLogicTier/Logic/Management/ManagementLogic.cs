@@ -1,6 +1,7 @@
 #nullable enable
 using System;
 using System.Collections.Generic;
+using System.Diagnostics.CodeAnalysis;
 using System.Globalization;
 using System.IO;
 using System.Linq;
@@ -34,7 +35,6 @@ using HEAppE.DomainObjects.UserAndLimitationManagement;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Enums;
 using HEAppE.Exceptions.External;
 using HEAppE.ExternalAuthentication;
-using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.HpcConnectionFramework.Configuration;
 using HEAppE.HpcConnectionFramework.SchedulerAdapters;
 using HEAppE.Services.Expirio;
@@ -159,7 +159,7 @@ public class ManagementLogic : IManagementLogic
                               throw new RequestedObjectDoesNotExistException("ClusterNodeTypeNotExists");
 
         var clusterProject =
-            _unitOfWork.ClusterProjectRepository.GetClusterProjectForClusterAndProject(clusterNodeType.ClusterId.Value,
+            _unitOfWork.ClusterProjectRepository.GetClusterProjectForClusterAndProject(clusterNodeType.ClusterId!.Value,
                 modelProjectId) ??
             throw new RequestedObjectDoesNotExistException("ClusterProjectCombinationNotFound", modelClusterNodeTypeId,
                 modelProjectId);
@@ -212,7 +212,7 @@ public class ManagementLogic : IManagementLogic
                               throw new RequestedObjectDoesNotExistException("ClusterNodeTypeNotExists");
 
 
-        _ = _unitOfWork.ClusterProjectRepository.GetClusterProjectForClusterAndProject(clusterNodeType.ClusterId.Value,
+        _ = _unitOfWork.ClusterProjectRepository.GetClusterProjectForClusterAndProject(clusterNodeType.ClusterId!.Value,
                 project.Id) ??
             throw new RequestedObjectDoesNotExistException("ClusterProjectCombinationNotFound", modelClusterNodeTypeId,
                 project.Id);
@@ -379,7 +379,7 @@ public class ManagementLogic : IManagementLogic
         var openIdAdaptorUserGroup =
             CreateAdaptorUserGroup(project, name, description, ExternalAuthConfiguration.HEAppEUserPrefix);
 
-        AdaptorUser userToUpdate = null;
+        AdaptorUser? userToUpdate = null;
 
         _unitOfWork.ExecuteExecutionStrategy(() =>
         {
@@ -591,7 +591,7 @@ public class ManagementLogic : IManagementLogic
    /// <returns></returns>
    /// <exception cref="RequestedObjectDoesNotExistException"></exception>
    /// <exception cref="InputValidationException"></exception>
-    public ClusterProject CreateProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType)
+    public ClusterProject CreateProjectAssignmentToCluster(long projectId, long clusterId, string? scratchStoragePath, string? projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType)
     {
         var project = _unitOfWork.ProjectRepository.GetById(projectId) ??
                       throw new RequestedObjectDoesNotExistException("ProjectNotFound");
@@ -702,7 +702,7 @@ public class ManagementLogic : IManagementLogic
     /// <param name="projectStoragePath"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
-    public ClusterProject ModifyProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType)
+    public ClusterProject ModifyProjectAssignmentToCluster(long projectId, long clusterId, string? scratchStoragePath, string? projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType)
     {
         var clusterProject = _unitOfWork.ClusterProjectRepository.GetClusterProjectForClusterAndProject(clusterId, projectId)
             ?? throw new InvalidRequestException("ProjectNoReferenceToCluster", projectId, clusterId);
@@ -783,7 +783,7 @@ public class ManagementLogic : IManagementLogic
         _logger.LogInformation($"Removed assignment of the Project with ID '{projectId}' to the Cluster ID '{clusterId}'");
     }
 
-    private string CleanPath(string path, Dictionary<string, string>? customConfiguration = null)
+    private string CleanPath(string? path, Dictionary<string, string>? customConfiguration = null)
     {
         if (string.IsNullOrEmpty(path)) return string.Empty;
 
@@ -1295,7 +1295,7 @@ public class ManagementLogic : IManagementLogic
         if (!clusterProjects.Any()) 
             throw new InvalidRequestException("ProjectNoAssignToCluster", project.Id);
 
-        SecureShellKey secureShellKey = preGeneratedKey;
+        SecureShellKey? secureShellKey = preGeneratedKey;
         bool isGenerated = false;
         if (secureShellKey == null &&
             authType != ClusterAuthenticationCredentialsAuthType.FirecRestIdpViaExpirio &&
@@ -3318,7 +3318,7 @@ public class ManagementLogic : IManagementLogic
         {
             var clusterAuthenticationCredentials = groupedLogs.First().ClusterProjectCredential.ClusterAuthenticationCredentials;
 
-            var errors = groupedLogs.Where(x => !x.VaultCredentialOk.Value || !x.ClusterConnectionOk.Value || !x.DryRunJobOk.Value);
+            var errors = groupedLogs.Where(x => !x.VaultCredentialOk!.Value || !x.ClusterConnectionOk!.Value || !x.DryRunJobOk!.Value);
             var checkLogs = new List<StatusCheckLogs.ByClusterAuthenticationCredential_.CheckLog_>();
             foreach (var err in errors)
                 checkLogs.Add(new()
@@ -3344,7 +3344,7 @@ public class ManagementLogic : IManagementLogic
         return result;
     }
 
-    public async Task<dynamic> CheckClusterProjectCredentialsStatus()
+    public async Task<dynamic?> CheckClusterProjectCredentialsStatus()
     {
         _logger.LogInformation("Starting CheckClusterProjectCredentialsStatus background task.");
         var clusterProjectCredentials = _unitOfWork.ClusterProjectRepository
@@ -3385,7 +3385,7 @@ public class ManagementLogic : IManagementLogic
                 _logger.LogInformation($"Processing a batch of {tasks.Count} credentials.");
                 var results = await Task.WhenAll(tasks);
 
-                foreach (var log in results.Where(x => x != null).OrderBy(cl => cl.CreatedAt))
+                foreach (var log in results.OfType<ClusterProjectCredentialCheckLog>().OrderBy(cl => cl.CreatedAt))
                 {
                     _unitOfWork.ClusterProjectRepository.AddClusterProjectCredentialCheckLog(log);
                 }
@@ -3401,7 +3401,7 @@ public class ManagementLogic : IManagementLogic
         return null;
     }
 
-    private async Task<ClusterProjectCredentialCheckLog> ProcessCredentialAsync(ClusterProjectCredential credential)
+    private async Task<ClusterProjectCredentialCheckLog?> ProcessCredentialAsync(ClusterProjectCredential credential)
     {
         try
         {
@@ -3671,7 +3671,7 @@ public class ManagementLogic : IManagementLogic
         var userGroups = project.AdaptorUserGroups;
         _logger.LogInformation($"ListAdaptorUsersInProject: ProjectId={projectId}, AdaptorUserGroups Count={userGroups?.Count ?? -1}");
         var adaptorUsers = new List<AdaptorUser>();
-        foreach (var userGroup in userGroups)
+        foreach (var userGroup in userGroups!)
         {
             var usersInGroup = _unitOfWork.AdaptorUserRepository.GetAllUsersInGroup(userGroup.Id);
             _logger.LogInformation($"ListAdaptorUsersInProject: GroupId={userGroup.Id}, GroupName={userGroup.Name}, Users count={usersInGroup.Count}");
@@ -3691,7 +3691,7 @@ public class ManagementLogic : IManagementLogic
         var clusterNodeType = _unitOfWork.ClusterNodeTypeRepository.GetById(modelClusterNodeTypeId)
                               ?? throw new RequestedObjectDoesNotExistException("ClusterNodeTypeNotExists", modelClusterNodeTypeId);
 
-        var cluster = clusterNodeType.Cluster ?? _unitOfWork.ClusterRepository.GetById(clusterNodeType.ClusterId.Value);
+        var cluster = clusterNodeType.Cluster ?? _unitOfWork.ClusterRepository.GetById(clusterNodeType.ClusterId!.Value);
         var commandTemplate = new CommandTemplate
         {
             Name = modelName,
@@ -4005,9 +4005,9 @@ public class ManagementLogic : IManagementLogic
     /// <param name="cluster"></param>
     /// <returns></returns>
     private static ClusterAuthenticationCredentials CreateClusterAuthenticationCredentials(ClusterAuthenticationCredentialsAuthType authType, string username, 
-        string password, SecureShellKey sshKey, string passphrase, Cluster cluster, bool isGenerated)
+        string? password, SecureShellKey? sshKey, string? passphrase, Cluster? cluster, bool isGenerated)
     {
-        ClusterAuthenticationCredentials credentials = null;
+        ClusterAuthenticationCredentials? credentials = null;
         switch(authType)
         {
             case ClusterAuthenticationCredentialsAuthType.FirecRestIdpViaExpirio:
@@ -4033,6 +4033,7 @@ public class ManagementLogic : IManagementLogic
             case ClusterAuthenticationCredentialsAuthType.PasswordAndPrivateKey:
             case ClusterAuthenticationCredentialsAuthType.SshCertificate:
             case ClusterAuthenticationCredentialsAuthType.SshCertificateViaProxy:
+                ArgumentNullException.ThrowIfNull(sshKey);
                 credentials = new()
                 {
                     Username = username,
@@ -4097,7 +4098,7 @@ public class ManagementLogic : IManagementLogic
         return BitConverter.ToString(fingerprintBytes).Replace("-", string.Empty).ToLower();
     }
 
-    private static bool TryFromBase64String(string base64, out byte[] result)
+    private static bool TryFromBase64String(string base64, [NotNullWhen(true)] out byte[]? result)
     {
         try
         {
@@ -4302,7 +4303,7 @@ public class ManagementLogic : IManagementLogic
         return await _unitOfWork.ExternalServiceHealthLogRepository.GetLogsByJobIdAsync(jobId);
     }
 
-    public async Task<List<ExternalServiceStatistics>> GetExternalServicesStatistics(DateTime? from, DateTime? to, string serviceName = null, long? clusterId = null)
+    public async Task<List<ExternalServiceStatistics>> GetExternalServicesStatistics(DateTime? from, DateTime? to, string? serviceName = null, long? clusterId = null)
     {
         var fromDate = from ?? DateTime.UtcNow.AddHours(-24);
         var toDate = to ?? DateTime.UtcNow;
@@ -4817,13 +4818,13 @@ public class ManagementLogic : IManagementLogic
 
 
 #pragma warning disable IDE1006
-    private string _expirioToken
+    private string? _expirioToken
     {
         get => _httpContextKeys.Context.ExpirioToken;
     }
 #pragma warning restore IDE1006
 
-    private void EvictUserCache(long userId, string username = null)
+    private void EvictUserCache(long userId, string? username = null)
     {
         CacheUtils.EvictUserCache(LogicFactory.GetService<IMemoryCache>(), userId, username, _logger);
     }

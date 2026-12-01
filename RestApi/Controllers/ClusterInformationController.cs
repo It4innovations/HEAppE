@@ -46,6 +46,7 @@ public class ClusterInformationController : BaseController<ClusterInformationCon
     /// <param name="userOrgService"></param>
     /// <param name="httpContextKeys"></param>
     /// <param name="sshCertificateAuthorityService">SSH Certificate Authority service</param>
+    /// <param name="expirioService">Expirio service</param>
     public ClusterInformationController(ILogger<ClusterInformationController> logger, IMemoryCache cacheProvider, IUserOrgService userOrgService, ISshCertificateAuthorityService sshCertificateAuthorityService, 
                                         IHttpContextKeys httpContextKeys, IExpirioService expirioService) : base(logger, cacheProvider)
     {

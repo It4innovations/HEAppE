@@ -25,7 +25,7 @@ public class ModifyCredentialModel
     /// </summary>
     [DataMember(Name = "SessionCode", IsRequired = false)]
     [Description("Session code")]
-    public string SessionCode { get; set; }
+    public string SessionCode { get; set; } = null!;
 
     /// <summary>
     /// Adaptor user id (optional, for project managers acting on behalf of other users)
@@ -39,14 +39,14 @@ public class ModifyCredentialModel
     /// </summary>
     [DataMember(Name = "OldUsername", IsRequired = true)]
     [Description("Old username")]
-    public string OldUsername { get; set; }
+    public string OldUsername { get; set; } = null!;
 
     /// <summary>
     /// New username
     /// </summary>
     [DataMember(Name = "NewUsername", IsRequired = true)]
     [Description("New username")]
-    public string NewUsername { get; set; }
+    public string NewUsername { get; set; } = null!;
 
 
     // --- Password Specific Properties ---

@@ -262,7 +262,7 @@ namespace HEAppE.ConnectionPool
                                         _ = Task.Run(async () =>
                                         {
                                             try { await _adapter.DisconnectAsync(oldConnection.Connection); }
-                                            catch (Exception ex) { _logger.LogWarning($"Error while disconnecting replaced connection", ex); }
+                                            catch (Exception ex) { _logger.LogWarning(ex, "Error while disconnecting replaced connection"); }
                                             finally
                                             {
                                                 if (oldConnection.Connection is IDisposable disposable)

@@ -134,7 +134,7 @@ public class AuthenticationLogicTests
                 x => x.Log(
                     Microsoft.Extensions.Logging.LogLevel.Warning,
                     Moq.It.IsAny<Microsoft.Extensions.Logging.EventId>(),
-                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v.ToString()!.Contains("[UserOrg v2 API Warning]") && v.ToString()!.Contains("Forbidden")),
+                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v!.ToString()!.Contains("[UserOrg v2 API Warning]") && v.ToString()!.Contains("Forbidden")),
                     Moq.It.IsAny<Exception>(),
                     Moq.It.IsAny<Func<Moq.It.IsAnyType, Exception?, string>>()),
                 Moq.Times.Once);
@@ -143,7 +143,7 @@ public class AuthenticationLogicTests
                 x => x.Log(
                     Microsoft.Extensions.Logging.LogLevel.Error,
                     Moq.It.IsAny<Microsoft.Extensions.Logging.EventId>(),
-                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v.ToString()!.Contains("[UserOrg v2 API Error]")),
+                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v!.ToString()!.Contains("[UserOrg v2 API Error]")),
                     Moq.It.IsAny<Exception>(),
                     Moq.It.IsAny<Func<Moq.It.IsAnyType, Exception?, string>>()),
                 Moq.Times.Never);
@@ -188,7 +188,7 @@ public class AuthenticationLogicTests
                 x => x.Log(
                     Microsoft.Extensions.Logging.LogLevel.Error,
                     Moq.It.IsAny<Microsoft.Extensions.Logging.EventId>(),
-                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v.ToString()!.Contains("[UserOrg v2 API Error]")),
+                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v!.ToString()!.Contains("[UserOrg v2 API Error]")),
                     Moq.It.IsAny<Exception>(),
                     Moq.It.IsAny<Func<Moq.It.IsAnyType, Exception?, string>>()),
                 Moq.Times.Once);
@@ -197,7 +197,7 @@ public class AuthenticationLogicTests
                 x => x.Log(
                     Microsoft.Extensions.Logging.LogLevel.Warning,
                     Moq.It.IsAny<Microsoft.Extensions.Logging.EventId>(),
-                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v.ToString()!.Contains("[UserOrg v2 API Warning]")),
+                    Moq.It.Is<Moq.It.IsAnyType>((v, t) => v!.ToString()!.Contains("[UserOrg v2 API Warning]")),
                     Moq.It.IsAny<Exception>(),
                     Moq.It.IsAny<Func<Moq.It.IsAnyType, Exception?, string>>()),
                 Moq.Times.Never);

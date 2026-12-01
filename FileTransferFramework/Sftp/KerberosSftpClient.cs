@@ -134,14 +134,14 @@ public class KerberosSftpClient : Renci.SshNet.SftpClient
         await _sftpClient.CreateDirectoryAsync(path, createParents: true, cancellationToken: ct);
     }
 
-    public new async Task UploadFileAsync(Stream source, string path, bool canOverride, CancellationToken ct = default)
+    public async Task UploadFileAsync(Stream source, string path, bool canOverride, CancellationToken ct = default)
     {
         await _sftpClient.UploadFileAsync(source, path, overwrite: canOverride, cancellationToken: ct);
     }
     
-    public new async Task<SftpFileAttributes> GetAttributesAsync(string path, CancellationToken ct = default)
+    public new Task<SftpFileAttributes> GetAttributesAsync(string path, CancellationToken ct = default)
     {
-        return null;
+        return Task.FromResult<SftpFileAttributes>(null);
     }
 
     public async Task SetAttributesAsync(string path, SftpFileAttributes attributes, CancellationToken ct = default)

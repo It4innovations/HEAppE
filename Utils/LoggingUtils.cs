@@ -20,7 +20,7 @@ public static class LoggingUtils
     /// <param name="userName"></param>
     /// <param name="email"></param>
     /// <param name="userSub"></param>
-    public static void AddUserPropertiesToLogThreadContext(long userId, string userName, string email, string userSub = null)
+    public static void AddUserPropertiesToLogThreadContext(long userId, string? userName, string? email, string? userSub = null)
     {
         if (userId > 0)
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_ID_PROPERTY] = userId;
