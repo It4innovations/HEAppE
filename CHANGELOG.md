@@ -5,6 +5,23 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## V6.7.6
+
+### Security
+- **Log Forging:** User-controlled values in logs are sanitized (`LogSanitizer`).
+- **PII in Logs:** Auth logs use user Id / IdP `sub` instead of username or e-mail.
+- **Backup Restore:** Restore is limited to files inside the backup directories.
+- **Connection String:** DB connection string is no longer logged.
+
+### Fixed
+- **Time Zones:** Unset dates no longer throw for zones west of UTC.
+- **Health Checks:** Unhealthy Vault/SQL checks report a reason.
+
+### Changed
+- **CI:** Advanced CodeQL workflow; Trivy/Semgrep ignore unfixed OS CVEs and vendored false positives.
+- **Logging:** Less verbose `INFO` logs; new `[Response]` line with status and duration.
+- **Job Logging:** Slurm submit logs the scheduler job ID(s); task state changes include scheduler job ID and `Reason`.
+
 ## V6.7.5
 
 ### Fixed

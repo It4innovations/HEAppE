@@ -13,6 +13,7 @@ using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
 using HEAppE.ServiceTier.ClusterInformation;
 using HEAppE.ServiceTier.JobManagement;
+using HEAppE.Utils;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -420,7 +421,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> MachineCalibration([FromQuery] GetMachineCalibrationModel model)
     {
-        _logger.LogInformation($"MachineCalibration API request received. ClusterNodeTypeId: {model?.ClusterNodeTypeId}, CalibrationId: '{model?.CalibrationId}', Endpoint: '{model?.Endpoint}', ProjectId: {model?.ProjectId}");
+        _logger.LogInformation($"MachineCalibration API request received. ClusterNodeTypeId: {model?.ClusterNodeTypeId}, CalibrationId: '{LogSanitizer.Sanitize(model?.CalibrationId)}', Endpoint: '{LogSanitizer.Sanitize(model?.Endpoint)}', ProjectId: {model?.ProjectId}");
         var validationResult = new ClusterInformationValidator(model).Validate();
         if (!validationResult.IsValid)
         {

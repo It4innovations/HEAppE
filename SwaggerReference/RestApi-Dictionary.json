@@ -2,7 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "Enum Dictionary",
-    "version": "v6.7.5"
+    "version": "v6.7.6"
   },
   "paths": {
     "/heappe/Dictionary/GetClusterAuthenticationCredentialsAuthTypes": {

@@ -161,7 +161,8 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
         ClusterAuthenticationCredentials credentials)
     {
         var sshCommand = (string)_convertor.ConvertJobSpecificationToJob(jobSpecification, "sbatch");
-        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\", command \"{sshCommand}\"");
+        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\" ({jobSpecification.Tasks?.Count ?? 0} tasks)");
+        _logger.LogDebug($"Submit command for job \"{jobSpecification.Id}\": \"{HEAppE.Utils.LogSanitizer.MaskValues(sshCommand, jobSpecification.GetLogSensitiveValues())}\"");
 
         var clusterConfig = ClusterRuntimeConfiguration.For(jobSpecification.Cluster.CustomConfiguration);
         var sbatchCmd = $"{_commands.InterpreterCommand} 'bash {clusterConfig.GetExecuteCmdScriptPath(jobSpecification.Project.AccountingString, credentials?.Username)} {Convert.ToBase64String(Encoding.UTF8.GetBytes(sshCommand))}'";
@@ -188,7 +189,9 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
             }
 
             var scheduledJobIds = _convertor.GetJobIds(command.Result).ToList();
-            
+            _logger.LogInformation("Job {JobId} submitted to cluster {Cluster} as scheduler job(s) {ScheduledJobIds}",
+                jobSpecification.Id, jobSpecification.Cluster.Name, HEAppE.Utils.LogSanitizer.Sanitize(string.Join(", ", scheduledJobIds)));
+
             var schedulerJobIdClusterAllocationNamePairs = scheduledJobIds.Select(id => (id, jobSpecification.Tasks.First().ClusterNodeType.ClusterAllocationName)).ToList();
 
             IEnumerable<SubmittedTaskInfo> tasks = null;
@@ -220,6 +223,7 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
         }
         catch (Exception ex)
         {
+            _logger.LogWarning($"Submitting job \"{jobSpecification.Id}\" failed. Command: \"{HEAppE.Utils.LogSanitizer.MaskValues(sshCommand, jobSpecification.GetLogSensitiveValues())}\"");
             throw new SlurmException("SubmitJobException", ex, jobSpecification.Name, jobSpecification.Cluster.Name,
                 command?.Error ?? ex.Message, command?.Result)
             {

@@ -551,7 +551,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     {
         try
         {
-            _logger.LogInformation("LEXIS AAI: Authenticating user using token.");
+            _logger.LogDebug("LEXIS AAI: Authenticating user using token.");
             string instanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
             var result = await _userOrgService.GetUserInfoAsync(lexisCredentials.OpenIdLexisAccessToken, instanceId, _logger);
             
@@ -570,7 +570,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                 username = StringUtils.GenerateUsername(result.Email ?? result.Id.ToString());
             }
 
-            _logger.LogInformation($"LEXIS AAI: User \"{username}\" wants to authenticate to the system.");
+            _logger.LogDebug($"LEXIS AAI: User \"{username}\" wants to authenticate to the system.");
             return await GetOrRegisterLexisCredentialsAsync(result);
         }
         catch (HttpRequestException )
@@ -950,7 +950,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
     private AdaptorUser GetActiveUser(string username)
     {
-        _logger.LogInformation($"User \"{username}\" wants to authenticate to the system.");
+        _logger.LogDebug($"User \"{LogSanitizer.Sanitize(username)}\" wants to authenticate to the system.");
         var user = _unitOfWork.AdaptorUserRepository.GetByName(username)
                ?? _unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFilters(username);
 
@@ -961,7 +961,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (user.IsBlocked)
         {
-            _logger.LogWarning($"User \"{username}\" is blocked and access was rejected.");
+            _logger.LogWarning($"User \"{LogSanitizer.Sanitize(username)}\" is blocked and access was rejected.");
             throw new UnauthorizedAccessException($"User '{username}' is blocked.");
         }
 

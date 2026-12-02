@@ -185,7 +185,7 @@ public class SqlServerHealthCheck(IMemoryCache cacheProvider, ILoggerFactory log
                 };
                 _cacheProvider?.Set(_cacheKey, cacheEntry, TimeSpan.FromMilliseconds(HealthCheckSettings.HealthChecksCacheExpirationMs));
             }
-            result = (bool)cacheEntry["canConnect"] ? HealthCheckResult.Healthy(null, cacheEntry) : HealthCheckResult.Unhealthy(null, null, cacheEntry);
+            result = (bool)cacheEntry["canConnect"] ? HealthCheckResult.Healthy(null, cacheEntry) : HealthCheckResult.Unhealthy("Cannot connect to the database.", null, cacheEntry);
         } catch (Exception e) {
             result = HealthCheckResult.Unhealthy(null, e, cacheEntry);
         }
@@ -255,12 +255,29 @@ public class VaultHealthCheck(IMemoryCache cacheProvider, ILoggerFactory loggerF
             if (vaultInfo != null && vaultInfo.Initialized == true && vaultInfo.@Sealed == false && vaultInfo.StandBy == false && vaultInfo.PerformanceStandby == false && (vaultInfo.AuthHealthy == null || vaultInfo.AuthHealthy == true))
                 result = HealthCheckResult.Healthy(null, _cacheEntry);
             else
-                result = HealthCheckResult.Unhealthy(null, null, _cacheEntry);
+                result = HealthCheckResult.Unhealthy(DescribeUnhealthyVault(vaultInfo), null, _cacheEntry);
 
         } catch (Exception e) {
             result = HealthCheckResult.Unhealthy(null, e, _cacheEntry);
         }
         return result;
+    }
+
+    /// <summary>
+    ///     Human readable reason of an unhealthy Vault state, so the health check log entry says why it failed.
+    /// </summary>
+    private static string DescribeUnhealthyVault(HealthExt.HealthComponent_.Vault_.VaultInfo_ vaultInfo)
+    {
+        if (vaultInfo == null)
+            return "Vault health endpoint is unreachable or returned an unparsable response.";
+
+        var reasons = new List<string>();
+        if (vaultInfo.Initialized != true) reasons.Add("not initialized");
+        if (vaultInfo.Sealed != false) reasons.Add("sealed");
+        if (vaultInfo.StandBy != false) reasons.Add("standby");
+        if (vaultInfo.PerformanceStandby != false) reasons.Add("performance standby");
+        if (vaultInfo.AuthHealthy == false) reasons.Add("token lookup failed (auth unhealthy)");
+        return reasons.Count > 0 ? $"Vault is {string.Join(", ", reasons)}." : "Vault reported an unhealthy state.";
     }
 
     private static readonly HttpClient _healthHttpClient = new(new SocketsHttpHandler
@@ -280,7 +297,7 @@ public class VaultHealthCheck(IMemoryCache cacheProvider, ILoggerFactory loggerF
             using var response = await _healthHttpClient.SendAsync(request, cts.Token);
             var result = await response.Content.ReadAsStringAsync(cts.Token);
             var responseObj = JsonConvert.DeserializeObject<ExpandoObject>(result, new ExpandoObjectConverter());
-            logger.LogInformation("Obtained health information");
+            logger.LogDebug("Obtained health information");
 
             if (responseObj != null)
             {

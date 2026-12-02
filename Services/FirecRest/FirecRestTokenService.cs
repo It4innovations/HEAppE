@@ -24,7 +24,7 @@ public class FirecRestTokenService : IFirecRestTokenService
 
     public async Task<string> GetTokenAsync(string clientId, string clientSecret, string firecRestIdpUrl)
     {
-        _logger.LogInformation("[FirecRestTokenService] Method: GetToken");
+        _logger.LogDebug("[FirecRestTokenService] Method: GetToken");
 
         string cacheKey = $"firecrest_token:{clientId}:{firecRestIdpUrl}";
         if (_memoryCache != null && _memoryCache.TryGetValue(cacheKey, out string? cachedToken) && !string.IsNullOrEmpty(cachedToken))

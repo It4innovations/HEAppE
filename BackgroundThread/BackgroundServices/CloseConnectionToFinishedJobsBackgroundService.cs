@@ -81,7 +81,7 @@ internal class CloseConnectionToFinishedJobsBackgroundService : BackgroundServic
                         }
                         catch (Exception closeEx)
                         {
-                            _logger.LogWarning($"Failed to close tunnels for task {task.Id}: ", closeEx);
+                            _logger.LogWarning(closeEx, $"Failed to close tunnels for task {task.Id}");
                         }
                         finally
                         {

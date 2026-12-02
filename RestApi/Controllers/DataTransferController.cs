@@ -9,6 +9,7 @@ using HEAppE.RestApiModels.DataTransfer;
 using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
 using HEAppE.ServiceTier.DataTransfer;
+using HEAppE.Utils;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
@@ -175,7 +176,7 @@ public class DataTransferController : BaseController<DataTransferController>
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task HttpPostToJobNodeStream([FromBody] HttpPostToJobNodeModel model)
     {
-        _logger.LogInformation($"Endpoint: \"DataTransfer\" Method: \"HttpPostToJobNodeStream\" Parameters: \"{model}\"");
+        _logger.LogInformation($"Endpoint: \"DataTransfer\" Method: \"HttpPostToJobNodeStream\" SubmittedTaskInfoId: {model?.SubmittedTaskInfoId}, Node: {LogSanitizer.Sanitize(model?.NodeIPAddress)}:{model?.NodePort}");
         
         var validationResult = new DataTransferValidator(model).Validate();
         if (!validationResult.IsValid)

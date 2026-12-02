@@ -970,8 +970,7 @@ internal class JobManagementLogic : IJobManagementLogic
         {
             var parameter = templateParameters[i];
             if (parameter.Value.Contains("\"")) //todo move to validator?
-                throw new InvalidRequestException("ParameterIllegalCharacters", parameter.CommandParameterIdentifier,
-                    parameter.Value);
+                throw new InvalidRequestException("ParameterIllegalCharacters", parameter.CommandParameterIdentifier);
             var parameterPair = $"{parameter.CommandParameterIdentifier}=\\\"{parameter.Value}\\\"";
             commandParametersSb.Append(parameterPair);
 
@@ -1150,8 +1149,9 @@ internal class JobManagementLogic : IJobManagementLogic
         }
 
         JobState newState = (JobState)minTaskState < JobState.Finished ? (JobState)minTaskState : continuousJobState;
+        var stateChanged = dbJobInfo.State != newState;
         dbJobInfo.State = newState;
-        return dbJobInfo.State != newState;
+        return stateChanged;
     }
 
     protected SubmittedJobInfo CombineSubmittedJobInfoFromCluster(SubmittedJobInfo dbJobInfo,
@@ -1326,7 +1326,7 @@ internal class JobManagementLogic : IJobManagementLogic
             }
         }
         CompleteJobSpecification(specification, loggedUser, clusterLogic, userLogic, credentials);
-        _logger.LogInformation($"User {loggedUser.GetLogIdentification()} is creating a job: {specification.ToLogSafeJsonString()}");
+        _logger.LogInformation($"User {LogSanitizer.Sanitize(loggedUser.GetLogIdentification())} is creating a job: {LogSanitizer.Sanitize(specification.ToLogSafeJsonString())}");
 
         foreach (var task in specification.Tasks)
         {
@@ -1795,7 +1795,7 @@ internal class JobManagementLogic : IJobManagementLogic
     }
     public async Task<long> ProcessTaskCallbackAsync(string scheduledJobId, string token, string? rawResponse, string? qSchedulerState)
     {
-        _logger.LogDebug($"ProcessTaskCallbackAsync: Callback received for scheduledJobId '{scheduledJobId}', qSchedulerState '{qSchedulerState}'");
+        _logger.LogDebug($"ProcessTaskCallbackAsync: Callback received for scheduledJobId '{LogSanitizer.Sanitize(scheduledJobId)}', qSchedulerState '{LogSanitizer.Sanitize(qSchedulerState)}'");
         // 1. Find all potential candidate tasks matching this scheduledJobId
         var candidates = await _unitOfWork.SubmittedTaskInfoRepository.GetTasksByScheduledJobIdAsync(scheduledJobId);
         if (candidates == null || !candidates.Any())
@@ -1806,7 +1806,7 @@ internal class JobManagementLogic : IJobManagementLogic
                 return await sessionHandler.ProcessSessionCallbackAsync(scheduledJobId, token, qSchedulerState);
             }
 
-            _logger.LogWarning($"ProcessTaskCallbackAsync: Session callback received for '{scheduledJobId}' but no matching task or session found in DB. Acknowledging with success.");
+            _logger.LogWarning($"ProcessTaskCallbackAsync: Session callback received for '{LogSanitizer.Sanitize(scheduledJobId)}' but no matching task or session found in DB. Acknowledging with success.");
             return 0;
         }
 
@@ -2058,6 +2058,15 @@ internal class JobManagementLogic : IJobManagementLogic
             var oldState = previousTaskStates.TryGetValue(task.Id, out var state) ? state : TaskState.Unknown;
             if (task.State != oldState)
             {
+                var scheduledJobId = string.IsNullOrEmpty(task.ScheduledJobId) ? "-" : LogSanitizer.Sanitize(task.ScheduledJobId);
+                var reason = string.IsNullOrWhiteSpace(task.Reason) ? "-" : LogSanitizer.Sanitize(task.Reason);
+                if (task.State == TaskState.Failed)
+                    _logger.LogWarning("Task {TaskId} of job {JobId} (scheduler job {ScheduledJobId}) state changed: {OldState} -> {NewState}. Reason: {Reason}, Error: {ErrorMessage}",
+                        task.Id, jobInfo.Id, scheduledJobId, oldState, task.State, reason, LogSanitizer.Sanitize(task.ErrorMessage));
+                else
+                    _logger.LogInformation("Task {TaskId} of job {JobId} (scheduler job {ScheduledJobId}) state changed: {OldState} -> {NewState}. Reason: {Reason}",
+                        task.Id, jobInfo.Id, scheduledJobId, oldState, task.State, reason);
+
                 await PublishEventAsync(userId, "org.heappe.task.state-changed", "/heappe/tasks", new
                 {
                     jobId = jobInfo.Id,
@@ -2071,6 +2080,10 @@ internal class JobManagementLogic : IJobManagementLogic
         // Check job state changes
         if (jobInfo.State != previousJobState)
         {
+            _logger.Log(jobInfo.State == JobState.Failed ? LogLevel.Warning : LogLevel.Information,
+                "Job {JobId} (submitter {SubmitterId}) state changed: {OldState} -> {NewState}",
+                jobInfo.Id, userId, previousJobState, jobInfo.State);
+
             await PublishEventAsync(userId, "org.heappe.job.state-changed", "/heappe/jobs", new
             {
                 jobId = jobInfo.Id,

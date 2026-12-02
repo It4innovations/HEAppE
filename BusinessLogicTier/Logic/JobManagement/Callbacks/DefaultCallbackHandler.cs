@@ -7,6 +7,7 @@ using HEAppE.DomainObjects.JobManagement;
 using HEAppE.DomainObjects.JobManagement.JobInformation;
 using HEAppE.HpcConnectionFramework.SchedulerAdapters;
 using Microsoft.Extensions.Logging;
+using HEAppE.Utils;
 
 namespace HEAppE.BusinessLogicTier.Logic.JobManagement.Callbacks;
 
@@ -23,7 +24,7 @@ internal class DefaultCallbackHandler : ISchedulerCallbackHandler
 
     public Task<long> ProcessSessionCallbackAsync(string scheduledJobId, string token, string? qSchedulerState)
     {
-        _logger.LogWarning($"ProcessSessionCallbackAsync called on DefaultCallbackHandler for session '{scheduledJobId}'. This is not supported.");
+        _logger.LogWarning($"ProcessSessionCallbackAsync called on DefaultCallbackHandler for session '{LogSanitizer.Sanitize(scheduledJobId)}'. This is not supported.");
         return Task.FromResult(0L);
     }
 

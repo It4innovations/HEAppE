@@ -14,6 +14,7 @@ using HEAppE.HpcConnectionFramework.Configuration;
 using HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
 using Microsoft.Extensions.Logging;
 using Renci.SshNet;
+using HEAppE.Utils;
 
 namespace HEAppE.HpcConnectionFramework.SystemCommands;
 
@@ -82,7 +83,7 @@ internal class LinuxCommands : ICommands
         var genericCommandParameters = new List<string>();
         var shellCommand = $"cat {userScriptPath}";
         var sshCommand = await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient), shellCommand, _logger);
-        _logger.LogInformation($"Get parameters of script \"{userScriptPath}\", command \"{sshCommand}\"");
+        _logger.LogInformation($"Get parameters of script \"{LogSanitizer.Sanitize(userScriptPath)}\", command \"{LogSanitizer.Sanitize(sshCommand)}\"");
 
         foreach (Match match in _genericParameterRegex.Value.Matches(sshCommand.Result))
             if (match.Success && match.Groups.Count == 2)
@@ -108,7 +109,7 @@ internal class LinuxCommands : ICommands
             $"bash {clusterConfig.GetPathToScript(jobInfo.Project.AccountingString, _commandScripts.CopyDataFromTempCmdScriptName)} {inputDirectory} {outputDirectory}",
             _logger);
         _logger.LogInformation(
-            $"Temp data \"{hash}\" were copied to job directory \"{jobInfo.Specification.Id}\", result: \"{sshCommand.Result}\"");
+            $"Temp data \"{LogSanitizer.Sanitize(hash)}\" were copied to job directory \"{jobInfo.Specification.Id}\", result: \"{LogSanitizer.Sanitize(sshCommand.Result)}\"");
     }
 
     /// <summary>
@@ -132,7 +133,7 @@ internal class LinuxCommands : ICommands
             $"bash {clusterConfig.GetPathToScript(jobInfo.Project.AccountingString, _commandScripts.CopyDataToTempCmdScriptName)} {inputDirectory} {outputDirectory}",
             _logger);
         _logger.LogInformation(
-            $"Job data \"{jobInfo.Specification.Id}/{path}\" were copied to temp directory \"{hash}\", result: \"{sshCommand.Result}\"");
+            $"Job data \"{jobInfo.Specification.Id}/{LogSanitizer.Sanitize(path)}\" were copied to temp directory \"{LogSanitizer.Sanitize(hash)}\", result: \"{LogSanitizer.Sanitize(sshCommand.Result)}\"");
     }
 
     /// <summary>
@@ -216,7 +217,7 @@ internal class LinuxCommands : ICommands
                 $"bash {clusterConfig4.GetPathToScript(jobInfo.Project.AccountingString, _commandScripts.CreateJobDirectoryCmdScriptName)} {localBasePath} {clusterConfig4.InstanceIdentifierPath}/{clusterConfig4.SubExecutionsPath} {account}/{jobInfo.Specification.Id}/{task.Specification.Id}{subdirectoryPath} {(sharedAccountsPoolMode ? "true" : "false")};");
         }
 
-        _logger.LogInformation($"Create job directory command: \"{cmdBuilder}\"");
+        _logger.LogInformation($"Create job directory command: \"{LogSanitizer.Sanitize(cmdBuilder)}\"");
         
         var sshCommand =
             await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient), cmdBuilder.ToString(), _logger);
@@ -608,11 +609,7 @@ internal class LinuxCommands : ICommands
         return tempCacheDir;
     }
 
-    private static string SanitizeUrl(string input)
-    {
-        if (string.IsNullOrEmpty(input)) return input;
-        return Regex.Replace(input, @"(?<=https?://)[^@]+@", "***:***@");
-    }
+    private static string SanitizeUrl(string input) => HEAppE.Utils.LogSanitizer.SanitizeUrl(input);
 
     private async Task<string> GetLocalGitCommitHashAsync(string localRepoPath)
     {

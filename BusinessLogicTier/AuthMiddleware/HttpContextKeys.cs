@@ -15,6 +15,7 @@ using HEAppE.ExternalAuthentication;
 using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
+using HEAppE.Utils;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
@@ -155,7 +156,7 @@ public class HttpContextKeys : IHttpContextKeys
 
     public async Task<AdaptorUser> Authorize(ISshCertificateAuthorityService sshCertificateAuthorityService, IUserOrgService userOrgService, IExpirioService expirioService)
     {
-        _logger.LogInformation("[Authorize] Starting user authorization flow.");
+        _logger.LogDebug("[Authorize] Starting user authorization flow.");
 
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
         AdaptorUser user = null;
@@ -177,7 +178,7 @@ public class HttpContextKeys : IHttpContextKeys
             
             if(user != null)
             {
-                _logger.LogInformation($"[Authorize] Success. User: {user.Username}:{user.Email} (ID: {user.Id})");
+                _logger.LogInformation($"[Authorize] Success. User: {user.Username} (ID: {user.Id})");
                 _context.AdaptorUserId = user.Id;
                 _context.UserName = user.Username;
                 _context.Email = user.Email;
@@ -211,7 +212,7 @@ public class HttpContextKeys : IHttpContextKeys
             return cachedToken;
         }
 
-        _logger.LogInformation($"[SshCaExchange Request] URL: {tokenExchangeAddress}");
+        _logger.LogDebug($"[SshCaExchange Request] URL: {tokenExchangeAddress}");
         var clientId = JwtTokenIntrospectionConfiguration.TokenExchangeConfiguration.ClientId;
         var clientSecret = JwtTokenIntrospectionConfiguration.TokenExchangeConfiguration.ClientSecret;
 
@@ -293,7 +294,7 @@ public class HttpContextKeys : IHttpContextKeys
 
     private void LogRequestDetails(string url, Dictionary<string, string> form)
     {
-        _logger.LogDebug($"[SshCaExchange Details] URL: {url}, GrantType: {form["grant_type"]}, Audience: {form["audience"]}");
+        _logger.LogDebug($"[SshCaExchange Details] URL: {LogSanitizer.Sanitize(url)}, GrantType: {LogSanitizer.Sanitize(form["grant_type"])}, Audience: {LogSanitizer.Sanitize(form["audience"])}");
     }
 
     private class TokenResponse

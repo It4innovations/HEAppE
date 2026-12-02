@@ -3,6 +3,7 @@ using System.Diagnostics;
 using HEAppE.Exceptions.Internal;
 using Microsoft.Extensions.Logging;
 using Renci.SshNet;
+using HEAppE.Utils;
 
 namespace HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
 
@@ -109,7 +110,7 @@ public class NoAuthenticationSshClient : SshClient
         proc.StartInfo.ArgumentList.Add(commandText);
 
         proc.Start();
-        _logger.LogInformation($"{proc.StartInfo.FileName} {string.Join(" ", proc.StartInfo.ArgumentList)}");
+        _logger.LogInformation($"{LogSanitizer.Sanitize(proc.StartInfo.FileName)} {LogSanitizer.Sanitize(string.Join(" ", proc.StartInfo.ArgumentList))}");
         var result = proc.StandardOutput.ReadToEnd();
         var error = proc.StandardError.ReadToEnd();
         proc.WaitForExit();

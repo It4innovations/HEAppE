@@ -60,7 +60,7 @@ public class LexisAuthMiddleware
         }
 
         string authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
-        _logger.LogInformation($"Auth Check - UseBearer: {LexisAuthenticationConfiguration.UseBearerAuth}, IntrospectionEnabled: {JwtTokenIntrospectionConfiguration.IsEnabled}, HeaderPresent: {authHeader != null}");
+        _logger.LogDebug($"Auth Check - UseBearer: {LexisAuthenticationConfiguration.UseBearerAuth}, IntrospectionEnabled: {JwtTokenIntrospectionConfiguration.IsEnabled}, HeaderPresent: {authHeader != null}");
 
         bool isBearer = authHeader?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true;
 
@@ -88,7 +88,7 @@ public class LexisAuthMiddleware
                 return;
             }
 
-            _logger.LogInformation("AuthMiddleware: Bearer token validated and authorized via OAuth2Introspection.");
+            _logger.LogDebug("AuthMiddleware: Bearer token validated and authorized via OAuth2Introspection.");
             HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
                 keys.Context.AdaptorUserId,
                 keys.Context.UserName,

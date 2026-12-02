@@ -217,7 +217,7 @@
     <value>Cluster s tímto projektem neexistuje v HEAppE.</value>
   </data>
   <data name="InvalidRequestException_ParameterIllegalCharacters" xml:space="preserve">
-    <value>Parametr '{0}': '{1}' obsahuje neplatné znaky.</value>
+    <value>Parametr '{0}' obsahuje neplatné znaky.</value>
   </data>
   <data name="InvalidRequestException_ProjectAlreadyExist" xml:space="preserve">
     <value>Projekt s account řetězcem '{0}' již existuje.</value>

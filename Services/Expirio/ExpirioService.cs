@@ -39,7 +39,7 @@ public class ExpirioService : IExpirioService
 
     public async Task<string?> GetEnrichedUsernameAsync(string token, ILogger logger, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("[Expirio] Method: GetEnrichedUsername");
+        logger.LogDebug("[Expirio] Method: GetEnrichedUsername");
         
         var request = new KerberosExchangeRequest
         {
@@ -96,7 +96,7 @@ public class ExpirioService : IExpirioService
 
     public async Task<string> ExchangeTokenAsync(ExchangeRequest request, string token, ILogger logger, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("[Expirio] Method: ExchangeToken");
+        logger.LogDebug("[Expirio] Method: ExchangeToken");
 
         var tokenHash = ComputeSha256(token);
         var cacheKey = $"expirio_exchange:{request?.ProviderName}:{request?.ClientName}:{tokenHash}";
@@ -264,7 +264,7 @@ public class ExpirioService : IExpirioService
 
     public async Task<Dictionary<string, dynamic>> ExchangeFirecrestCredentialsAsync(string token, Dictionary<string, string> customConfiguration, ILogger logger, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("[Expirio] Method: FirecrestCredentials");
+        logger.LogDebug("[Expirio] Method: FirecrestCredentials");
         var result = new Dictionary<string, dynamic>();
 
         if (customConfiguration == null || !customConfiguration.TryGetValue("ExpirioSecretName", out var secretName) || string.IsNullOrEmpty(secretName))
@@ -326,7 +326,7 @@ public class ExpirioService : IExpirioService
             if (!String.IsNullOrEmpty(clientSecret))
                 result.Add("clientSecret", clientSecret);
 
-            logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). ClientId: {clientId}, ClientSecret: {HEAppE.Utils.StringUtils.MaskToken(clientSecret)}");
+            logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). ClientId: {clientId}, ClientSecret: {(string.IsNullOrEmpty(clientSecret) ? "[null/empty]" : $"[{clientSecret.Length} chars]")}");
 
             if (_memoryCache != null && result.Count > 0)
             {

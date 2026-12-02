@@ -79,7 +79,7 @@ internal class ClusterAccountRotationJobBackgroundService : BackgroundService
                             }
                             catch (Exception jobEx)
                             {
-                                _logger.LogError($"Failed to resubmit job {job.Id}: ", jobEx);
+                                _logger.LogError(jobEx, $"Failed to resubmit job {job.Id}");
                             }
                             finally
                             {

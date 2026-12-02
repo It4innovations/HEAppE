@@ -36,7 +36,7 @@ public class DataStagingEndpoint : IApiRoute
                 {
                     CheckJobNotQScheduler(model.SubmittedJobInfoId, logger);
                     LoggingUtils.AddJobIdToLogThreadContext(model.SubmittedJobInfoId);
-                    logger.LogDebug("""Endpoint: "DataStaging" Method: "GetFileTransferMethod" Parameters: "{@model}" """, model);
+                    logger.LogDebug("""Endpoint: "DataStaging" Method: "GetFileTransferMethod" Parameters: "{@model}" """, LogSanitizer.Sanitize(model));
 
                     var result = await (new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger))
                         .TrustfulRequestFileTransfer(model.SubmittedJobInfoId, model.SessionCode);
@@ -60,7 +60,7 @@ public class DataStagingEndpoint : IApiRoute
                     [FromServices] IHttpContextKeys httpContextKeys, [FromServices] IUserOrgService userOrgService, [FromServices] IExpirioService expirioService) =>
                 {
                     CheckClusterNotQScheduler(model.ClusterId, logger);
-                    logger.LogDebug("""Endpoint: "DataStaging" Method: "ProvideCredentials" Parameters: "{@model}" """, model);
+                    logger.LogDebug("""Endpoint: "DataStaging" Method: "ProvideCredentials" Parameters: "{@model}" """, LogSanitizer.Sanitize(model));
                     var fileTransferService = new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger);
                     var result = await fileTransferService.ProvideCredentialsAsync(model.ProjectId, model.ClusterId);
                     return Results.Ok(result);
@@ -81,7 +81,7 @@ public class DataStagingEndpoint : IApiRoute
             {
                 CheckJobNotQScheduler(model.SubmittedJobInfoId, logger);
                 LoggingUtils.AddJobIdToLogThreadContext(model.SubmittedJobInfoId);
-                logger.LogDebug("""Endpoint: "DataStaging" Method: "DownloadPartsOfJobFilesFromCluster" Parameters: "{@model}" """, model);
+                logger.LogDebug("""Endpoint: "DataStaging" Method: "DownloadPartsOfJobFilesFromCluster" Parameters: "{@model}" """, LogSanitizer.Sanitize(model));
 
                 var result = await new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger)
                     .DownloadPartsOfJobFilesFromClusterAsync(model.SubmittedJobInfoId, model.TaskFileOffsets, model.SessionCode);
@@ -134,7 +134,7 @@ public class DataStagingEndpoint : IApiRoute
                 {
                     CheckJobNotQScheduler(model.SubmittedJobInfoId, logger);
                     LoggingUtils.AddJobIdToLogThreadContext(model.SubmittedJobInfoId);
-                    logger.LogDebug("""Endpoint: "FileTransfer" Method: "DownloadFileFromCluster" Parameters: "{@model}" """, model);
+                    logger.LogDebug("""Endpoint: "FileTransfer" Method: "DownloadFileFromCluster" Parameters: "{@model}" """, LogSanitizer.Sanitize(model));
 
                     var result = await new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger)
                         .DownloadFileFromClusterAsync(model.SubmittedJobInfoId, model.RelativeFilePath, model.SessionCode);

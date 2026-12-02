@@ -20,19 +20,18 @@ public class UserContextPropertyConverter : PatternLayoutConverter
 
         var userId = loggingEvent.LookupProperty("userId");
         var userName = loggingEvent.LookupProperty("userName");
-        var userEmail = loggingEvent.LookupProperty("userEmail");
         var userSub = loggingEvent.LookupProperty("userSub");
         var jobId = loggingEvent.LookupProperty("jobId");
 
         var isUserAction = loggingEvent.LookupProperty("isUserAction");
         bool isUser = isUserAction != null && isUserAction.ToString().Equals("true", StringComparison.OrdinalIgnoreCase);
 
-        if (userId != null || userName != null || userEmail != null || userSub != null)
+        if (userId != null || userName != null || userSub != null)
         {
+            // Authenticated user; a missing value (e.g. no IdP sub for local or API key users) is written as "-"
             string uId = userId?.ToString() ?? "0";
-            string uEmail = userEmail?.ToString() ?? "ANONYMOUS";
-            string uSub = userSub?.ToString() ?? uEmail;
-            string uName = userName?.ToString() ?? (uEmail != "ANONYMOUS" ? uEmail : "ANONYMOUS");
+            string uName = userName?.ToString() ?? "-";
+            string uSub = userSub?.ToString() ?? "-";
 
             writer.Write($"{uId} {uName} {uSub}");
         }
