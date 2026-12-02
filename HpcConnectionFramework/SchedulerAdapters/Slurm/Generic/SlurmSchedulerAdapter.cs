@@ -189,7 +189,9 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
             }
 
             var scheduledJobIds = _convertor.GetJobIds(command.Result).ToList();
-            
+            _logger.LogInformation("Job {JobId} submitted to cluster {Cluster} as scheduler job(s) {ScheduledJobIds}",
+                jobSpecification.Id, jobSpecification.Cluster.Name, HEAppE.Utils.LogSanitizer.Sanitize(string.Join(", ", scheduledJobIds)));
+
             var schedulerJobIdClusterAllocationNamePairs = scheduledJobIds.Select(id => (id, jobSpecification.Tasks.First().ClusterNodeType.ClusterAllocationName)).ToList();
 
             IEnumerable<SubmittedTaskInfo> tasks = null;
