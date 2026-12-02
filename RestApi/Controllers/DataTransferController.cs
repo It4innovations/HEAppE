@@ -176,7 +176,7 @@ public class DataTransferController : BaseController<DataTransferController>
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task HttpPostToJobNodeStream([FromBody] HttpPostToJobNodeModel model)
     {
-        _logger.LogInformation($"Endpoint: \"DataTransfer\" Method: \"HttpPostToJobNodeStream\" Parameters: \"{LogSanitizer.Sanitize(model)}\"");
+        _logger.LogInformation($"Endpoint: \"DataTransfer\" Method: \"HttpPostToJobNodeStream\" SubmittedTaskInfoId: {model?.SubmittedTaskInfoId}, Node: {LogSanitizer.Sanitize(model?.NodeIPAddress)}:{model?.NodePort}");
         
         var validationResult = new DataTransferValidator(model).Validate();
         if (!validationResult.IsValid)

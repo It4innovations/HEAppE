@@ -970,8 +970,7 @@ internal class JobManagementLogic : IJobManagementLogic
         {
             var parameter = templateParameters[i];
             if (parameter.Value.Contains("\"")) //todo move to validator?
-                throw new InvalidRequestException("ParameterIllegalCharacters", parameter.CommandParameterIdentifier,
-                    parameter.Value);
+                throw new InvalidRequestException("ParameterIllegalCharacters", parameter.CommandParameterIdentifier);
             var parameterPair = $"{parameter.CommandParameterIdentifier}=\\\"{parameter.Value}\\\"";
             commandParametersSb.Append(parameterPair);
 
@@ -2058,6 +2057,13 @@ internal class JobManagementLogic : IJobManagementLogic
             var oldState = previousTaskStates.TryGetValue(task.Id, out var state) ? state : TaskState.Unknown;
             if (task.State != oldState)
             {
+                if (task.State == TaskState.Failed)
+                    _logger.LogWarning("Task {TaskId} of job {JobId} state changed: {OldState} -> {NewState}. Error: {ErrorMessage}",
+                        task.Id, jobInfo.Id, oldState, task.State, LogSanitizer.Sanitize(task.ErrorMessage));
+                else
+                    _logger.LogInformation("Task {TaskId} of job {JobId} state changed: {OldState} -> {NewState}",
+                        task.Id, jobInfo.Id, oldState, task.State);
+
                 await PublishEventAsync(userId, "org.heappe.task.state-changed", "/heappe/tasks", new
                 {
                     jobId = jobInfo.Id,
@@ -2071,6 +2077,10 @@ internal class JobManagementLogic : IJobManagementLogic
         // Check job state changes
         if (jobInfo.State != previousJobState)
         {
+            _logger.Log(jobInfo.State == JobState.Failed ? LogLevel.Warning : LogLevel.Information,
+                "Job {JobId} (submitter {SubmitterId}) state changed: {OldState} -> {NewState}",
+                jobInfo.Id, userId, previousJobState, jobInfo.State);
+
             await PublishEventAsync(userId, "org.heappe.job.state-changed", "/heappe/jobs", new
             {
                 jobId = jobInfo.Id,

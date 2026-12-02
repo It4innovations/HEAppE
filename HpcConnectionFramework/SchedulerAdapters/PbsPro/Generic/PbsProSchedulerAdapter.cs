@@ -86,7 +86,8 @@ public class PbsProSchedulerAdapter : ISchedulerAdapter
         SshCommandWrapper command = null;
 
         var sshCommand = (string)_convertor.ConvertJobSpecificationToJob(jobSpecification, "qsub  -koed");
-        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\", command \"{sshCommand}\"");
+        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\" ({jobSpecification.Tasks?.Count ?? 0} tasks)");
+        _logger.LogDebug($"Submit command for job \"{jobSpecification.Id}\": \"{HEAppE.Utils.LogSanitizer.MaskValues(sshCommand, jobSpecification.GetLogSensitiveValues())}\"");
         var clusterConfig = ClusterRuntimeConfiguration.For(jobSpecification.Cluster.CustomConfiguration);
         var sshCommandBase64 =
             $"{_commands.InterpreterCommand} 'bash {clusterConfig.GetExecuteCmdScriptPath(jobSpecification.Project.AccountingString, credentials?.Username)} {Convert.ToBase64String(Encoding.UTF8.GetBytes(sshCommand))}'";
@@ -146,8 +147,9 @@ public class PbsProSchedulerAdapter : ISchedulerAdapter
         }
         catch (PbsException ex)
         {
+            _logger.LogWarning($"Submitting job \"{jobSpecification.Id}\" failed. Command: \"{HEAppE.Utils.LogSanitizer.MaskValues(sshCommand, jobSpecification.GetLogSensitiveValues())}\"");
             throw new PbsException("SubmitJobException", ex, jobSpecification.Name, jobSpecification.Cluster.Name,
-                command?.Result, command?.Error, sshCommandBase64)
+                command?.Result, command?.Error, HEAppE.Utils.LogSanitizer.SanitizeCommand(sshCommandBase64))
             {
                 CommandError = command?.Error
             };
@@ -491,15 +493,16 @@ public class PbsProSchedulerAdapter : ISchedulerAdapter
         try
         {
             command = await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient), sshCommand, _logger);
-            _logger.LogDebug($"Raw scheduler response for jobs {string.Join(", ", batchIds)}: {command.Result}");
+            _logger.LogDebug($"Raw scheduler response for jobs {string.Join(", ", batchIds)}: {command.Result?.Length ?? 0} chars");
             var submittedTasksInfo = _convertor.ReadParametersFromResponse(cluster, command.Result).ToList();
             _logger.LogInformation($"Successfully retrieved information for {submittedTasksInfo.Count} tasks in batch of {batchIds.Count}.");
             return submittedTasksInfo;
         }
         catch (PbsException ex)
         {
-            _logger.LogError(ex, $"Failed to get actual tasks info for jobs: {string.Join(", ", batchIds)}. Result: {command?.Result}, Error: {command?.Error}");
-            throw new PbsException("GetActualTasksInfo", ex, string.Join(", ", batchIds), command?.Result ?? string.Empty,
+            // qstat -f output contains Variable_List with job environment variable values, so it is never logged.
+            _logger.LogError(ex, $"Failed to get actual tasks info for jobs: {string.Join(", ", batchIds)}. Result: {command?.Result?.Length ?? 0} chars, Error: {HEAppE.Utils.LogSanitizer.Sanitize(command?.Error)}");
+            throw new PbsException("GetActualTasksInfo", ex, string.Join(", ", batchIds), $"[{command?.Result?.Length ?? 0} chars omitted]",
                 command?.Error ?? ex.Message, sshCommand)
             {
                 CommandError = command?.Error

@@ -326,7 +326,7 @@ public class ExpirioService : IExpirioService
             if (!String.IsNullOrEmpty(clientSecret))
                 result.Add("clientSecret", clientSecret);
 
-            logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). ClientId: {clientId}, ClientSecret: {HEAppE.Utils.StringUtils.MaskToken(clientSecret)}");
+            logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). ClientId: {clientId}, ClientSecret: {(string.IsNullOrEmpty(clientSecret) ? "[null/empty]" : $"[{clientSecret.Length} chars]")}");
 
             if (_memoryCache != null && result.Count > 0)
             {

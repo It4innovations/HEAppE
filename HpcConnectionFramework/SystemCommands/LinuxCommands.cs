@@ -609,11 +609,7 @@ internal class LinuxCommands : ICommands
         return tempCacheDir;
     }
 
-    private static string SanitizeUrl(string input)
-    {
-        if (string.IsNullOrEmpty(input)) return input;
-        return Regex.Replace(input, @"(?<=https?://)[^@]+@", "***:***@");
-    }
+    private static string SanitizeUrl(string input) => HEAppE.Utils.LogSanitizer.SanitizeUrl(input);
 
     private async Task<string> GetLocalGitCommitHashAsync(string localRepoPath)
     {

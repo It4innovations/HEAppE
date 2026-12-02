@@ -77,11 +77,8 @@ public static class StringUtils
     public static string MaskToken(string token)
     {
         if (string.IsNullOrEmpty(token)) return "[null/empty]";
-        if (token.Length <= 12)
-        {
-            if (token.Length <= 4) return "...";
-            return $"{token.Substring(0, 2)}...{token.Substring(token.Length - 2)}";
-        }
+        // Short values are typically secrets/keys (not JWTs); revealing any part of them weakens them.
+        if (token.Length < 32) return $"*** ({token.Length} chars)";
         return $"{token.Substring(0, 6)}...{token.Substring(token.Length - 6)}";
     }
 }

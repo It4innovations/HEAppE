@@ -149,6 +149,20 @@ public class JobSpecification : CommonJobProperties
         return output;
     }
 
+    /// <summary>
+    ///     User supplied values (environment variables and command template parameter values) that may contain
+    ///     secrets and must be masked before a generated scheduler command is written to logs.
+    /// </summary>
+    public IEnumerable<string> GetLogSensitiveValues()
+    {
+        var jobValues = EnvironmentVariables?.Select(v => v.Value) ?? Enumerable.Empty<string>();
+        var taskValues = Tasks?.SelectMany(t =>
+                             (t.EnvironmentVariables?.Select(v => v.Value) ?? Enumerable.Empty<string>())
+                             .Concat(t.CommandParameterValues?.Select(p => p.Value) ?? Enumerable.Empty<string>()))
+                         ?? Enumerable.Empty<string>();
+        return jobValues.Concat(taskValues).Where(v => !string.IsNullOrEmpty(v));
+    }
+
     public string ToLogSafeJsonString()
     {
         try

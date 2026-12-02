@@ -20,14 +20,24 @@ public static partial class SensitiveDataRedactor
     private static readonly HashSet<string> SensitiveKeys = new(StringComparer.OrdinalIgnoreCase)
     {
         "SessionCode", "Password", "Token", "Secret", "Key", "Ott",
-        "Authorization", "Cookie", "Set-Cookie", "X-API-Key"
+        "Authorization", "Proxy-Authorization", "Cookie", "Set-Cookie", "X-API-Key", "AuthKey"
     };
 
     private static readonly string[] SensitiveSubstrings =
     {
         "token", "password", "secret", "passphrase", "sessioncode",
-        "privatekey", "signature", "apikey", "api_key", "credential"
+        "privatekey", "signature", "apikey", "api_key", "credential",
+        "authorization", "authkey",
+        // Personal data (GDPR): not needed in logs, users are identified by ID / username / sub.
+        "email", "phone"
     };
+
+    /// <summary>
+    ///     Name/value pairs (environment variables, HTTP headers, template parameter values): the name does not tell
+    ///     whether the value is a secret (API_TOKEN, Authorization), so the value is always redacted.
+    /// </summary>
+    private static readonly string[] NameLikeKeys = { "name", "commandParameterIdentifier" };
+    private static readonly string[] ValueLikeKeys = { "value", "parameterValue" };
 
     private static readonly JsonWriterOptions WriterOptions = new()
     {
@@ -104,11 +114,23 @@ public static partial class SensitiveDataRedactor
         switch (element.ValueKind)
         {
             case JsonValueKind.Object:
+                bool isNameValuePair = false;
+                foreach (var property in element.EnumerateObject())
+                {
+                    if (Array.Exists(NameLikeKeys, k => k.Equals(property.Name, StringComparison.OrdinalIgnoreCase)))
+                    {
+                        isNameValuePair = true;
+                        break;
+                    }
+                }
+
                 writer.WriteStartObject();
                 foreach (var property in element.EnumerateObject())
                 {
                     writer.WritePropertyName(property.Name);
-                    if (IsSensitiveKey(property.Name) && property.Value.ValueKind != JsonValueKind.Null)
+                    bool isPairValue = isNameValuePair &&
+                                       Array.Exists(ValueLikeKeys, k => k.Equals(property.Name, StringComparison.OrdinalIgnoreCase));
+                    if ((isPairValue || IsSensitiveKey(property.Name)) && property.Value.ValueKind != JsonValueKind.Null)
                     {
                         writer.WriteStringValue(RedactedValue);
                     }

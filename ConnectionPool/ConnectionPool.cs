@@ -208,7 +208,7 @@ namespace HEAppE.ConnectionPool
                                         _ = Task.Run(async () =>
                                         {
                                             try { await _adapter.DisconnectAsync(oldConnection.Connection); }
-                                            catch (Exception ex) { _logger.LogWarning($"Error while disconnecting old connection for user {oldConnection.AuthCredentials.Username} (ID:{oldConnection.AuthCredentials.Id}) [Target:{GetProtocolName(oldConnection.Connection)}://{TargetNodeStr}] during pre-cleanup", ex); }
+                                            catch (Exception ex) { _logger.LogWarning(ex, $"Error while disconnecting old connection for user {oldConnection.AuthCredentials.Username} (ID:{oldConnection.AuthCredentials.Id}) [Target:{GetProtocolName(oldConnection.Connection)}://{TargetNodeStr}] during pre-cleanup"); }
                                             finally
                                             {
                                                 if (oldConnection.Connection is IDisposable disposable)
@@ -262,7 +262,7 @@ namespace HEAppE.ConnectionPool
                                         _ = Task.Run(async () =>
                                         {
                                             try { await _adapter.DisconnectAsync(oldConnection.Connection); }
-                                            catch (Exception ex) { _logger.LogWarning($"Error while disconnecting replaced connection", ex); }
+                                            catch (Exception ex) { _logger.LogWarning(ex, $"Error while disconnecting replaced connection"); }
                                             finally
                                             {
                                                 if (oldConnection.Connection is IDisposable disposable)
