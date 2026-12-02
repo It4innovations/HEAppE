@@ -106,7 +106,7 @@ namespace SshCaAPI
         /// <exception cref="SshCAServiceTypeException">Is thrown when the request is malformed and the API returns non 201 code.</exception>
         public async Task<SignResponse?> SignAsync(string publicKey, string ott, string resource, ILogger? logger)
         {
-            logger?.LogInformation("[SignService] Method: SignAsync");
+            logger?.LogDebug("[SignService] Method: SignAsync");
 
             if (!IsValidSshPublicKey(publicKey))
             {
@@ -237,7 +237,7 @@ namespace SshCaAPI
 
                     if (!string.IsNullOrEmpty(signResponse?.PosixUsername))
                     {
-                        logger?.LogInformation($"[SshCertificateAuthorityService] Resolved POSIX username '{signResponse.PosixUsername}' from signJSON endpoint.");
+                        logger?.LogDebug($"[SshCertificateAuthorityService] Resolved POSIX username '{signResponse.PosixUsername}' from signJSON endpoint.");
                         return signResponse.PosixUsername;
                     }
                 }
@@ -261,7 +261,7 @@ namespace SshCaAPI
 
                     if (!string.IsNullOrEmpty(claim?.Value))
                     {
-                        logger?.LogInformation($"[SshCertificateAuthorityService] Resolved POSIX username '{claim.Value}' from JWT fallback claim '{claim.Type}'.");
+                        logger?.LogDebug($"[SshCertificateAuthorityService] Resolved POSIX username from JWT fallback claim '{claim.Type}'.");
                         return claim.Value;
                     }
                 }

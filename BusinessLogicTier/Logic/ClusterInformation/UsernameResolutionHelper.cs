@@ -34,7 +34,8 @@ public static class UsernameResolutionHelper
         string? publicKey = null)
     {
         string? username = null;
-        logger.LogWarning($"ResolveUsernameFromContextAsync: Start username resolution. AdaptorUserId: {adaptorUserId}, ProjectId: {project?.Id}");
+        logger.LogDebug($"ResolveUsernameFromContextAsync: Start username resolution. AdaptorUserId: {adaptorUserId}, ProjectId: {project?.Id}");
+        string resolvedVia = "none";
         
         var firecrestClusterProject = project != null ? unitOfWork.ClusterProjectRepository.AsQueryable()
             .Include(x => x.Cluster)
@@ -43,7 +44,7 @@ public static class UsernameResolutionHelper
 
         if (firecrestClusterProject != null)
         {
-            logger.LogWarning($"ResolveUsernameFromContextAsync: Firecrest cluster detected for project {project.Id} (Cluster: {firecrestClusterProject.Cluster.Name}). Bypassing SSH CA resolution.");
+            logger.LogDebug($"ResolveUsernameFromContextAsync: Firecrest cluster detected for project {project.Id} (Cluster: {firecrestClusterProject.Cluster.Name}). Bypassing SSH CA resolution.");
             var token = httpContextKeys.Context.ExpirioToken;
             if (!string.IsNullOrEmpty(token))
             {
@@ -82,11 +83,12 @@ public static class UsernameResolutionHelper
                             if (userinfoResponse.IsSuccessStatusCode)
                             {
                                 var userinfoContent = await userinfoResponse.Content.ReadAsStringAsync();
-                                logger.LogDebug($"[Firecrest userinfo Response] Success. Content: {userinfoContent}");
+                                logger.LogDebug($"[Firecrest userinfo Response] Success. Content length: {userinfoContent?.Length ?? 0}");
                                 username = FirecRestUtils.ParseUsernameFromUserinfo(userinfoContent);
                                 if (!string.IsNullOrEmpty(username))
                                 {
-                                    logger.LogWarning($"ResolveUsernameFromContextAsync: Firecrest resolved username: {username}");
+                                    resolvedVia = "Firecrest";
+                                    logger.LogDebug($"ResolveUsernameFromContextAsync: Firecrest resolved username: {username}");
                                 }
                             }
                             else
@@ -108,7 +110,7 @@ public static class UsernameResolutionHelper
             // 1. SSH CA resolution
             if (SshCaSettings.UsePosixAccountFromCertificate && !string.IsNullOrEmpty(httpContextKeys.Context.SshCaToken))
             {
-                logger.LogWarning("ResolveUsernameFromContextAsync: Attempting SSH CA resolution.");
+                logger.LogDebug("ResolveUsernameFromContextAsync: Attempting SSH CA resolution.");
                 try {
                     string? resourceName = null;
                     if (project != null)
@@ -127,7 +129,8 @@ public static class UsernameResolutionHelper
                     }
 
                     username = await sshCertificateAuthorityService.GetPosixUsernameAsync(httpContextKeys.Context.SshCaToken, logger, publicKey, resourceName);
-                    logger.LogWarning($"ResolveUsernameFromContextAsync: SSH CA resolved username: {username}");
+                    resolvedVia = "SSH CA";
+                    logger.LogDebug($"ResolveUsernameFromContextAsync: SSH CA resolved username: {username}");
                 } catch (Exception ex) {
                     logger.LogWarning(ex, "SSH CA username resolution failed.");
                 }
@@ -159,12 +162,13 @@ public static class UsernameResolutionHelper
 
                 if (attemptKerberos)
                 {
-                    logger.LogWarning("ResolveUsernameFromContextAsync: Attempting Kerberos enriched username resolution.");
+                    logger.LogDebug("ResolveUsernameFromContextAsync: Attempting Kerberos enriched username resolution.");
                     var token = httpContextKeys.Context.ExpirioToken;
                     if (!string.IsNullOrEmpty(token))
                     {
                         username = await expirioService.GetEnrichedUsernameAsync(token, logger);
-                        logger.LogWarning($"ResolveUsernameFromContextAsync: Kerberos enriched resolved username: {username}");
+                        resolvedVia = "Kerberos enriched";
+                        logger.LogDebug($"ResolveUsernameFromContextAsync: Kerberos enriched resolved username: {username}");
                     }
                 }
             }
@@ -190,7 +194,7 @@ public static class UsernameResolutionHelper
 
             if (allowJwtResolution)
             {
-                logger.LogWarning("ResolveUsernameFromContextAsync: Attempting preferred_username resolution.");
+                logger.LogDebug("ResolveUsernameFromContextAsync: Attempting preferred_username resolution.");
 
                 // 3a. From ClaimsPrincipal if present
                 if (httpContextKeys.Context.ClaimsPrincipal != null)
@@ -202,11 +206,12 @@ public static class UsernameResolutionHelper
                         if (!principalUsername.Contains('@'))
                         {
                             username = principalUsername;
-                            logger.LogWarning($"ResolveUsernameFromContextAsync: ClaimsPrincipal resolved username: {username}");
+                            resolvedVia = "ClaimsPrincipal";
+                            logger.LogDebug($"ResolveUsernameFromContextAsync: ClaimsPrincipal resolved username: {username}");
                         }
                         else
                         {
-                            logger.LogWarning($"ResolveUsernameFromContextAsync: ClaimsPrincipal preferred_username '{principalUsername}' contains '@' and is not a valid cluster POSIX username. Ignoring.");
+                            logger.LogDebug($"ResolveUsernameFromContextAsync: ClaimsPrincipal preferred_username contains '@' (e-mail) and is not a valid cluster POSIX username. Ignoring.");
                         }
                     }
                 }
@@ -218,7 +223,8 @@ public static class UsernameResolutionHelper
                     if (user != null && !string.IsNullOrEmpty(user.Username))
                     {
                         username = user.Username;
-                        logger.LogWarning($"ResolveUsernameFromContextAsync: AdaptorUser.Username resolved username: {username}");
+                        resolvedVia = "AdaptorUser.Username";
+                        logger.LogDebug($"ResolveUsernameFromContextAsync: AdaptorUser.Username resolved username: {username}");
                     }
                 }
 
@@ -234,13 +240,15 @@ public static class UsernameResolutionHelper
                             if (!string.IsNullOrEmpty(decoded.PreferedUsername)) {
                                 if (!decoded.PreferedUsername.Contains('@')) {
                                     username = decoded.PreferedUsername;
-                                    logger.LogWarning($"ResolveUsernameFromContextAsync: JWT resolved username: {username}");
+                                    resolvedVia = "JWT";
+                                    logger.LogDebug($"ResolveUsernameFromContextAsync: JWT resolved username: {username}");
                                 } else {
-                                    logger.LogWarning($"ResolveUsernameFromContextAsync: JWT preferred_username '{decoded.PreferedUsername}' contains '@' and is not a valid cluster POSIX username. Ignoring.");
+                                    logger.LogDebug($"ResolveUsernameFromContextAsync: JWT preferred_username contains '@' (e-mail) and is not a valid cluster POSIX username. Ignoring.");
                                 }
                             } else if (project != null) {
                                 username = StringUtils.GenerateUsername(adaptorUserId ?? 0, project.AccountingString);
-                                logger.LogWarning($"ResolveUsernameFromContextAsync: StringUtils.GenerateUsername resolved username: {username}");
+                                resolvedVia = "StringUtils.GenerateUsername";
+                                logger.LogDebug($"ResolveUsernameFromContextAsync: StringUtils.GenerateUsername resolved username: {username}");
                             }
                         }
                         catch (Exception ex)
@@ -252,7 +260,7 @@ public static class UsernameResolutionHelper
             }
         }
 
-        logger.LogWarning($"ResolveUsernameFromContextAsync: End username resolution. Resolved username: {username}");
+        logger.LogInformation($"ResolveUsernameFromContextAsync: Resolved cluster username: {username} via {resolvedVia} (AdaptorUserId: {adaptorUserId}, ProjectId: {project?.Id})");
         return username;
     }
 }

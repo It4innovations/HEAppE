@@ -212,7 +212,7 @@ public class HttpContextKeys : IHttpContextKeys
             return cachedToken;
         }
 
-        _logger.LogInformation($"[SshCaExchange Request] URL: {tokenExchangeAddress}");
+        _logger.LogDebug($"[SshCaExchange Request] URL: {tokenExchangeAddress}");
         var clientId = JwtTokenIntrospectionConfiguration.TokenExchangeConfiguration.ClientId;
         var clientSecret = JwtTokenIntrospectionConfiguration.TokenExchangeConfiguration.ClientSecret;
 
