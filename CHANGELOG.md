@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ### Changed
 - **CI:** Advanced CodeQL workflow; Trivy/Semgrep ignore unfixed OS CVEs and vendored false positives.
 - **Logging:** Less verbose `INFO` logs; new `[Response]` line with status and duration.
+- **Job Logging:** Slurm submit logs the scheduler job ID(s); task state changes include scheduler job ID and `Reason`.
 
 ## V6.7.5
 

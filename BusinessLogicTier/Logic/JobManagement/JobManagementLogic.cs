@@ -2057,12 +2057,14 @@ internal class JobManagementLogic : IJobManagementLogic
             var oldState = previousTaskStates.TryGetValue(task.Id, out var state) ? state : TaskState.Unknown;
             if (task.State != oldState)
             {
+                var scheduledJobId = string.IsNullOrEmpty(task.ScheduledJobId) ? "-" : LogSanitizer.Sanitize(task.ScheduledJobId);
+                var reason = string.IsNullOrWhiteSpace(task.Reason) ? "-" : LogSanitizer.Sanitize(task.Reason);
                 if (task.State == TaskState.Failed)
-                    _logger.LogWarning("Task {TaskId} of job {JobId} state changed: {OldState} -> {NewState}. Error: {ErrorMessage}",
-                        task.Id, jobInfo.Id, oldState, task.State, LogSanitizer.Sanitize(task.ErrorMessage));
+                    _logger.LogWarning("Task {TaskId} of job {JobId} (scheduler job {ScheduledJobId}) state changed: {OldState} -> {NewState}. Reason: {Reason}, Error: {ErrorMessage}",
+                        task.Id, jobInfo.Id, scheduledJobId, oldState, task.State, reason, LogSanitizer.Sanitize(task.ErrorMessage));
                 else
-                    _logger.LogInformation("Task {TaskId} of job {JobId} state changed: {OldState} -> {NewState}",
-                        task.Id, jobInfo.Id, oldState, task.State);
+                    _logger.LogInformation("Task {TaskId} of job {JobId} (scheduler job {ScheduledJobId}) state changed: {OldState} -> {NewState}. Reason: {Reason}",
+                        task.Id, jobInfo.Id, scheduledJobId, oldState, task.State, reason);
 
                 await PublishEventAsync(userId, "org.heappe.task.state-changed", "/heappe/tasks", new
                 {
