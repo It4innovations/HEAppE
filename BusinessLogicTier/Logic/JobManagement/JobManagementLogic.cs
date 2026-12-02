@@ -1149,8 +1149,9 @@ internal class JobManagementLogic : IJobManagementLogic
         }
 
         JobState newState = (JobState)minTaskState < JobState.Finished ? (JobState)minTaskState : continuousJobState;
+        var stateChanged = dbJobInfo.State != newState;
         dbJobInfo.State = newState;
-        return dbJobInfo.State != newState;
+        return stateChanged;
     }
 
     protected SubmittedJobInfo CombineSubmittedJobInfoFromCluster(SubmittedJobInfo dbJobInfo,
