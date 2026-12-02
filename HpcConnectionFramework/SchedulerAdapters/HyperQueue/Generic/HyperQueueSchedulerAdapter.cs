@@ -68,7 +68,8 @@ internal class HyperQueueSchedulerAdapter : ISchedulerAdapter
             new List<(string ScheduledJobId, string ClusterAllocationName)>();
         SshCommandWrapper command = null;
         var sshCommand = (string)_convertor.ConvertJobSpecificationToJob(jobSpecification, "hq submit");
-        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\", command \"{sshCommand}\"");
+        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\" ({jobSpecification.Tasks?.Count ?? 0} tasks)");
+        _logger.LogDebug($"Submit command for job \"{jobSpecification.Id}\": \"{HEAppE.Utils.LogSanitizer.MaskValues(sshCommand, jobSpecification.GetLogSensitiveValues())}\"");
         var clusterConfig = ClusterRuntimeConfiguration.For(jobSpecification.Cluster.CustomConfiguration);
         var sshCommandBase64 =
             $"{_commands.InterpreterCommand} 'bash {clusterConfig.GetExecuteCmdScriptPath(jobSpecification.Project.AccountingString, credentials?.Username)} {Convert.ToBase64String(Encoding.UTF8.GetBytes(sshCommand))}'";

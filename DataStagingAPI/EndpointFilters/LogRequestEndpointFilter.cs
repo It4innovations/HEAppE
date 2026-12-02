@@ -105,9 +105,21 @@ public class LogRequestEndpointFilter : IEndpointFilter
         }
     }
 
+    /// <summary>
+    ///     Headers relevant for auditing. Other headers are logged only at Debug; sensitive headers (including the
+    ///     DataStaging API key header) are always redacted.
+    /// </summary>
+    private static readonly HashSet<string> AuditHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "User-Agent",
+        "X-Real-IP",
+        "X-Forwarded-For"
+    };
+
     private Dictionary<string, string> ExtractSafeHeaders(IHeaderDictionary headers)
     {
         var result = new Dictionary<string, string>();
+        bool includeAllHeaders = _logger.IsEnabled(LogLevel.Debug);
 
         foreach (var header in headers)
         {
@@ -115,7 +127,7 @@ public class LogRequestEndpointFilter : IEndpointFilter
             {
                 result.Add(header.Key, "***REDACTED***");
             }
-            else
+            else if (includeAllHeaders || AuditHeaders.Contains(header.Key))
             {
                 result.Add(header.Key, header.Value.ToString());
             }

@@ -332,7 +332,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
             
             var host = GetQSchedulerHost(cluster);
             var cmd = $"curl -s -w \"\\nHTTP_STATUS:%{{http_code}}\" {methodArg}{dataArg}\"http://{host}:{port}/{relativeUrl.TrimStart('/')}\"";
-            _logger.LogInformation($"Querying QScheduler via SSH command: \"{LogSanitizer.Sanitize(cmd)}\"");
+            _logger.LogDebug($"Querying QScheduler via SSH: {LogSanitizer.Sanitize(methodArg)}{LogSanitizer.Sanitize(relativeUrl)} (payload: {(dataArg.Length > 0 ? "yes" : "no")})");
             
             SshCommandWrapper commandResult;
             try

@@ -18,7 +18,10 @@ public static class LoggingUtils
     /// </summary>
     /// <param name="userId"></param>
     /// <param name="userName"></param>
-    /// <param name="email"></param>
+    /// <param name="email">
+    ///     Ignored. The e-mail is personal data that is not needed to identify the user in logs (user ID, username
+    ///     and IdP <c>sub</c> are), so it is intentionally not written to any log appender (data minimization).
+    /// </param>
     /// <param name="userSub"></param>
     public static void AddUserPropertiesToLogThreadContext(long userId, string userName, string email, string userSub = null)
     {
@@ -26,8 +29,6 @@ public static class LoggingUtils
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_ID_PROPERTY] = userId;
         if (!string.IsNullOrEmpty(userName))
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_NAME_PROPERTY] = userName;
-        if (!string.IsNullOrEmpty(email))
-            LogicalThreadContext.Properties[LOG_PROPERTY_USER_EMAIL_PROPERTY] = email;
         if (!string.IsNullOrEmpty(userSub))
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_SUB_PROPERTY] = userSub;
     }

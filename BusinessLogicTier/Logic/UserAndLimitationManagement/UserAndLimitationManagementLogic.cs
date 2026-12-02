@@ -950,7 +950,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
     private AdaptorUser GetActiveUser(string username)
     {
-        _logger.LogInformation($"User \"{LogSanitizer.Sanitize(username)}\" wants to authenticate to the system.");
+        _logger.LogDebug($"User \"{LogSanitizer.Sanitize(username)}\" wants to authenticate to the system.");
         var user = _unitOfWork.AdaptorUserRepository.GetByName(username)
                ?? _unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFilters(username);
 

@@ -4,6 +4,7 @@ using System.Buffers;
 using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Text;
 using System.Text.Encodings.Web;
 using System.Text.Json;
@@ -54,22 +55,25 @@ public class LogRequestModelFilter : IAsyncActionFilter
     {
         context.HttpContext.Items["LogRequestModelFilter_Executed"] = true;
 
-        if (_logger.IsEnabled(LogLevel.Information))
+        var behavior = context.HttpContext.GetEndpoint()?.Metadata.GetMetadata<LogBehaviorAttribute>()?.Behavior
+                       ?? LoggingBehavior.Full;
+
+        if (behavior != LoggingBehavior.None && _logger.IsEnabled(LogLevel.Information))
         {
-            LogRequestFast(context);
+            LogRequestFast(context, behavior == LoggingBehavior.HeadersOnly);
         }
 
         await next();
     }
 
-    private void LogRequestFast(ActionExecutingContext context)
+    private void LogRequestFast(ActionExecutingContext context, bool headersOnly)
     {
         try
         {
             var actionName = context.ActionDescriptor.DisplayName ?? "UnknownAction";
             var headersJson = SerializeHeadersFast(context.HttpContext.Request.Headers, _logger.IsEnabled(LogLevel.Debug));
             var serviceParameterNames = GetServiceParameterNames(context);
-            var argumentsJson = SerializeArgumentsFast(context.ActionArguments, serviceParameterNames);
+            var argumentsJson = SerializeArgumentsFast(context.ActionArguments, serviceParameterNames, headersOnly);
 
             _logger.LogInformation("Action: {Action}, Headers: {Headers}, Arguments: {Arguments}",
                 actionName, headersJson, argumentsJson);
@@ -133,7 +137,12 @@ public class LogRequestModelFilter : IAsyncActionFilter
         return serviceParams;
     }
 
-    private static string SerializeArgumentsFast(IDictionary<string, object?> arguments, HashSet<string>? serviceParameterNames)
+    /// <summary>
+    ///     Serializes action arguments for the audit log. Sensitive properties are masked. For endpoints marked
+    ///     <see cref="LoggingBehavior.HeadersOnly"/> complex arguments are reduced to their scalar top-level properties
+    ///     (IDs, flags, short strings) so payloads, environment variables and headers are never written.
+    /// </summary>
+    public static string SerializeArgumentsFast(IDictionary<string, object?> arguments, HashSet<string>? serviceParameterNames, bool headersOnly = false)
     {
         if (arguments == null || arguments.Count == 0) return "{}";
 
@@ -152,6 +161,10 @@ public class LogRequestModelFilter : IAsyncActionFilter
             {
                 writer.WriteStringValue(SensitiveDataRedactor.RedactedValue);
             }
+            else if (headersOnly && !IsScalar(value))
+            {
+                WriteScalarPropertiesOnly(writer, JsonSerializer.SerializeToElement(value, value.GetType(), JsonOptions));
+            }
             else
             {
                 JsonSerializer.Serialize(writer, value, value.GetType(), JsonOptions);
@@ -164,13 +177,62 @@ public class LogRequestModelFilter : IAsyncActionFilter
         return Encoding.UTF8.GetString(buffer.WrittenSpan);
     }
 
+    private const int MaxHeadersOnlyStringLength = 256;
+
+    private static bool IsScalar(object value)
+    {
+        var type = value.GetType();
+        return type.IsPrimitive || type.IsEnum || value is string or decimal or DateTime or DateTimeOffset or Guid or TimeSpan;
+    }
+
+    private static void WriteScalarPropertiesOnly(Utf8JsonWriter writer, JsonElement element)
+    {
+        if (element.ValueKind != JsonValueKind.Object)
+        {
+            writer.WriteStringValue("[omitted]");
+            return;
+        }
+
+        writer.WriteStartObject();
+        foreach (var property in element.EnumerateObject())
+        {
+            switch (property.Value.ValueKind)
+            {
+                case JsonValueKind.Number:
+                case JsonValueKind.True:
+                case JsonValueKind.False:
+                    property.WriteTo(writer);
+                    break;
+                case JsonValueKind.String when property.Value.GetString()?.Length <= MaxHeadersOnlyStringLength:
+                    // Query strings of URLs (e.g. HttpRequest proxied to a job node) can carry tokens.
+                    var text = property.Value.GetString()!;
+                    var queryStart = text.IndexOf('?');
+                    if (queryStart >= 0) writer.WriteString(property.Name, text[..queryStart] + "?***");
+                    else property.WriteTo(writer);
+                    break;
+            }
+        }
+        writer.WriteEndObject();
+    }
+
+    /// <summary>
+    ///     Value properties of name/value pairs (environment variables, HTTP headers, command template parameter
+    ///     values): the name says nothing about the value, so the value can hold a secret (API_TOKEN, Authorization).
+    /// </summary>
+    private static readonly string[] NameLikeProperties = { "name", "commandParameterIdentifier" };
+    private static readonly string[] ValueLikeProperties = { "value", "parameterValue" };
+
     private static void ConfigureTypeInfo(JsonTypeInfo typeInfo)
     {
         if (typeInfo.Kind != JsonTypeInfoKind.Object) return;
 
+        bool isNameValuePair = typeInfo.Properties.Any(p => NameLikeProperties.Contains(p.Name, StringComparer.OrdinalIgnoreCase));
+
         foreach (var property in typeInfo.Properties)
         {
-            if (IsSensitiveKey(property.Name))
+            if (IsSensitiveKey(property.Name) ||
+                property.Name.Contains("payload", StringComparison.OrdinalIgnoreCase) ||
+                (isNameValuePair && ValueLikeProperties.Contains(property.Name, StringComparer.OrdinalIgnoreCase)))
             {
                 property.CustomConverter = new StaticMaskConverter();
             }

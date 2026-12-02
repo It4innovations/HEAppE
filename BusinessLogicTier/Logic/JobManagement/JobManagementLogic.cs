@@ -970,8 +970,7 @@ internal class JobManagementLogic : IJobManagementLogic
         {
             var parameter = templateParameters[i];
             if (parameter.Value.Contains("\"")) //todo move to validator?
-                throw new InvalidRequestException("ParameterIllegalCharacters", parameter.CommandParameterIdentifier,
-                    parameter.Value);
+                throw new InvalidRequestException("ParameterIllegalCharacters", parameter.CommandParameterIdentifier);
             var parameterPair = $"{parameter.CommandParameterIdentifier}=\\\"{parameter.Value}\\\"";
             commandParametersSb.Append(parameterPair);
 

@@ -235,7 +235,7 @@ public class FirecRestSchedulerAdapter : HEAppE.HpcConnectionFramework.Scheduler
                 Directory.CreateDirectory(tempCacheDir);
             }
 
-            _logger.LogInformation($"Cloning repository {repoUrl} (branch: {branch}) locally on the server...");
+            _logger.LogInformation($"Cloning repository {HEAppE.Utils.LogSanitizer.SanitizeUrl(repoUrl)} (branch: {branch}) locally on the server...");
             var startInfo = new ProcessStartInfo
             {
                 FileName = "git",
@@ -261,7 +261,7 @@ public class FirecRestSchedulerAdapter : HEAppE.HpcConnectionFramework.Scheduler
             if (process.ExitCode != 0)
             {
                 var error = await process.StandardError.ReadToEndAsync();
-                throw new Exception($"Failed to clone git repository on HEAppE server: {error}");
+                throw new Exception($"Failed to clone git repository on HEAppE server: {HEAppE.Utils.LogSanitizer.SanitizeUrl(error)}");
             }
         }
         else
@@ -289,7 +289,7 @@ public class FirecRestSchedulerAdapter : HEAppE.HpcConnectionFramework.Scheduler
             if (process.ExitCode != 0)
             {
                 var error = await process.StandardError.ReadToEndAsync();
-                _logger.LogWarning($"Failed to pull git repository: {error}. Cleaning directory and re-cloning.");
+                _logger.LogWarning($"Failed to pull git repository: {HEAppE.Utils.LogSanitizer.SanitizeUrl(error)}. Cleaning directory and re-cloning.");
                 Directory.Delete(tempCacheDir, true);
                 return await CloneOrUpdateRepositoryLocallyAsync(repoUrl, branch);
             }
