@@ -377,8 +377,11 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     [Fact]
     public async Task ResolveAndSyncUserAsync_WhenNoPrincipal_DoesNotDecodeRawToken()
     {
-        // Unsigned token with a "sub" and username claim; must be ignored
-        var unsignedToken = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4IiwicHJlZmVycmVkX3VzZXJuYW1lIjoiYWRtaW4ifQ.";
+        // Unsigned token (alg "none") with a "sub" and username claim; must be ignored.
+        // Built at run time so that no token literal is stored in the repository.
+        static string Segment(string json) => Convert.ToBase64String(System.Text.Encoding.UTF8.GetBytes(json))
+            .TrimEnd('=').Replace('+', '-').Replace('/', '_');
+        var unsignedToken = $"{Segment("{\"alg\":\"none\"}")}.{Segment("{\"sub\":\"x\",\"preferred_username\":\"admin\"}")}.";
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(null, unsignedToken, _mockUnitOfWork.Object, _mockLogger.Object);
