@@ -3443,10 +3443,8 @@ public class ManagementLogic : IManagementLogic
         string apiKey = GenerateApiKeyBase64();
         var createdAt = DateTime.UtcNow;
         string rawApiKey = apiKey;
-        //convert api key to SHA256 hash with salt and store hash and salt
-        string salt = createdAt.ToString("yyyy-MM-dd HH:mm:ss");
-        string saltedPassword = rawApiKey + salt;
-        string passwordHash = ComputeSha512Hash(saltedPassword);
+        //store a salted PBKDF2 hash of the api key
+        string passwordHash = HEAppE.Utils.Security.PasswordHasher.Hash(rawApiKey);
         
         var adaptorUser = new AdaptorUser
         {
@@ -3468,13 +3466,6 @@ public class ManagementLogic : IManagementLogic
         return adaptorUserCreated;
     }
 
-    private static string ComputeSha512Hash(string input)
-    {
-        using var sha512 = System.Security.Cryptography.SHA512.Create();
-        byte[] inputBytes = System.Text.Encoding.UTF8.GetBytes(input);
-        byte[] hashBytes = sha512.ComputeHash(inputBytes);
-        return Convert.ToHexString(hashBytes).ToUpper();
-    }
     
     public string GenerateApiKeyBase64()
     {
@@ -3504,10 +3495,8 @@ public class ManagementLogic : IManagementLogic
         //generate new api key
         string apiKey = GenerateApiKeyBase64();
         string rawApiKey = apiKey;
-        //convert api key to SHA256 hash with salt and store hash and salt
-        string salt = adaptorUser.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
-        string saltedPassword = rawApiKey + salt;
-        string passwordHash = ComputeSha512Hash(saltedPassword);
+        //store a salted PBKDF2 hash of the api key
+        string passwordHash = HEAppE.Utils.Security.PasswordHasher.Hash(rawApiKey);
         
         adaptorUser.Password = passwordHash;
         adaptorUser.Username = newUsername;

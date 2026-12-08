@@ -1,5 +1,6 @@
 #pragma warning disable CS0618, CS1998
 using System;
+using HEAppE.Utils.Security;
 using System.Security.Claims;
 using System.Text.Encodings.Web;
 using System.Text.RegularExpressions;
@@ -8,6 +9,7 @@ using HEAppE.BusinessLogicTier;
 using HEAppE.BusinessLogicTier.AuthMiddleware;
 using HEAppE.BusinessLogicTier.Factory;
 using HEAppE.DataAccessTier.Factory.UnitOfWork;
+using HEAppE.DataAccessTier.UnitOfWork;
 using HEAppE.DomainObjects.UserAndLimitationManagement;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Authentication;
 using HEAppE.Utils;
@@ -105,11 +107,7 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
                     return AuthenticateResult.Fail("Invalid Service API Key");
                 }
 
-                string salt = user.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
-                string saltedPassword = rawApiKey + salt;
-                string passwordHash = ComputeSha512Hash(saltedPassword);
-
-                if (!string.Equals(passwordHash, user.Password, StringComparison.OrdinalIgnoreCase))
+                if (!VerifyApiKey(user, rawApiKey, unitOfWork))
                 {
                     _logger.LogInformation("[LocalAuth] API Key hash mismatch for user '{Username}'. IP: {ClientIp}, Method: {Method}, Path: {Path}",
                         JwtIntrospectionExtensions.SanitizeLogValue(username), JwtIntrospectionExtensions.GetClientIp(Context), JwtIntrospectionExtensions.SanitizeLogValue(Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
@@ -156,11 +154,39 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
         }
     }
 
-    private static string ComputeSha512Hash(string input)
+    /// <summary>
+    ///     Verifies the API key against the stored (PBKDF2 or legacy) hash. A successful verification is cached
+    ///     briefly, keyed by a digest of the stored hash and the presented key, so the slow hash is not
+    ///     recomputed on every request. Legacy hashes are upgraded to PBKDF2.
+    /// </summary>
+    private bool VerifyApiKey(AdaptorUser user, string rawApiKey, IUnitOfWork unitOfWork)
     {
-        using var sha512 = System.Security.Cryptography.SHA512.Create();
-        byte[] inputBytes = System.Text.Encoding.UTF8.GetBytes(input);
-        byte[] hashBytes = sha512.ComputeHash(inputBytes);
-        return Convert.ToHexString(hashBytes).ToUpper();
+        var digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+            System.Text.Encoding.UTF8.GetBytes($"{user.Id}\n{user.Password}\n{rawApiKey}")));
+        var cacheKey = $"LocalAuth:ApiKeyOk:{digest}";
+        if (_cache.TryGetValue(cacheKey, out _)) return true;
+
+        if (!PasswordHasher.Verify(rawApiKey, user.Password, PasswordHasher.LegacySalt(user.CreatedAt), out var needsRehash))
+            return false;
+
+        if (needsRehash)
+        {
+            var tracked = unitOfWork.AdaptorUserRepository.GetById(user.Id);
+            if (tracked != null)
+            {
+                tracked.Password = PasswordHasher.Hash(rawApiKey);
+                tracked.ModifiedAt = DateTime.UtcNow;
+                unitOfWork.AdaptorUserRepository.Update(tracked);
+                unitOfWork.Save();
+                _cache.Remove(HEAppE.Utils.CacheUtils.GetUserByNameCacheKey(user.Username));
+                user = tracked;
+                digest = Convert.ToHexString(System.Security.Cryptography.SHA256.HashData(
+                    System.Text.Encoding.UTF8.GetBytes($"{user.Id}\n{user.Password}\n{rawApiKey}")));
+                cacheKey = $"LocalAuth:ApiKeyOk:{digest}";
+            }
+        }
+
+        _cache.Set(cacheKey, true, TimeSpan.FromMinutes(5));
+        return true;
     }
 }

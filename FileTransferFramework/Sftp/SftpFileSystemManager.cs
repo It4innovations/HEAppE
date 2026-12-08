@@ -1,3 +1,4 @@
+using HEAppE.Utils.Validation;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -86,6 +87,8 @@ public class SftpFileSystemManager : AbstractFileSystemManager
                 basePath = ExpandRemotePath(basePath, username, homeDir, jobInfo.Specification.Cluster.CustomConfiguration);
                 
                 var clusterConfig = ClusterRuntimeConfiguration.For(jobInfo.Specification.Cluster.CustomConfiguration);
+                if (!RemotePathGuard.IsSafeRelativePath(relativeFilePath))
+                    throw new ArgumentException("Relative file path must not leave the account execution directory.", nameof(relativeFilePath));
                 var file = Path.Combine(basePath, clusterConfig.InstanceIdentifierPath, clusterConfig.SubExecutionsPath.TrimStart('/'), username, relativeFilePath.TrimStart('/'));
                 await client.DownloadFileAsync(file, stream);
                 return stream.ToArray();

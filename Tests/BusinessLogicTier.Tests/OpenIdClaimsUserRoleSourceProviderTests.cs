@@ -41,6 +41,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
     public void Dispose()
     {
+        UserRoleSourceConfiguration.StrictIdentityLinking = false;
         ResetConfiguration();
     }
 
@@ -234,6 +235,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "unknown_user"),
             new Claim("groups", "/hpda/heappe-proj01-Submitter")
         }));
@@ -252,6 +254,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "blocked_user"),
             new Claim("groups", "/hpda/heappe-proj01-Submitter")
         }));
@@ -265,6 +268,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("blocked_user"))
             .ReturnsAsync(blockedUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { blockedUser.IdpSid = "test-sub"; return blockedUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -308,6 +313,79 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         _mockUserRepo.Verify(r => r.Update(existingUser), Times.Once);
     }
 
+    [Fact]
+    public async Task ResolveAndSyncUserAsync_WhenUsernameBelongsToAccountLinkedToOtherSub_ThrowsConflictInStrictMode()
+    {
+        UserRoleSourceConfiguration.StrictIdentityLinking = true;
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("preferred_username", "existing_user"),
+            new Claim("email", "new_email@example.com"),
+            new Claim("sub", "new-sub-guid"),
+            new Claim("groups", "/hpda/heappe-proj01-Submitter")
+        }));
+
+        var existingUser = new AdaptorUser
+        {
+            Id = 42,
+            Username = "existing_user",
+            Email = "old_email@example.com",
+            IdpSid = "old-sub-guid",
+            UserType = AdaptorUserType.OpenId,
+            AdaptorUserUserGroupRoles = new List<AdaptorUserUserGroupRole>()
+        };
+
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("new-sub-guid"))
+            .ReturnsAsync((AdaptorUser?)null);
+        _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("existing_user"))
+            .ReturnsAsync(existingUser);
+
+        var provider = new OpenIdClaimsUserRoleSourceProvider();
+        var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
+
+        await act.Should().ThrowAsync<AuthenticationTypeException>();
+        existingUser.IdpSid.Should().Be("old-sub-guid");
+        _mockUserRepo.Verify(r => r.Update(It.IsAny<AdaptorUser>()), Times.Never);
+    }
+
+    [Fact]
+    public async Task ResolveAndSyncUserAsync_WhenUsernameBelongsToLocalAccount_ThrowsConflictInStrictMode()
+    {
+        UserRoleSourceConfiguration.StrictIdentityLinking = true;
+
+        var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
+        {
+            new Claim("preferred_username", "admin"),
+            new Claim("sub", "attacker-sub"),
+            new Claim("groups", "/hpda/heappe-proj01-Submitter")
+        }));
+
+        var localAdmin = new AdaptorUser { Id = 1, Username = "admin", UserType = AdaptorUserType.Default };
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("attacker-sub"))
+            .ReturnsAsync((AdaptorUser?)null);
+        _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("admin"))
+            .ReturnsAsync(localAdmin);
+
+        var provider = new OpenIdClaimsUserRoleSourceProvider();
+        var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
+
+        await act.Should().ThrowAsync<AuthenticationTypeException>();
+        localAdmin.IdpSid.Should().BeNull();
+    }
+
+    [Fact]
+    public async Task ResolveAndSyncUserAsync_WhenNoPrincipal_DoesNotDecodeRawToken()
+    {
+        // Unsigned token with a "sub" and username claim; must be ignored
+        var unsignedToken = "eyJhbGciOiJub25lIn0.eyJzdWIiOiJ4IiwicHJlZmVycmVkX3VzZXJuYW1lIjoiYWRtaW4ifQ.";
+
+        var provider = new OpenIdClaimsUserRoleSourceProvider();
+        var act = () => provider.ResolveAndSyncUserAsync(null, unsignedToken, _mockUnitOfWork.Object, _mockLogger.Object);
+
+        await act.Should().ThrowAsync<AuthenticationTypeException>();
+    }
+
     #endregion
 
     #region OpenIdClaims Role & Project Synchronization Tests
@@ -323,6 +401,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser"),
             new Claim("groups", groupClaim)
         }));
@@ -338,6 +417,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -353,6 +434,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser01"),
             new Claim("groups", "/hpda/heappe-proj01-Submitter"),
             new Claim("groups", "/hpda/heappe-proj01-Manager")
@@ -369,6 +451,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser01"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -385,6 +469,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser"),
             new Claim("groups", "/customroot/heappe-myproject-Manager")
         }));
@@ -400,6 +485,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -417,6 +504,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser"),
             new Claim("groups", "/projects/proj01/member")
         }));
@@ -432,6 +520,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -449,6 +539,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser")
         }));
 
@@ -469,6 +560,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -485,6 +578,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser"),
             new Claim("groups", "/hpda/heappe-proj01-Submitter")
         }));
@@ -501,6 +595,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -514,6 +610,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser"),
             new Claim("groups", "/hpda/heappe-proj01-Manager")
         }));
@@ -531,6 +628,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -551,6 +650,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "testuser"),
             new Claim("groups", "/hpda/heappe-unknownProject-Submitter")
         }));
@@ -566,6 +666,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -582,6 +684,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "dbuser")
         }));
 
@@ -596,6 +699,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("dbuser"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -612,6 +717,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "unassigned_user")
         }));
 
@@ -624,6 +730,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("unassigned_user"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -638,6 +746,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "unassigned_user")
         }));
 
@@ -650,6 +759,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("unassigned_user"))
             .ReturnsAsync(existingUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -662,6 +773,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
+            new Claim("sub", "test-sub"),
             new Claim("preferred_username", "blocked_user")
         }));
 
@@ -674,6 +786,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("blocked_user"))
             .ReturnsAsync(blockedUser);
+        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { blockedUser.IdpSid = "test-sub"; return blockedUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);

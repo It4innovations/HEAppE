@@ -104,8 +104,8 @@ public class NoAuthenticationSshClient : SshClient
         }
 
         proc.StartInfo.ArgumentList.Add("-q");
-        proc.StartInfo.ArgumentList.Add("-o");
-        proc.StartInfo.ArgumentList.Add("StrictHostKeyChecking=no");
+        foreach (var hostKeyOption in SshHostKeyVerifier.GetOpenSshHostKeyOptions())
+            proc.StartInfo.ArgumentList.Add(hostKeyOption);
         proc.StartInfo.ArgumentList.Add($"{_userName}@{_masterNodeName}");
         proc.StartInfo.ArgumentList.Add(commandText);
 

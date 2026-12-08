@@ -46,21 +46,15 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
                 throw new AuthenticationTypeException("InvalidToken");
         }
 
-        AdaptorUser? user = null;
-        if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+        if (claimsPrincipal == null || !claimsPrincipal.Claims.Any())
         {
-            user = await unitOfWork.AdaptorUserRepository.GetByIdpSidIgnoreQueryFiltersAsync(idpSid);
+            logger.LogWarning("[DatabaseUserRoleSourceProvider] No validated claims principal is available; refusing the request.");
+            throw new AuthenticationTypeException("InvalidToken");
         }
 
-        if (user == null && !string.IsNullOrEmpty(username))
-        {
-            user = await unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFiltersAsync(username);
-        }
-
-        if (user == null && !string.IsNullOrEmpty(email))
-        {
-            user = await unitOfWork.AdaptorUserRepository.GetByEmailIgnoreQueryFiltersAsync(email);
-        }
+        var emailVerified = string.Equals(claimsPrincipal.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase);
+        var user = await ExternalIdentityLinker.FindUserAsync(idpSid, username, email, emailVerified,
+            UserRoleSourceConfiguration.StrictIdentityLinking, unitOfWork, logger, "[DatabaseUserRoleSourceProvider]");
 
         if (user == null)
         {
@@ -84,6 +78,14 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
             };
 
             unitOfWork.AdaptorUserRepository.Insert(user);
+            await unitOfWork.SaveAsync();
+        }
+        else if (string.IsNullOrEmpty(user.IdpSid) && ExternalIdentityLinker.HasSubject(idpSid))
+        {
+            // First sign-in of a pre-provisioned account: bind it to this subject
+            user.IdpSid = idpSid;
+            user.ModifiedAt = DateTime.UtcNow;
+            unitOfWork.AdaptorUserRepository.Update(user);
             await unitOfWork.SaveAsync();
         }
 

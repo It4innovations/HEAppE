@@ -32,7 +32,7 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
     {
         logger.LogInformation("[OpenIdClaimsProvider] Resolving user identity and role mappings from token claims.");
 
-        var claims = ExtractAllClaims(claimsPrincipal, rawToken, logger);
+        var claims = ExtractAllClaims(claimsPrincipal, logger);
         var username = ResolveClaimValue(claims, OpenIdClaimsConfiguration.UsernameClaim,
             ClaimTypes.Name, "preferred_username", "username");
         var email = ResolveClaimValue(claims, OpenIdClaimsConfiguration.EmailClaim,
@@ -49,7 +49,8 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
                 throw new AuthenticationTypeException("InvalidToken");
         }
 
-        var user = await GetOrRegisterUserAsync(username, email, idpSid, unitOfWork, logger);
+        var emailVerified = string.Equals(ResolveClaimValue(claims, "email_verified"), "true", StringComparison.OrdinalIgnoreCase);
+        var user = await GetOrRegisterUserAsync(username, email, emailVerified, idpSid, unitOfWork, logger);
 
         if (user.IsBlocked)
         {
@@ -61,29 +62,20 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
         return user;
     }
 
-    private static List<Claim> ExtractAllClaims(ClaimsPrincipal? principal, string? rawToken, ILogger logger)
+    private static List<Claim> ExtractAllClaims(ClaimsPrincipal? principal, ILogger logger)
     {
+        // Only claims from a validated principal are trusted. An unvalidated raw token is never decoded.
         var claims = new List<Claim>();
+        // The principal is only set by the authentication handler after token validation.
         if (principal?.Claims != null)
         {
             claims.AddRange(principal.Claims);
         }
 
-        if (claims.Count == 0 && !string.IsNullOrWhiteSpace(rawToken))
+        if (claims.Count == 0)
         {
-            try
-            {
-                var tokenHandler = new System.IdentityModel.Tokens.Jwt.JwtSecurityTokenHandler();
-                if (tokenHandler.CanReadToken(rawToken))
-                {
-                    var jwt = tokenHandler.ReadJwtToken(rawToken);
-                    claims.AddRange(jwt.Claims);
-                }
-            }
-            catch (Exception ex)
-            {
-                logger.LogWarning(ex, "[OpenIdClaimsProvider] Failed to decode raw token as fallback.");
-            }
+            logger.LogWarning("[OpenIdClaimsProvider] No validated claims principal is available; refusing the request.");
+            throw new AuthenticationTypeException("InvalidToken");
         }
 
         return claims;
@@ -106,27 +98,14 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
     private async Task<AdaptorUser> GetOrRegisterUserAsync(
         string username,
         string? email,
+        bool emailVerified,
         string? idpSid,
         IUnitOfWork unitOfWork,
         ILogger logger)
     {
-        AdaptorUser? user = null;
         DateTime now = DateTime.UtcNow;
-
-        if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
-        {
-            user = await unitOfWork.AdaptorUserRepository.GetByIdpSidIgnoreQueryFiltersAsync(idpSid);
-        }
-
-        if (user == null && !string.IsNullOrEmpty(username))
-        {
-            user = await unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFiltersAsync(username);
-        }
-
-        if (user == null && !string.IsNullOrEmpty(email))
-        {
-            user = await unitOfWork.AdaptorUserRepository.GetByEmailIgnoreQueryFiltersAsync(email);
-        }
+        var user = await ExternalIdentityLinker.FindUserAsync(idpSid, username, email, emailVerified,
+            UserRoleSourceConfiguration.StrictIdentityLinking, unitOfWork, logger, "[OpenIdClaimsProvider]");
 
         if (user == null)
         {
