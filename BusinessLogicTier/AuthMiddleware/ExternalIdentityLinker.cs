@@ -56,11 +56,11 @@ public static class ExternalIdentityLinker
             if (CanLink(byName)) return byName;
             if (strict)
             {
-                logger.LogWarning($"{logPrefix} Username '{LogSanitizer.Sanitize(username)}' belongs to an account that cannot be linked to IdP sub '{LogSanitizer.Sanitize(idpSid)}'.");
+                logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSid)}' belongs to account Id '{byName.Id}', which cannot be linked to it.");
                 throw new AuthenticationTypeException("ExternalIdentityConflict", username);
             }
 
-            logger.LogWarning($"{logPrefix} Username '{LogSanitizer.Sanitize(username)}' matched a local account or an account bound to another subject (IdP sub '{LogSanitizer.Sanitize(idpSid)}'); StrictIdentityLinking would refuse this sign-in.");
+            logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSid)}' matched account Id '{byName.Id}', a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
             return byName;
         }
 
@@ -71,7 +71,7 @@ public static class ExternalIdentityLinker
         if (byEmail == null || CanLink(byEmail)) return byEmail;
         if (strict) return null;
 
-        logger.LogWarning($"{logPrefix} E-mail of IdP sub '{LogSanitizer.Sanitize(idpSid)}' matched a local account or an account bound to another subject; StrictIdentityLinking would not use it.");
+        logger.LogWarning($"{logPrefix} E-mail of IdP sub '{LogSanitizer.Sanitize(idpSid)}' matched account Id '{byEmail.Id}', a local account or an account bound to another subject; StrictIdentityLinking would not use it.");
         return byEmail;
     }
 

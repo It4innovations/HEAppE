@@ -594,11 +594,11 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (UserRoleSourceConfiguration.StrictIdentityLinking)
         {
-            _logger.LogWarning($"{source}: \"{LogSanitizer.Sanitize(matchedBy)}\" matches an account that cannot be linked to this external identity.");
+            _logger.LogWarning($"{source}: external identity matches account Id '{user.Id}', which cannot be linked to it.");
             throw new AuthenticationTypeException("ExternalIdentityConflict", matchedBy);
         }
 
-        _logger.LogWarning($"{source}: \"{LogSanitizer.Sanitize(matchedBy)}\" matched a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
+        _logger.LogWarning($"{source}: external identity matched account Id '{user.Id}', a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
     }
 
     /// <summary>
@@ -932,7 +932,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             _unitOfWork.AdaptorUserRepository.Update(user);
             _unitOfWork.Save();
             EvictUserCache(user);
-            _logger.LogInformation($"Password hash of {user.Username} upgraded to PBKDF2.");
+            _logger.LogInformation($"Password hash of user Id '{user.Id}' upgraded to PBKDF2.");
         }
         return CreateSessionCode(user).UniqueCode;
     }
