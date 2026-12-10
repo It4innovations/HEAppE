@@ -115,6 +115,14 @@ api:
         memory: 256Mi
         cpu: 250m
 
+  # -- Local "admin" account seeded on the first start
+  admin:
+    # -- Existing Secret with keys "password" (plain text) and "createdAt"
+    # ("yyyy-MM-dd HH:mm:ss", used as the hash salt). Empty generates a random
+    # password on first install. Required with tools that only render the chart
+    # (Argo CD, helm template), where generated values change on every render.
+    existingSecret: ""
+
   # -- HEAppE appsettings.json. Keys not listed fall back to the application defaults.
   # Do not put secrets here (the content ends up in a ConfigMap); pass them through
   # api.extraEnv from a Secret instead, e.g. TokenExchangeTargets__0__ClientSecret,

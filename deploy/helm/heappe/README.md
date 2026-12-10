@@ -81,6 +81,21 @@ is generated randomly on the first install and kept across upgrades:
 kubectl get secret <release>-admin -n <namespace> -o jsonpath='{.data.password}' | base64 -d
 ```
 
+To supply the password yourself, create a Secret and reference it with
+`api.admin.existingSecret`:
+
+```bash
+kubectl create secret generic heappe-admin-custom -n <namespace> \
+  --from-literal=password='<password>' \
+  --from-literal=createdAt="$(date -u '+%Y-%m-%d %H:%M:%S')"
+```
+
+Do this, together with `mssql.existingSecret`, when the chart is deployed by a
+tool that only renders it (Argo CD, `helm template`): such tools cannot see the
+Secrets already in the cluster, so generated passwords would change on every
+render. The admin account is seeded only once, on the first start against an
+empty database; changing the Secret later does not change the password.
+
 The generated seed contains only the admin user, its group and the user roles.
 Clusters, projects and command templates are added afterwards through the
 Management API.

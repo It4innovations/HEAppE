@@ -52,12 +52,12 @@ spec:
             - name: PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "heappe.fullname" . }}-admin
+                  name: {{ .Values.api.admin.existingSecret | default (printf "%s-admin" (include "heappe.fullname" .)) }}
                   key: password
             - name: CREATED_AT
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "heappe.fullname" . }}-admin
+                  name: {{ .Values.api.admin.existingSecret | default (printf "%s-admin" (include "heappe.fullname" .)) }}
                   key: createdAt
           command: [ "/bin/sh", "/opt/scripts/seed-gen.sh"]
           volumeMounts:
