@@ -47,7 +47,8 @@ api:
     #      - heappe.local
 
   route:
-    host: heappe-testing.example.tld
+    # -- Public host name of the Route. Empty lets OpenShift generate one.
+    host: ""
 
   # -- HPA (Horizontal Pod Autoscaler) settings
   autoscaling:
@@ -148,7 +149,7 @@ api:
           "Version": "v6.7.8",
           "DeployedIPAddress": "0.0.0.0",
           "Port": 0,
-          "Host": "https://heappe-testing.example.com",
+          "Host": "",
           "HostPostfix": "",
           "DeploymentEnvironmentType": "",
           "ResourceAllocationInfrastructureTypes": [
@@ -413,7 +414,7 @@ api:
       "SshCaSettings": {
         "UseCertificateAuthorityForAuthentication": false,
         "UsePosixAccountFromCertificate": true,
-        "BaseUri": "https://ssh.ca.api.heappe.eu",
+        "BaseUri": "https://sshca.example.com",
         "CAName": "",
         "ConnectionTimeoutInSeconds": 15
       },
@@ -422,7 +423,7 @@ api:
         "HealthChecksCacheExpirationMs": 10000
       },
       "ExpirioSettings": {
-        "BaseUrl": "https://expirio.heappe.eu/api",
+        "BaseUrl": "https://expirio.example.com/api",
         "TimeoutSeconds": 30,
         "MaxRetries": 3,
         "RetryInitialDelayMs": 200,

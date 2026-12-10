@@ -1,4 +1,4 @@
-FROM registry.access.redhat.com/ubi9/ubi-minimal
+FROM registry.access.redhat.com/ubi9/ubi-minimal:9.7
 
 # Copy the uv binary from the official Astral image
 COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
@@ -18,4 +18,4 @@ RUN uv sync --active --frozen --no-dev --compile-bytecode
 COPY --chown=1001:0 . .
 
 USER 1001
-CMD [ "uv", "run", "--no-cache", "kopf", "run", "--namespace", "heappe-testing", "vault-bootstrapper.py"]
+CMD [ "uv", "run", "--no-cache", "kopf", "run", "--namespace", "heappe", "vault-bootstrapper.py"]

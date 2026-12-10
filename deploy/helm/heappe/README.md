@@ -110,7 +110,7 @@ relevant ones:
 | `global.imageRegistry` | `""` | Registry prefix for the HEAppE and DataStaging images (for mirrors) |
 | `global.imagePullSecrets` | `[]` | Image pull secrets |
 | `api.image.tag` | chart `appVersion` | HEAppE REST API image tag |
-| `api.route.host` | `heappe-testing.example.tld` | Host name of the OpenShift Route; **must be changed** |
+| `api.route.host` | `""` | Host name of the OpenShift Route; empty lets OpenShift generate one. Also used as the Swagger server URL |
 | `api.containerPort` | `8080` | Port the API listens on inside the pod |
 | `api.appsettings` | see values | HEAppE `appsettings.json` as structured YAML |
 | `api.autoscaling.enabled` | `false` | Horizontal Pod Autoscaler for the API |
@@ -134,6 +134,11 @@ environment variables, not through `api.appsettings`, which ends up in a ConfigM
 version; keys left out fall back to the application defaults. The database
 connection string and the introspection client credentials are injected by the
 chart and must not be set there.
+
+The addresses of external services in the default values (`SshCaSettings.BaseUri`,
+`ExpirioSettings.BaseUrl`, `LexisAuthenticationConfiguration.BaseAddress`) are
+`example.com` placeholders. Replace them with the real endpoints before enabling
+the corresponding feature.
 
 Token exchange is configured through `api.appsettings.TokenExchangeTargets`
 (targets `idp`, `sshca`, `userorg` and `expirio`, all disabled by default).

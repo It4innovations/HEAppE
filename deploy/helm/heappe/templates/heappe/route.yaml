@@ -3,7 +3,9 @@ kind: Route
 metadata:
   name: {{ include "heappe.fullname" . }}-route
 spec:
-  host: {{ .Values.api.route.host }}
+  {{- with .Values.api.route.host }}
+  host: {{ . }}
+  {{- end }}
   to:
     kind: Service
     name: {{ include "heappe.fullname" . }}-api
