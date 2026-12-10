@@ -237,3 +237,18 @@ jobs:
             ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/vault-bootstrapper:${{ needs.prepare-release.outputs.tag_name }}
             ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/vault-bootstrapper:${{ needs.prepare-release.outputs.version }}
             ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/vault-bootstrapper:${{ needs.prepare-release.outputs.version }}-${{ steps.meta.outputs.short_sha }}
+
+      - name: Package HEAppE Helm Chart
+        run: |
+          helm dependency update deploy/helm/heappe
+          helm lint deploy/helm/heappe
+          helm package deploy/helm/heappe \
+            --version "${{ needs.prepare-release.outputs.version }}" \
+            --app-version "${{ needs.prepare-release.outputs.version }}" \
+            --destination dist
+
+      - name: Publish HEAppE Helm Chart to GHCR
+        if: steps.meta.outputs.push == 'true'
+        run: |
+          helm push "dist/heappe-${{ needs.prepare-release.outputs.version }}.tgz" \
+            "oci://ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/charts"
