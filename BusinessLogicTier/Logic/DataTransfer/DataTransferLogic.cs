@@ -274,13 +274,14 @@ public class DataTransferLogic : IDataTransferLogic
             throw new InputValidationException("NotRelativeHttpRequest", httpRequest);
         var requestMessage = new HttpRequestMessage(HttpMethod.Post, targetUri);
         
+        string contentType = null;
         foreach (var h in headers) {
             if (h.Name.Equals("content-type", StringComparison.OrdinalIgnoreCase))
-                requestMessage.Content = new StringContent(httpPayload ?? "", Encoding.UTF8, h.Value);
+                contentType = h.Value;
             else
                 requestMessage.Headers.TryAddWithoutValidation(h.Name, h.Value);
         }
-        if (requestMessage.Content == null) requestMessage.Content = new StringContent(httpPayload ?? "", Encoding.UTF8, "application/json");
+        requestMessage.Content = CreateJobNodeRequestContent(httpPayload, contentType);
 
         using var response = await _nodeStreamHttpClient.SendAsync(requestMessage, HttpCompletionOption.ResponseHeadersRead, cancellationToken);
         await using var contentStream = await response.Content.ReadAsStreamAsync(cancellationToken);
@@ -291,6 +292,21 @@ public class DataTransferLogic : IDataTransferLogic
             await responseStream.WriteAsync(buffer, 0, bytesRead, cancellationToken);
             await responseStream.FlushAsync(cancellationToken);
         }
+    }
+
+    /// <summary>
+    ///     Builds the body of a request forwarded to a job node. The payload is sent as UTF-8 bytes
+    ///     with the caller's media type; an unparsable media type falls back to application/json.
+    /// </summary>
+    private static HttpContent CreateJobNodeRequestContent(string httpPayload, string contentType)
+    {
+        if (string.IsNullOrWhiteSpace(contentType) || !MediaTypeHeaderValue.TryParse(contentType, out var mediaType))
+            mediaType = new MediaTypeHeaderValue("application/json");
+        mediaType.CharSet = Encoding.UTF8.WebName;
+
+        var content = new ByteArrayContent(Encoding.UTF8.GetBytes(httpPayload ?? string.Empty));
+        content.Headers.ContentType = mediaType;
+        return content;
     }
 
     public IEnumerable<long> GetTaskIdsWithOpenTunnels() => _activeTunnels.Keys;
