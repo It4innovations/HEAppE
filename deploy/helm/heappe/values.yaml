@@ -777,7 +777,7 @@ vault:
 
     service:
       annotations:
-        "vault-bootstrapper.it4i.cz/desired-state": "initialized"
+        "vault-bootstrapper.heappe.eu/desired-state": "initialized"
 
 
   csi:

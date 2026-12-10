@@ -148,10 +148,7 @@ spec:
         - name: vaultagent
           command: [ vault, agent, --config, /opt/confs/vault/agent/vault-agent.hcl ]
           image: "{{ if .Values.global.imageRegistry }}{{ .Values.global.imageRegistry }}/{{ end }}{{ .Values.api.vaultAgent.image.repository }}:{{ .Values.api.vaultAgent.image.tag }}"
-          ports:
-            - name: vaultagent
-              containerPort: 8100
-              protocol: TCP
+          # Listens on 127.0.0.1:8100 only; HEAppE reaches it through the "vaultagent" host alias.
           env:
             - name: SKIP_SETCAP
               value: "1"

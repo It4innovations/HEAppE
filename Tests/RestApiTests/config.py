@@ -4,15 +4,15 @@ from pathlib import Path
 
 def discover_dynamic_heappe_url() -> str:
     """
-    Dynamically discovers the host port bound to container port 80 of ci_heappe_core if HEAPPE_URL is not set.
+    Dynamically discovers the host port bound to container port 8080 of ci_heappe_core if HEAPPE_URL is not set.
     """
     if "HEAPPE_URL" in os.environ:
         return os.environ["HEAPPE_URL"].rstrip("/")
     
-    # Attempt to query Docker for dynamically assigned host port of ci_heappe_core (port 80)
+    # Attempt to query Docker for dynamically assigned host port of ci_heappe_core (port 8080)
     try:
         res = subprocess.run(
-            ["docker", "port", "ci_heappe_core", "80"],
+            ["docker", "port", "ci_heappe_core", "8080"],
             capture_output=True, text=True, timeout=2
         )
         if res.returncode == 0 and res.stdout.strip():

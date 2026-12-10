@@ -24,7 +24,6 @@
 **/scratch
 LICENSE
 README.md
-**/.hypothesis
 **/.idea
 **/.sonarqube
 **/deploy

@@ -10,7 +10,7 @@ maintainers:
     url: https://heappe.eu
 home: https://heappe.eu
 sources:
-  - https://code.it4i.cz/ADAS/HEAppE/heappe-core
+  - https://github.com/It4innovations/HEAppE/
 keywords:
   - heappe
   - hpc

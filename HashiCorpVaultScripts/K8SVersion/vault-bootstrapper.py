@@ -10,7 +10,7 @@ import requests.exceptions
 import urllib3.exceptions
 
 
-VAULT_BOOTSTRAPPER_ID = "vault-bootstrapper.it4i.cz"
+VAULT_BOOTSTRAPPER_ID = "vault-bootstrapper.heappe.eu"
 VAULT_BOOTSTRAPPER_ANNOTATION = {f"{VAULT_BOOTSTRAPPER_ID}/desired-state": "initialized"}
 
 VAULT_CONFIG_SECRET_NAME = os.environ["VAULT_CONFIG_SECRET_NAME"]

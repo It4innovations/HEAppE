@@ -11,10 +11,8 @@ Components deployed:
 {{- if .Values.mssql.enabled }}
   * Microsoft SQL Server
 {{- end }}
-{{- if .Values.vault.enabled }}
   * HashiCorp Vault
   * Vault Agent
-{{- end }}
 {{- if .Values.telemetry.enabled }}
   * OpenTelemetry Collector
   * Jaeger
@@ -30,7 +28,7 @@ HEAppE API is accessible at:
 
 Get the HEAppE API URL by running:
   export POD_NAME=$(kubectl get pods -n {{ .Release.Namespace }} -l "{{ include "heappe.api.selectorLabels" . | replace ": " "=" | replace "\n" "," }}" -o jsonpath="{.items[0].metadata.name}")
-  kubectl port-forward $POD_NAME 5000:80 -n {{ .Release.Namespace }}
+  kubectl port-forward $POD_NAME 5000:{{ .Values.api.containerPort }} -n {{ .Release.Namespace }}
   echo "HEAppE API: http://localhost:5000"
 {{- end }}
 
