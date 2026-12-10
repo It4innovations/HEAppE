@@ -3,7 +3,7 @@ name: heappe
 description: HEAppE (High-End Application Execution) Middleware Helm Chart for Kubernetes
 type: application
 version: 0.1.0
-appVersion: "feature-helm-charts"
+appVersion: "6.6.2-42168f4"
 maintainers:
   - name: IT4Innovations
     email: support.heappe@it4i.cz
@@ -19,5 +19,9 @@ keywords:
   - supercomputing
 dependencies:
   - name: mssql
-    version: 0.0.0
-    repository: file://../../../../helm-mssql/chart
+    version: 1.10.4-rc.3
+    repository: https://gitlab.com/api/v4/projects/86790799/packages/helm/mssql
+
+  - name: vault
+    version: 0.34.1
+    repository: https://helm.releases.hashicorp.com
