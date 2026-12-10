@@ -132,7 +132,7 @@ api:
         "DeploymentSettings": {
           "Name": "HEAppE instance",
           "Description": "HEAppE Kubernetes deployment",
-          "Version": "v6.6.2",
+          "Version": "v6.7.8",
           "DeployedIPAddress": "0.0.0.0",
           "Port": 0,
           "Host": "https://heappe-testing.example.com",
@@ -146,7 +146,7 @@ api:
           "Title": "HEAppE Web API",
           "DetailedJobReportingTitle": "Detailed Job Reporting API",
           "DictionaryTitle": "Dictionary API",
-          "Description": "HEAppE middleware API v6.6.2",
+          "Description": "HEAppE middleware API v6.7.8",
           "PrefixDocPath": "swagger",
           "TermOfUsageUrl": "https://heappe.eu",
           "License": "GNU General Public License v3.0",

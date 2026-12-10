@@ -2,7 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "py4heappe API",
-    "version": "v6.7.7"
+    "version": "v6.7.8"
   },
   "paths": {
     "/heappe/ClusterInformation/ListAvailableClusters": {
