@@ -25,6 +25,12 @@ public sealed class ScriptsConfiguration
     public string ClusterScriptsRepositoryBranch { get; set; } = "master";
 
     /// <summary>
+    ///     Optional commit hash (7-40 hex characters) the cluster scripts are pinned to.
+    ///     When set, the checked-out scripts must match this commit or initialisation fails.
+    /// </summary>
+    public string? ClusterScriptsRepositoryCommit { get; set; }
+
+    /// <summary>
     ///     .key_scripts HEAppE Scripts repository path
     /// </summary>
     public string KeyScriptsDirectoryInRepository { get; set; }
@@ -149,6 +155,7 @@ public sealed class ScriptsConfiguration
         {
             ClusterScriptsRepository = ClusterScriptsRepository,
             ClusterScriptsRepositoryBranch = ClusterScriptsRepositoryBranch,
+            ClusterScriptsRepositoryCommit = ClusterScriptsRepositoryCommit,
             KeyScriptsDirectoryInRepository = KeyScriptsDirectoryInRepository,
             InstanceIdentifierPath = InstanceIdentifierPath,
             SubExecutionsPath = SubExecutionsPath,

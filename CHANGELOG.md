@@ -5,6 +5,20 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## V6.7.7
+
+### Security
+- **Hardening:** Stricter input validation and access checks across job, file transfer, data staging and authentication.
+- **Passwords:** PBKDF2 hashing (legacy hashes still accepted and upgraded).
+
+### Changed
+- **Configuration:** New optional settings, all off by default: `SshClientSettings:HostKeyFingerprints` / `RequireHostKeyPinning`, `UserRoleSource:StrictIdentityLinking`, DataStaging `AllowedClientNetworks`, compose `HOST_BIND_ADDRESS` (default `0.0.0.0`, `127.0.0.1` recommended).
+- **Temp Copy:** Temp directory name is derived from the session code instead of containing it; API unchanged.
+- **Tunnels:** Target must be a node allocated to the task (IP, node name or FQDN) where the scheduler reports allocated nodes.
+
+### Fixed
+- **Temp Copy:** Swapped arguments in QScheduler and HyperQueue adapters.
+
 ## V6.7.6
 
 ### Security

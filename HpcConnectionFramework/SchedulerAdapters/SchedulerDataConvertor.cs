@@ -12,6 +12,7 @@ using HEAppE.HpcConnectionFramework.Configuration;
 using HEAppE.HpcConnectionFramework.SchedulerAdapters.ConversionAdapter;
 using HEAppE.HpcConnectionFramework.SchedulerAdapters.Interfaces;
 using HEAppE.Utils;
+using HEAppE.Utils.Validation;
 using Microsoft.Extensions.Logging;
 
 namespace HEAppE.HpcConnectionFramework.SchedulerAdapters;
@@ -137,6 +138,9 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
             ? taskSpecification.QualityOfService
             : taskSpecification.ClusterNodeType.QualityOfService;
         taskAdapter.ClusterAllocationName = taskSpecification.ClusterNodeType.ClusterAllocationName;
+        if (!string.IsNullOrEmpty(jobSpecification.Reservation) &&
+            !RemotePathGuard.IsSafeSchedulerReservation(jobSpecification.Reservation))
+            throw new ArgumentException("Reservation contains illegal characters.");
         taskAdapter.Reservation = jobSpecification.Reservation;
         taskAdapter.CpuHyperThreading = taskSpecification.CpuHyperThreading ?? false;
 
@@ -462,6 +466,47 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
     {
         if (string.IsNullOrEmpty(value)) return "''";
         return "'" + value.Replace("'", "'\\''") + "'";
+    }
+
+    /// <summary>
+    ///     Escapes an environment-variable value for use inside double quotes. Variable references
+    ///     ($NAME) still expand, but command substitution and control characters are rejected.
+    /// </summary>
+    public static string EscapeEnvironmentValueForDoubleQuotes(string value)
+    {
+        value ??= string.Empty;
+        if (ContainsCommandSubstitution(value))
+            throw new ArgumentException("Environment variable value must not contain command substitution or control characters.");
+        return "\"" + value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+    }
+
+    /// <summary>
+    ///     True when the value contains bash command substitution (backtick or "$(") or control characters.
+    /// </summary>
+    public static bool ContainsCommandSubstitution(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return false;
+        return value.Contains('`') || value.Contains("$(") || value.Any(char.IsControl);
+    }
+
+    /// <summary>
+    ///     Single-quotes a path for bash while keeping a leading home-directory reference
+    ///     (<c>~</c>, <c>~/</c>, <c>$HOME/</c>, <c>${HOME}/</c>) expandable.
+    /// </summary>
+    public static string ShellQuotePath(string path)
+    {
+        if (string.IsNullOrEmpty(path)) return "''";
+        if (path == "~" || path == "$HOME" || path == "${HOME}") return "\"$HOME\"";
+        foreach (var prefix in new[] { "~/", "$HOME/", "${HOME}/" })
+        {
+            if (path.StartsWith(prefix, StringComparison.Ordinal))
+            {
+                var rest = path.Substring(prefix.Length);
+                return string.IsNullOrEmpty(rest) ? "\"$HOME\"/" : "\"$HOME\"/" + ShellEscape(rest);
+            }
+        }
+
+        return ShellEscape(path);
     }
 
     public static string NormalizeShellPath(string path)

@@ -35,6 +35,7 @@ using HEAppE.Services.UserOrg;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Caching.Memory;
 using HEAppE.Utils;
+using HEAppE.Utils.Security;
 using SshCaAPI;
 
 
@@ -582,6 +583,25 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     
 
     /// <summary>
+    ///     Checks an account that was matched to an external identity by username or e-mail only.
+    ///     With <see cref="UserRoleSourceConfiguration.StrictIdentityLinking" /> a local account or an account
+    ///     bound to another subject is refused; otherwise it is used as before and a warning is logged.
+    /// </summary>
+    private void EnsureExternalIdentityMayLink(AdaptorUser user, string source, string matchedBy, bool localAccountOnly = false)
+    {
+        var allowed = localAccountOnly ? user.UserType != AdaptorUserType.Default : ExternalIdentityLinker.CanLink(user);
+        if (allowed) return;
+
+        if (UserRoleSourceConfiguration.StrictIdentityLinking)
+        {
+            _logger.LogWarning($"{source}: external identity matches account Id '{user.Id}', which cannot be linked to it.");
+            throw new AuthenticationTypeException("ExternalIdentityConflict", matchedBy);
+        }
+
+        _logger.LogWarning($"{source}: external identity matched account Id '{user.Id}', a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
+    }
+
+    /// <summary>
     ///     Get existing or create new HEAppE user, from the OpenId credentials.
     ///     Roles are synchronised to the DB only when they differ from the current state,
     ///     eliminating row-lock contention under concurrent bearer-token requests.
@@ -629,8 +649,10 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (user is null)
         {
-            // Fallback to match by email (non-breaking transition for existing accounts)
+            // Fallback to match by email (non-breaking transition for existing accounts). In strict mode only
+            // accounts that are external and not yet bound to another subject may be linked this way.
             user = await _unitOfWork.AdaptorUserRepository.GetByEmailIgnoreQueryFiltersAsync(lexisUser.Email);
+            if (user != null) EnsureExternalIdentityMayLink(user, "UserOrg", lexisUser.Email);
             if (user != null)
             {
                 if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
@@ -660,6 +682,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                     {
                         user = await _unitOfWork.AdaptorUserRepository.GetByEmailIgnoreQueryFiltersAsync(lexisUser.Email);
                         if (user is null) throw;
+                        EnsureExternalIdentityMayLink(user, "UserOrg", lexisUser.Email);
                         
                         if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
                         {
@@ -762,6 +785,9 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     {
         var changedTime = DateTime.UtcNow;
         var user = _unitOfWork.AdaptorUserRepository.GetByName(openIdUser.UserName);
+        // In strict mode a local account is never taken over by an external identity with the same username
+        if (user is not null && user.UserType == AdaptorUserType.Default)
+            EnsureExternalIdentityMayLink(user, "OpenId", openIdUser.UserName, localAccountOnly: true);
     
         if (user is null)
         {
@@ -893,19 +919,20 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     {
         var user = GetActiveUser(credentials.Username);
 
-        var inputBytes = Encoding.UTF8.GetBytes(credentials.Password);
-        var saltBytes = Encoding.UTF8.GetBytes(user.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss"));
-        var cipherBytes = inputBytes.Concat(saltBytes).ToArray();
-
-        var hashBytes = SHA512.HashData(cipherBytes);
-        StringBuilder sb = new();
-        for (var i = 0; i < hashBytes.Length; i++) _ = sb.Append(hashBytes[i].ToString("X2"));
-        var hash = sb.ToString();
-
-        if (hash != user.Password)
+        if (!PasswordHasher.Verify(credentials.Password, user.Password, PasswordHasher.LegacySalt(user.CreatedAt), out var needsRehash))
         {
             _logger.LogWarning($"Password mismatch for {user.Username}.");
             throw new InvalidAuthenticationCredentialsException("WrongCredentials", user.Username);
+        }
+
+        if (needsRehash)
+        {
+            user.Password = PasswordHasher.Hash(credentials.Password);
+            user.ModifiedAt = DateTime.UtcNow;
+            _unitOfWork.AdaptorUserRepository.Update(user);
+            _unitOfWork.Save();
+            EvictUserCache(user);
+            _logger.LogInformation($"Password hash of user Id '{user.Id}' upgraded to PBKDF2.");
         }
         return CreateSessionCode(user).UniqueCode;
     }

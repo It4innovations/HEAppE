@@ -66,7 +66,8 @@ public class KerberosSshClient : Renci.SshNet.SshClient
         sshConfigSettings.Options.Add(SshConfigOption.User, new SshConfigOptionValue(_userName));
         sshConfigSettings.Options.Add(SshConfigOption.GSSAPIAuthentication, new SshConfigOptionValue("yes"));
         sshConfigSettings.Options.Add(SshConfigOption.GSSAPIDelegateCredentials, new SshConfigOptionValue("yes"));
-        sshConfigSettings.Options.Add(SshConfigOption.StrictHostKeyChecking, new SshConfigOptionValue("no"));
+        sshConfigSettings.Options.Add(SshConfigOption.StrictHostKeyChecking, new SshConfigOptionValue("ask"));
+        sshConfigSettings.HostAuthentication = SshHostKeyVerifier.AuthenticateTmdsHost;
 
         _client = new TmdsClient(_address, sshConfigSettings);
         _triedToConnect = false;

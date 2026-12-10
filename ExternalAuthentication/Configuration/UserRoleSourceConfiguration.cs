@@ -27,6 +27,21 @@ public class UserRoleSourceConfiguration
         set => Provider = value;
     }
 
+    /// <summary>
+    /// Strict linking of external (OIDC) identities to HEAppE accounts. When enabled, the token must carry
+    /// a subject (<c>sub</c>), an account found by username or e-mail is used only when it is an external
+    /// account not yet bound to another subject, and e-mail matching requires <c>email_verified</c>.
+    /// Off by default to keep the behaviour of existing deployments (lookup by subject, then username,
+    /// then e-mail); cases that strict mode would refuse are logged as warnings.
+    /// </summary>
+    public static bool StrictIdentityLinking { get; set; } = false;
+
+    public bool StrictIdentityLinkingInstance
+    {
+        get => StrictIdentityLinking;
+        set => StrictIdentityLinking = value;
+    }
+
     public static OpenIdClaimsConfiguration OpenIdClaims { get; set; } = new();
 
     public OpenIdClaimsConfiguration OpenIdClaimsInstance

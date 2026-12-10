@@ -1063,7 +1063,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
         await _commands.CopyJobDataToTempAsync(connectorClient, jobInfo, localBasePath, hash, path);
     }
 
-    public async Task CopyJobDataFromTempAsync(object connectorClient, SubmittedJobInfo jobInfo, string hash, string localBasePath)
+    public async Task CopyJobDataFromTempAsync(object connectorClient, SubmittedJobInfo jobInfo, string localBasePath, string hash)
     {
         if (connectorClient is ConnectionPool.HttpConnection)
         {

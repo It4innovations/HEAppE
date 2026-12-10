@@ -1,5 +1,6 @@
 #pragma warning disable CA2200
 ﻿using System;
+using HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
 using System.IO;
 using System.Text;
 using HEAppE.CertificateGenerator;
@@ -178,7 +179,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             };
 
             var client = new SftpClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)
@@ -210,7 +211,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             };
 
             var client = new SftpClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)
@@ -286,7 +287,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
         };
 
         var client = new SftpClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -318,7 +319,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             proxyPassword,
             new PasswordAuthenticationMethod(username, password));
         var client = new SftpClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -338,7 +339,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             foreach (var prompt in e.Prompts) prompt.Response = password;
         };
         var client = new SftpClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -384,7 +385,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             foreach (var prompt in e.Prompts) prompt.Response = password;
         };
         var client = new SftpClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -425,7 +426,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             };
 
             var client = new SftpClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (SshClientArgumentException)
@@ -491,7 +492,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             };
 
             var client = new SftpClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (SshClientArgumentException)
@@ -536,7 +537,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
             };
 
             var client = new SftpClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)
@@ -580,7 +581,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
                 new PrivateKeyAuthenticationMethod(username, new PrivateKeyFile(stream, privateKeyPassword)));
 
             var client = new SftpClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)
