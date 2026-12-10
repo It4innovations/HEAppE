@@ -106,7 +106,7 @@ namespace SshCaAPI
         /// <exception cref="SshCAServiceTypeException">Is thrown when the request is malformed and the API returns non 201 code.</exception>
         public async Task<SignResponse?> SignAsync(string publicKey, string ott, string resource, ILogger? logger)
         {
-            logger?.LogInformation("[SignService] Method: SignAsync");
+            logger?.LogDebug("[SignService] Method: SignAsync");
 
             if (!IsValidSshPublicKey(publicKey))
             {
@@ -154,7 +154,10 @@ namespace SshCaAPI
             var request = new RestRequest("signJSON", Method.Post)
                 .AddStringBody(requestBody, DataFormat.Json);
 
-            logger?.LogDebug($"[SignService Request] POST {_basicRestClient.BuildUri(request)} | Body: {requestBody}");
+            if (logger?.IsEnabled(LogLevel.Debug) == true)
+            {
+                logger.LogDebug($"[SignService Request] POST {_basicRestClient.BuildUri(request)} | Body: {SensitiveDataRedactor.RedactBody(requestBody)}");
+            }
 
             var response = await _basicRestClient.ExecuteAsync(request);
 
@@ -166,11 +169,15 @@ namespace SshCaAPI
 
             if (response.StatusCode != HttpStatusCode.OK)
             {
-                logger?.LogError($"[SignService Error] Unexpected status={response.StatusCode}, Content={response.Content}");
-                throw new SshCAServiceTypeException("SignUnexpectedStatus", response.StatusCode) { Details = $"HTTP status={response.StatusCode}. Content: {response.Content}" };
+                var redactedContent = SensitiveDataRedactor.RedactBody(response.Content);
+                logger?.LogError($"[SignService Error] Unexpected status={response.StatusCode}, Content={redactedContent}");
+                throw new SshCAServiceTypeException("SignUnexpectedStatus", response.StatusCode) { Details = $"HTTP status={response.StatusCode}. Content: {redactedContent}" };
             }
 
-            logger?.LogDebug($"[SignService Response] Success ({response.StatusCode}). Content: {response.Content}");
+            if (logger?.IsEnabled(LogLevel.Debug) == true)
+            {
+                logger.LogDebug($"[SignService Response] Success ({response.StatusCode}). Content: {SensitiveDataRedactor.RedactBody(response.Content)}");
+            }
 
             var json = JsonConvert.DeserializeObject<SignResponse>(response.Content ?? "{}");
 
@@ -230,7 +237,7 @@ namespace SshCaAPI
 
                     if (!string.IsNullOrEmpty(signResponse?.PosixUsername))
                     {
-                        logger?.LogInformation($"[SshCertificateAuthorityService] Resolved POSIX username '{signResponse.PosixUsername}' from signJSON endpoint.");
+                        logger?.LogDebug($"[SshCertificateAuthorityService] Resolved POSIX username '{signResponse.PosixUsername}' from signJSON endpoint.");
                         return signResponse.PosixUsername;
                     }
                 }
@@ -254,7 +261,7 @@ namespace SshCaAPI
 
                     if (!string.IsNullOrEmpty(claim?.Value))
                     {
-                        logger?.LogInformation($"[SshCertificateAuthorityService] Resolved POSIX username '{claim.Value}' from JWT fallback claim '{claim.Type}'.");
+                        logger?.LogDebug($"[SshCertificateAuthorityService] Resolved POSIX username from JWT fallback claim '{claim.Type}'.");
                         return claim.Value;
                     }
                 }

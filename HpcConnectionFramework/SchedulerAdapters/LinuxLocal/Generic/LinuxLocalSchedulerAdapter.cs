@@ -63,7 +63,7 @@ public class LinuxLocalSchedulerAdapter : ISchedulerAdapter
                 $"bash {clusterConfig.Scripts.LinuxLocalCommandScriptPathSettings.ScriptsBasePath}/{_linuxLocalCommandScripts.GetJobInfoCmdScriptName} {jobDirPath}";
             var command = await SshCommandUtils.RunSshCommandAsync(connectorClient, cliCommand, _logger);
 
-            _logger.LogInformation($"Get actual task info id=\"{jobId}\", command \"{cliCommand}\", result \"{command.Result}\"");
+            _logger.LogDebug($"Get actual task info id=\"{jobId}\", command \"{cliCommand}\", result \"{command.Result}\"");
             submittedTaskInfos.AddRange(_convertor.ReadParametersFromResponse(cluster, command.Result));
         }
 
@@ -137,7 +137,8 @@ public class LinuxLocalSchedulerAdapter : ISchedulerAdapter
         string account = jobSpecification.ClusterUser.Username;
 
         var shellCommand = (string)_convertor.ConvertJobSpecificationToJob(jobSpecification, null);
-        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\", command \"{shellCommand}\"");
+        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\" ({jobSpecification.Tasks?.Count ?? 0} tasks)");
+        _logger.LogDebug($"Submit command for job \"{jobSpecification.Id}\": \"{HEAppE.Utils.LogSanitizer.MaskValues(shellCommand, jobSpecification.GetLogSensitiveValues())}\"");
         var sshCommandBase64 = Convert.ToBase64String(Encoding.UTF8.GetBytes(shellCommand));
 
         var clusterConfig = ClusterRuntimeConfiguration.For(jobSpecification.Cluster.CustomConfiguration);

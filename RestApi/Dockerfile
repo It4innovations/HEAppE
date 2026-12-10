@@ -4,7 +4,7 @@ RUN mkdir -p /sftp /opt/heappe/logs /opt/heappe/confs /opt/heappe/backups /opt/h
     && chmod -R 777 /sftp /opt/heappe
 
 # install OpenTelemetry .NET Automatic Instrumentation requirements and tools
-RUN apt-get update && apt-get install -y --no-install-recommends \
+RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-recommends \
     curl \
     openssh-client \
     git \

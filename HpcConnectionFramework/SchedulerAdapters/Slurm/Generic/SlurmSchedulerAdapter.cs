@@ -161,7 +161,8 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
         ClusterAuthenticationCredentials credentials)
     {
         var sshCommand = (string)_convertor.ConvertJobSpecificationToJob(jobSpecification, "sbatch");
-        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\", command \"{sshCommand}\"");
+        _logger.LogInformation($"Submitting job \"{jobSpecification.Id}\" ({jobSpecification.Tasks?.Count ?? 0} tasks)");
+        _logger.LogDebug($"Submit command for job \"{jobSpecification.Id}\": \"{HEAppE.Utils.LogSanitizer.MaskValues(sshCommand, jobSpecification.GetLogSensitiveValues())}\"");
 
         var clusterConfig = ClusterRuntimeConfiguration.For(jobSpecification.Cluster.CustomConfiguration);
         var sbatchCmd = $"{_commands.InterpreterCommand} 'bash {clusterConfig.GetExecuteCmdScriptPath(jobSpecification.Project.AccountingString, credentials?.Username)} {Convert.ToBase64String(Encoding.UTF8.GetBytes(sshCommand))}'";
@@ -188,7 +189,9 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
             }
 
             var scheduledJobIds = _convertor.GetJobIds(command.Result).ToList();
-            
+            _logger.LogInformation("Job {JobId} submitted to cluster {Cluster} as scheduler job(s) {ScheduledJobIds}",
+                jobSpecification.Id, jobSpecification.Cluster.Name, HEAppE.Utils.LogSanitizer.Sanitize(string.Join(", ", scheduledJobIds)));
+
             var schedulerJobIdClusterAllocationNamePairs = scheduledJobIds.Select(id => (id, jobSpecification.Tasks.First().ClusterNodeType.ClusterAllocationName)).ToList();
 
             IEnumerable<SubmittedTaskInfo> tasks = null;
@@ -220,6 +223,7 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
         }
         catch (Exception ex)
         {
+            _logger.LogWarning($"Submitting job \"{jobSpecification.Id}\" failed. Command: \"{HEAppE.Utils.LogSanitizer.MaskValues(sshCommand, jobSpecification.GetLogSensitiveValues())}\"");
             throw new SlurmException("SubmitJobException", ex, jobSpecification.Name, jobSpecification.Cluster.Name,
                 command?.Error ?? ex.Message, command?.Result)
             {
@@ -264,10 +268,28 @@ internal class SlurmSchedulerAdapter : ISchedulerAdapter
                 catch (SlurmException taskEx) when ((taskEx.CommandError != null && taskEx.CommandError.Contains("Invalid job id specified")) || (taskEx.Message != null && taskEx.Message.Contains("Invalid job id specified")))
                 {
                     _logger.LogWarning(
-                        $"Scheduled Job id: \"{task.ScheduledJobId}\" is not in Slurm scheduler database (Invalid job id specified). This job will be skipped in active query result (and marked as Failed).");
+                        $"Scheduled Job id: \"{task.ScheduledJobId}\" is not in Slurm active database (Invalid job id specified). Checking sacct for historical state...");
+                    try
+                    {
+                        var historicalTasks = (await GetHistoricalTasksInfoAsync(connectorClient, new List<SubmittedTaskInfo> { task }, null))?.ToList();
+                        var histTask = historicalTasks?.FirstOrDefault(f => f.ScheduledJobId == task.ScheduledJobId);
+                        if (histTask != null && histTask.State != TaskState.Unknown)
+                        {
+                            _logger.LogInformation($"Retrieved historical state for job \"{task.ScheduledJobId}\" from sacct: {histTask.State}");
+                            task.State = histTask.State;
+                            validTasks.Add(task);
+                            continue;
+                        }
+                    }
+                    catch (Exception histEx)
+                    {
+                        _logger.LogWarning(histEx, $"Failed to query sacct for job \"{task.ScheduledJobId}\".");
+                    }
+
+                    _logger.LogWarning(
+                        $"Scheduled Job id: \"{task.ScheduledJobId}\" could not be found in sacct. Marking as Failed.");
                     task.State = TaskState.Failed;
                     validTasks.Add(task);
-                    
                 }
             }
             return validTasks;

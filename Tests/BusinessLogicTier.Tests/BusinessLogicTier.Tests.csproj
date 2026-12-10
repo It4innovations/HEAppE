@@ -21,7 +21,7 @@
       <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
     </PackageReference>
     <PackageReference Include="FluentAssertions" Version="7.2.0" />
-    <PackageReference Include="Moq" Version="4.20.72" />
+    <PackageReference Include="Moq" Version="4.21.0" />
   </ItemGroup>
 
   <ItemGroup>
@@ -29,6 +29,7 @@
     <ProjectReference Include="..\..\DomainObjects\DomainObjects.csproj" />
     <ProjectReference Include="..\..\Exceptions\Exceptions.csproj" />
     <ProjectReference Include="..\..\ExtModels\ExtModels.csproj" />
+    <ProjectReference Include="..\..\Tmds.Ssh\src\Tmds.Ssh\Tmds.Ssh.csproj" />
   </ItemGroup>
 
   <ItemGroup>

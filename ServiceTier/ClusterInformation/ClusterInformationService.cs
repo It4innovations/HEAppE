@@ -334,7 +334,7 @@ public class ClusterInformationService : IClusterInformationService
 
     public async Task<string> GetMachineCalibration(long clusterNodeTypeId, string calibrationId, string endpoint, long projectId, string sessionCode)
     {
-        _logger.LogInformation($"GetMachineCalibration service tier call. clusterNodeTypeId: {clusterNodeTypeId}, calibrationId: '{calibrationId}', endpoint: '{endpoint}', projectId: {projectId}");
+        _logger.LogInformation($"GetMachineCalibration service tier call. clusterNodeTypeId: {clusterNodeTypeId}, calibrationId: '{LogSanitizer.Sanitize(calibrationId)}', endpoint: '{LogSanitizer.Sanitize(endpoint)}', projectId: {projectId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,

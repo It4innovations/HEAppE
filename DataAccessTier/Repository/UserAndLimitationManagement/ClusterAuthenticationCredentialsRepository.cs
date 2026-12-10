@@ -14,6 +14,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using HEAppE.Utils;
 
 namespace HEAppE.DataAccessTier.Repository.UserAndLimitationManagement;
 
@@ -207,7 +208,11 @@ internal class ClusterAuthenticationCredentialsRepository : GenericRepository<Cl
     public async Task UpdateAsync(ClusterAuthenticationCredentials entityToUpdate)
     {
         await base.UpdateAsync(entityToUpdate);
-        if (entityToUpdate.IsVaultDataLoaded)
+        if (entityToUpdate.IsDeleted)
+        {
+            await _vaultConnector.DeleteClusterAuthenticationCredentialsAsync(entityToUpdate.Id);
+        }
+        else if (entityToUpdate.IsVaultDataLoaded)
         {
             await _vaultConnector.SetClusterAuthenticationCredentialsAsync(entityToUpdate.ExportVaultData());
         }
@@ -339,7 +344,7 @@ internal class ClusterAuthenticationCredentialsRepository : GenericRepository<Cl
         var credentials = clusterAuthenticationCredentials?.ToList();
         //return ids of credentials for logging
         var credentialIds = credentials?.Select(c => c.Id).ToList();
-        _logger.LogDebug($"Found credentials for project {projectId} with adaptorUserId {adaptorUserId} and username {username}: {string.Join(", ", credentialIds ?? new List<long>())}");
+        _logger.LogDebug($"Found credentials for project {projectId} with adaptorUserId {adaptorUserId} and username {LogSanitizer.Sanitize(username)}: {string.Join(", ", credentialIds ?? new List<long>())}");
         if (requireIsInitialized && (credentials == null || !credentials.Any()))
         {
             activeLogger.LogInformation($"No initialized credentials found for project {projectId} with adaptorUserId {adaptorUserId}. Please ensure that the credentials are initialized by `heappe/Management/InitializeClusterScriptDirectory` using accessing them.");

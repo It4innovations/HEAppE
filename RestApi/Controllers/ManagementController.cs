@@ -932,11 +932,11 @@ public class ManagementController : BaseController<ManagementController>
             {
                 var project = _managementService.GetProjectByAccountingString(element, sessionCode);
                 projects.Add(project);
-                _logger.LogDebug($"Project with accounting string \"{element}\" found.");
+                _logger.LogDebug($"Project with accounting string \"{LogSanitizer.Sanitize(element)}\" found.");
             }
             catch (RequestedObjectDoesNotExistException e)
             {
-                _logger.LogWarning($"Project with accounting string \"{element}\" not found. {e.Message}");
+                _logger.LogWarning($"Project with accounting string \"{LogSanitizer.Sanitize(element)}\" not found. {LogSanitizer.Sanitize(e.Message)}");
             }
 
         return Ok(projects);
@@ -2622,6 +2622,7 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="passphrase">Optional passphrase for encryption</param>
     /// <returns>Encrypted binary package file</returns>
     [HttpPost("ExportMigrationPackage")]
+    [Authentication.LocalhostOnly]
     [LogBehavior(LoggingBehavior.HeadersOnly)]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]

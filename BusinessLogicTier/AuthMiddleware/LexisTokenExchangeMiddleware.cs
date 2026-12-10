@@ -45,22 +45,39 @@ public class LexisTokenExchangeMiddleware
         bool isBearer = context.Request.Headers.TryGetValue("Authorization", out var authHeader) &&
                         authHeader.ToString().StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase);
 
-        if (isBearer)
+        try
         {
-            var incomingToken = authHeader.ToString()["Bearer ".Length..].Trim();
-            var contextKeysService = context.RequestServices.GetRequiredService<IHttpContextKeys>();
-            contextKeysService.Context.LEXISToken = incomingToken;
+            if (isBearer)
+            {
+                var incomingToken = authHeader.ToString()["Bearer ".Length..].Trim();
+                var contextKeysService = context.RequestServices.GetRequiredService<IHttpContextKeys>();
+                contextKeysService.Context.LEXISToken = incomingToken;
+
+                var offlineSub = GetOfflineClaim(incomingToken, "sub");
+                var offlineSid = GetOfflineClaim(incomingToken, "sid");
+                if (!string.IsNullOrEmpty(offlineSub))
+                {
+                    HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(0, null, null, $"{offlineSub}(offline)",
+                        string.IsNullOrEmpty(offlineSid) ? null : $"{offlineSid}(offline)");
+                    _logger.LogDebug("LexisTokenExchangeMiddleware: Offline (unverified) token sub: {Sub}", offlineSub);
+                }
+                else if (!string.IsNullOrEmpty(incomingToken))
+                {
+                    var tokenFingerprint = ComputeSha256(incomingToken)[..12];
+                    HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(0, null, null, $"token_fp:{tokenFingerprint}(offline,non-jwt)");
+                    _logger.LogDebug("LexisTokenExchangeMiddleware: Incoming Bearer token has no readable JWT sub; fingerprint: {Fingerprint}", tokenFingerprint);
+                }
 
             // === New unified token exchange: PreAuth phase ===
             if (tokenExchangeService.HasAutoExchangeTargets("PreAuth"))
             {
-                _logger.LogInformation("LexisTokenExchangeMiddleware: Using unified token exchange (PreAuth phase).");
+                _logger.LogDebug("LexisTokenExchangeMiddleware: Using unified token exchange (PreAuth phase).");
                 try
                 {
                     if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IntrospectLexisToken &&
                         !tokenExchangeService.HasPreIntrospectionConfigured("PreAuth"))
                     {
-                        _logger.LogInformation("LexisTokenExchangeMiddleware: Introspecting incoming LEXIS token on LEXIS Keycloak before PreAuth exchange.");
+                        _logger.LogDebug("LexisTokenExchangeMiddleware: Introspecting incoming LEXIS token on LEXIS Keycloak before PreAuth exchange.");
                         await lexisTokenService.IntrospectLexisTokenAsync(incomingToken);
                     }
 
@@ -71,8 +88,8 @@ public class LexisTokenExchangeMiddleware
                     if (failedResult != null)
                     {
                         _logger.LogError(
-                            "LexisTokenExchangeMiddleware: PreAuth token exchange failed for target '{Target}': {Error}",
-                            failedResult.TargetName, failedResult.Error);
+                            "LexisTokenExchangeMiddleware: PreAuth token exchange failed for target '{Target}'. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Error}",
+                            failedResult.TargetName, JwtIntrospectionExtensions.GetClientIp(context), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Path), JwtIntrospectionExtensions.SanitizeLogValue(failedResult.Error));
 
                         var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
                         {
@@ -115,7 +132,7 @@ public class LexisTokenExchangeMiddleware
                 if ((LexisAuthenticationConfiguration.UseBearerAuth && JwtTokenIntrospectionConfiguration.IsEnabled) ||
                     JwtTokenIntrospectionConfiguration.IsEnabled)
                 {
-                    _logger.LogInformation(
+                    _logger.LogDebug(
                         $"LexisTokenExchangeMiddleware: Introspection enabled but Lexis token exchange flow disabled. Using incoming token as IdP token.");
                     context.Request.Headers["Authorization"] = $"Bearer {incomingToken}";
                     contextKeysService.Context.IdpToken = incomingToken;
@@ -124,18 +141,18 @@ public class LexisTokenExchangeMiddleware
                 else if (LexisAuthenticationConfiguration.UseBearerAuth &&
                          !JwtTokenIntrospectionConfiguration.IsEnabled)
                 {
-                    _logger.LogInformation(
+                    _logger.LogDebug(
                         $"LexisTokenExchangeMiddleware: Bearer auth enabled but introspection disabled. Using incoming token.");
                 }
             }
             else if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IsEnabled)
             {
-                _logger.LogInformation("LexisTokenExchangeMiddleware: Exchanging LEXIS token for IdP token (legacy)");
+                _logger.LogDebug("LexisTokenExchangeMiddleware: Exchanging LEXIS token for IdP token (legacy)");
                 try
                 {
                     if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IntrospectLexisToken)
                     {
-                        _logger.LogInformation("LexisTokenExchangeMiddleware: Introspecting LEXIS token on LEXIS Keycloak before exchange (legacy)");
+                        _logger.LogDebug("LexisTokenExchangeMiddleware: Introspecting LEXIS token on LEXIS Keycloak before exchange (legacy)");
                         await lexisTokenService.IntrospectLexisTokenAsync(incomingToken);
                     }
 
@@ -156,7 +173,7 @@ public class LexisTokenExchangeMiddleware
                         if (JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration
                             .UseExpirioServiceForTokenExchange)
                         {
-                            _logger.LogInformation(
+                            _logger.LogDebug(
                                 $"LexisTokenExchangeMiddleware: Using Expirio (Provider: {ExpirioSettings.ProviderName})");
                             var request = new ExchangeRequest()
                             {
@@ -167,7 +184,7 @@ public class LexisTokenExchangeMiddleware
                         }
                         else
                         {
-                            _logger.LogInformation("LexisTokenExchangeMiddleware: Using LexisTokenService");
+                            _logger.LogDebug("LexisTokenExchangeMiddleware: Using LexisTokenService");
                             exchanged = await lexisTokenService.ExchangeLexisTokenForIdpAsync(incomingToken);
                         }
 
@@ -207,11 +224,20 @@ public class LexisTokenExchangeMiddleware
             }
         }
         await _next(context);
+        }
+        finally
+        {
+            if (isBearer)
+            {
+                HEAppE.Utils.LoggingUtils.RemoveUserPropertiesFromLogThreadContext();
+            }
+        }
     }
 
     private async Task WriteTokenExchangeErrorResponseAsync(HttpContext context, Exception ex)
     {
-        _logger.LogError(ex, $"LexisTokenExchangeMiddleware: Exchange failed: {ex.Message}");
+        _logger.LogError(ex, "LexisTokenExchangeMiddleware: Exchange failed. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
+            JwtIntrospectionExtensions.GetClientIp(context), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Path), JwtIntrospectionExtensions.SanitizeLogValue(ex.Message));
 
         var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
         {
@@ -241,6 +267,25 @@ public class LexisTokenExchangeMiddleware
     {
         var bytes = SHA256.HashData(Encoding.UTF8.GetBytes(input));
         return Convert.ToHexString(bytes);
+    }
+
+    private static string? GetOfflineClaim(string? token, string claimType)
+    {
+        if (string.IsNullOrWhiteSpace(token)) return null;
+        try
+        {
+            var handler = new JwtSecurityTokenHandler();
+            if (handler.CanReadToken(token))
+            {
+                var jwt = handler.ReadJwtToken(token);
+                return jwt.Claims.FirstOrDefault(c => c.Type == claimType)?.Value;
+            }
+        }
+        catch
+        {
+            // Ignore malformed tokens during best-effort pre-auth logging
+        }
+        return null;
     }
 
     private static DateTime? GetTokenExpiration(string? token)

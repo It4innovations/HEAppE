@@ -39,7 +39,7 @@ public class ExpirioService : IExpirioService
 
     public async Task<string?> GetEnrichedUsernameAsync(string token, ILogger logger, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("[Expirio] Method: GetEnrichedUsername");
+        logger.LogDebug("[Expirio] Method: GetEnrichedUsername");
         
         var request = new KerberosExchangeRequest
         {
@@ -67,7 +67,7 @@ public class ExpirioService : IExpirioService
         var client = _httpClientFactory.CreateClient(CLIENT_NAME);
         try 
         {
-            using var response = await client.SendAsync(httpRequest, cancellationToken);
+            using var response = await SendExpirioRequestAsync(client, httpRequest, url, logger, cancellationToken);
             var content = await response.Content.ReadAsStringAsync(cancellationToken);
 
             if (response.IsSuccessStatusCode)
@@ -87,11 +87,6 @@ public class ExpirioService : IExpirioService
                 return null; 
             }
         }
-        catch (TaskCanceledException ex)
-        {
-            logger.LogError(ex, $"[Expirio Timeout] Request to {url} timed out.");
-            throw new ExpirioUpstreamException("Request to Expirio timed out", ex, "Connection to Expirio service timed out.");
-        }
         catch (JsonException ex)
         {
             logger.LogError($"[Expirio] JSON Parsing failed: {ex.Message}");
@@ -101,7 +96,7 @@ public class ExpirioService : IExpirioService
 
     public async Task<string> ExchangeTokenAsync(ExchangeRequest request, string token, ILogger logger, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("[Expirio] Method: ExchangeToken");
+        logger.LogDebug("[Expirio] Method: ExchangeToken");
 
         var tokenHash = ComputeSha256(token);
         var cacheKey = $"expirio_exchange:{request?.ProviderName}:{request?.ClientName}:{tokenHash}";
@@ -125,51 +120,71 @@ public class ExpirioService : IExpirioService
         httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
         var client = _httpClientFactory.CreateClient(CLIENT_NAME);
+        using var response = await SendExpirioRequestAsync(client, httpRequest, url, logger, cancellationToken);
+        var content = await response.Content.ReadAsStringAsync(cancellationToken);
+
+        if (response.IsSuccessStatusCode)
+        {
+            var exchangedToken = ParseTokenResponse(content, logger);
+            logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). Content: {HEAppE.Utils.StringUtils.MaskToken(exchangedToken)}");
+
+            if (_memoryCache != null && !string.IsNullOrEmpty(exchangedToken))
+            {
+                var incomingExp = GetTokenExpiration(token);
+                var exchangedExp = GetTokenExpiration(exchangedToken);
+
+                DateTime expirationTime;
+                if (incomingExp.HasValue && exchangedExp.HasValue)
+                    expirationTime = incomingExp.Value < exchangedExp.Value ? incomingExp.Value : exchangedExp.Value;
+                else if (incomingExp.HasValue)
+                    expirationTime = incomingExp.Value;
+                else if (exchangedExp.HasValue)
+                    expirationTime = exchangedExp.Value;
+                else
+                    expirationTime = DateTime.UtcNow.AddMinutes(10);
+
+                var ttl = HEAppE.Utils.CacheUtils.CalculateAdaptiveTtl(expirationTime);
+                if (ttl > TimeSpan.FromSeconds(5))
+                {
+                    _memoryCache.Set(cacheKey, exchangedToken, ttl);
+                    logger.LogDebug("[Expirio] Cached exchanged token for {TtlSeconds}s.", (int)ttl.TotalSeconds);
+                }
+            }
+
+            return exchangedToken;
+        }
+        else
+        {
+            HandleErrorResponse(response, content, "data", logger);
+            return null;
+        }
+    }
+
+    private static async Task<HttpResponseMessage> SendExpirioRequestAsync(
+        HttpClient client,
+        HttpRequestMessage httpRequest,
+        string url,
+        ILogger logger,
+        CancellationToken cancellationToken)
+    {
         try
         {
-            using var response = await client.SendAsync(httpRequest, cancellationToken);
-            var content = await response.Content.ReadAsStringAsync(cancellationToken);
-
-            if (response.IsSuccessStatusCode)
-            {
-                var exchangedToken = ParseTokenResponse(content, logger);
-                logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). Content: {HEAppE.Utils.StringUtils.MaskToken(exchangedToken)}");
-
-                if (_memoryCache != null && !string.IsNullOrEmpty(exchangedToken))
-                {
-                    var incomingExp = GetTokenExpiration(token);
-                    var exchangedExp = GetTokenExpiration(exchangedToken);
-
-                    DateTime expirationTime;
-                    if (incomingExp.HasValue && exchangedExp.HasValue)
-                        expirationTime = incomingExp.Value < exchangedExp.Value ? incomingExp.Value : exchangedExp.Value;
-                    else if (incomingExp.HasValue)
-                        expirationTime = incomingExp.Value;
-                    else if (exchangedExp.HasValue)
-                        expirationTime = exchangedExp.Value;
-                    else
-                        expirationTime = DateTime.UtcNow.AddMinutes(10);
-
-                    var ttl = HEAppE.Utils.CacheUtils.CalculateAdaptiveTtl(expirationTime);
-                    if (ttl > TimeSpan.FromSeconds(5))
-                    {
-                        _memoryCache.Set(cacheKey, exchangedToken, ttl);
-                        logger.LogDebug("[Expirio] Cached exchanged token for {TtlSeconds}s.", (int)ttl.TotalSeconds);
-                    }
-                }
-
-                return exchangedToken;
-            }
-            else
-            {
-                HandleErrorResponse(response, content, "data", logger);
-                return null;
-            }
+            return await client.SendAsync(httpRequest, cancellationToken);
         }
         catch (TaskCanceledException ex)
         {
             logger.LogError(ex, $"[Expirio Timeout] Request to {url} timed out.");
             throw new ExpirioUpstreamException("Request to Expirio timed out", ex, "Connection to Expirio service timed out.");
+        }
+        catch (HttpRequestException ex)
+        {
+            logger.LogError(ex, $"[Expirio Network Error] Request to {url} failed: {ex.Message}");
+            throw new ExpirioUpstreamException("Connection to Expirio service failed", ex, ex.Message);
+        }
+        catch (Exception ex) when (ex.GetType().FullName?.StartsWith("Polly.CircuitBreaker.BrokenCircuitException") == true)
+        {
+            logger.LogError(ex, $"[Expirio Circuit Open] Request to {url} blocked by circuit breaker.");
+            throw new ExpirioUpstreamException("Expirio service is temporarily unavailable", ex, ex.Message);
         }
     }
 
@@ -249,7 +264,7 @@ public class ExpirioService : IExpirioService
 
     public async Task<Dictionary<string, dynamic>> ExchangeFirecrestCredentialsAsync(string token, Dictionary<string, string> customConfiguration, ILogger logger, CancellationToken cancellationToken = default)
     {
-        logger.LogInformation("[Expirio] Method: FirecrestCredentials");
+        logger.LogDebug("[Expirio] Method: FirecrestCredentials");
         var result = new Dictionary<string, dynamic>();
 
         if (customConfiguration == null || !customConfiguration.TryGetValue("ExpirioSecretName", out var secretName) || string.IsNullOrEmpty(secretName))
@@ -274,7 +289,7 @@ public class ExpirioService : IExpirioService
         httpRequest.Headers.Accept.Add(new MediaTypeWithQualityHeaderValue("application/json"));
         httpRequest.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
 
-        using var response = await client.SendAsync(httpRequest, cancellationToken);
+        using var response = await SendExpirioRequestAsync(client, httpRequest, httpUrl, logger, cancellationToken);
         var content = await response.Content.ReadAsStringAsync(cancellationToken);
         if (response.IsSuccessStatusCode)
         {
@@ -311,7 +326,7 @@ public class ExpirioService : IExpirioService
             if (!String.IsNullOrEmpty(clientSecret))
                 result.Add("clientSecret", clientSecret);
 
-            logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). ClientId: {clientId}, ClientSecret: {HEAppE.Utils.StringUtils.MaskToken(clientSecret)}");
+            logger.LogDebug($"[Expirio Response] Success ({response.StatusCode}). ClientId: {clientId}, ClientSecret: {(string.IsNullOrEmpty(clientSecret) ? "[null/empty]" : $"[{clientSecret.Length} chars]")}");
 
             if (_memoryCache != null && result.Count > 0)
             {

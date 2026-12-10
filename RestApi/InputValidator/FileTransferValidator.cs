@@ -38,7 +38,7 @@ public class FileTransferValidator : AbstractValidator
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
         ValidateSessionCode(model.SessionCode);
-        var pathValidator = new PathValidator(model.RelativeFilePath).Validate();
+        var pathValidator = new PathValidator(model.RelativeFilePath, mustBeRelative: true).Validate();
         if (!pathValidator.IsValid) _messageBuilder.AppendLine(pathValidator.Message);
         return _messageBuilder.ToString();
     }

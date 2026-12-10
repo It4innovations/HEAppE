@@ -184,7 +184,7 @@ internal class AdaptorUserRepository : GenericRepository<AdaptorUser>, IAdaptorU
         return await _dbSet.FirstOrDefaultAsync(w => w.Email == email);
     }
 
-    public AdaptorUser GetByIdpSidIgnoreQueryFilters(string idpSid)
+    public AdaptorUser GetByIdpSubIgnoreQueryFilters(string idpSub)
     {
         return _dbSet
             .Include(x => x.AdaptorUserUserGroupRoles)
@@ -192,10 +192,10 @@ internal class AdaptorUserRepository : GenericRepository<AdaptorUser>, IAdaptorU
             .Include(x => x.AdaptorUserUserGroupRoles)
                 .ThenInclude(ugr => ugr.AdaptorUserGroup)
             .IgnoreQueryFilters() 
-            .FirstOrDefault(w => w.IdpSid == idpSid);
+            .FirstOrDefault(w => w.IdpSub == idpSub);
     }
 
-    public async Task<AdaptorUser> GetByIdpSidIgnoreQueryFiltersAsync(string idpSid)
+    public async Task<AdaptorUser> GetByIdpSubIgnoreQueryFiltersAsync(string idpSub)
     {
         return await _dbSet
             .Include(x => x.AdaptorUserUserGroupRoles)
@@ -203,7 +203,7 @@ internal class AdaptorUserRepository : GenericRepository<AdaptorUser>, IAdaptorU
             .Include(x => x.AdaptorUserUserGroupRoles)
                 .ThenInclude(ugr => ugr.AdaptorUserGroup)
             .IgnoreQueryFilters() 
-            .FirstOrDefaultAsync(w => w.IdpSid == idpSid);
+            .FirstOrDefaultAsync(w => w.IdpSub == idpSub);
     }
 
     public List<AdaptorUser> GetAllWithGroupsAndRoles()

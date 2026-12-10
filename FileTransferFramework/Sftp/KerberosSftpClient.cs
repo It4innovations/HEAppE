@@ -1,3 +1,4 @@
+using HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -40,7 +41,8 @@ public class KerberosSftpClient : Renci.SshNet.SftpClient
         sshConfigSettings.Options.Add(SshConfigOption.User, new SshConfigOptionValue(_userName));
         sshConfigSettings.Options.Add(SshConfigOption.GSSAPIAuthentication, new SshConfigOptionValue("yes"));
         sshConfigSettings.Options.Add(SshConfigOption.GSSAPIDelegateCredentials, new SshConfigOptionValue("yes"));
-        sshConfigSettings.Options.Add(SshConfigOption.StrictHostKeyChecking, new SshConfigOptionValue("no"));
+        sshConfigSettings.Options.Add(SshConfigOption.StrictHostKeyChecking, new SshConfigOptionValue("ask"));
+        sshConfigSettings.HostAuthentication = SshHostKeyVerifier.AuthenticateTmdsHost;
 
         _sshClient = new Tmds.Ssh.SshClient(_address, sshConfigSettings);
         _sftpClient = new TmdsSftpClient(_sshClient);

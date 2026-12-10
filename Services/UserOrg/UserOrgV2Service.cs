@@ -72,7 +72,6 @@ public class UserOrgV2Service(IHttpClientFactory httpClientFactory) : IUserOrgSe
     private HttpRequestMessage CreateRequest(ILogger logger, HttpMethod method, string relativeUri, string accessToken, string instanceId, object body = null)
     {
         var request = new HttpRequestMessage(method, relativeUri);
-        request.Headers.Add("X-Api-Token", accessToken);
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", accessToken);
         
         string rawVersion = (GlobalContext.Properties["instanceVersion"] ?? "unknown").ToString();
@@ -91,7 +90,7 @@ public class UserOrgV2Service(IHttpClientFactory httpClientFactory) : IUserOrgSe
     private async Task<T> SendAsync<T>(HttpRequestMessage request, ILogger logger)
     {
         using var httpClient = _httpClientFactory.CreateClient(ClientName);
-        logger.LogInformation($"[UserOrg v2 API] Sending {request.Method} request to {request.RequestUri}");
+        logger.LogDebug($"[UserOrg v2 API] Sending {request.Method} request to {request.RequestUri}");
         
         try
         {
@@ -100,14 +99,14 @@ public class UserOrgV2Service(IHttpClientFactory httpClientFactory) : IUserOrgSe
 
             if (response.IsSuccessStatusCode)
             {
-                logger.LogDebug($"[UserOrg v2 Response] Success ({response.StatusCode}). Body: {content}");
+                logger.LogDebug($"[UserOrg v2 Response] Success ({response.StatusCode}). Body length: {content?.Length ?? 0}");
                 try
                 {
                     return JsonSerializer.Deserialize<T>(content, new JsonSerializerOptions { PropertyNameCaseInsensitive = true });
                 }
                 catch (JsonException ex)
                 {
-                    logger.LogError(ex, $"[UserOrg v2 API] Failed to deserialize JSON response. Content: {content}");
+                    logger.LogError(ex, $"[UserOrg v2 API] Failed to deserialize JSON response. Content length: {content?.Length ?? 0}");
                     throw new AuthenticationTypeException("InvalidResponseFormat", "UserOrg") { Details = $"Expected JSON but received invalid format: {ex.Message}" };
                 }
             }
@@ -162,7 +161,7 @@ public class UserOrgV2Service(IHttpClientFactory httpClientFactory) : IUserOrgSe
                 }
                 else
                 {
-                    logger.LogError($"[UserOrg v2 API Error] UserOrg API Error: {details}");
+                    logger.LogError($"[UserOrg v2 API Error] {request.Method} {request.RequestUri} failed. {details}");
                 }
 
                 throw exception;

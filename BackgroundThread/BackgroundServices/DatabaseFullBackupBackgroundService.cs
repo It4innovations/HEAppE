@@ -152,7 +152,7 @@ internal class DatabaseFullBackupBackgroundService : BackgroundService
     {
         try
         {
-            _logger.LogDebug($"Checking if full database backup can be performed. ConnectionString: '{MiddlewareContextSettings.ConnectionString}'");
+            _logger.LogDebug("Checking if full database backup can be performed.");
             using var conn = new SqlConnection(MiddlewareContextSettings.ConnectionString);
             await conn.OpenAsync();
             _logger.LogDebug($"Opened database connection successfully. Database: '{conn.Database}'");

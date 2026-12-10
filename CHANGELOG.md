@@ -5,6 +5,110 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## V6.7.7
+
+### Security
+- **Hardening:** Stricter input validation and access checks across job, file transfer, data staging and authentication.
+- **Passwords:** PBKDF2 hashing (legacy hashes still accepted and upgraded).
+
+### Changed
+- **Configuration:** New optional settings, all off by default: `SshClientSettings:HostKeyFingerprints` / `RequireHostKeyPinning`, `UserRoleSource:StrictIdentityLinking`, DataStaging `AllowedClientNetworks`, compose `HOST_BIND_ADDRESS` (default `0.0.0.0`, `127.0.0.1` recommended).
+- **Temp Copy:** Temp directory name is derived from the session code instead of containing it; API unchanged.
+- **Tunnels:** Target must be a node allocated to the task (IP, node name or FQDN) where the scheduler reports allocated nodes.
+- **Log Format:** Every log line (including system events, anonymous requests and the rate limit log) carries the token claims as `sub:<value> sid:<value>`, `-` when not known; JSON log has `userSid`. Replaces the unlabelled sub column and `ANONYMOUS` placeholder.
+- **UserOrg Identity Linking:** When the token passed introspection, the account is matched by its `sub` first; the subject reported by UserOrg and e-mail remain as fallback, so existing accounts and flows without introspection are unaffected.
+- **Identity:** `AdaptorUser.IdpSid` renamed to `IdpSub` in code (database column unchanged). `ListDetailedJobsForAdmin` returns `Submitter.IdpSub`; `Submitter.IdpSid` is deprecated and carries the same value.
+
+### Fixed
+- **Temp Copy:** Swapped arguments in QScheduler and HyperQueue adapters.
+
+## V6.7.6
+
+### Security
+- **Log Forging:** User-controlled values in logs are sanitized (`LogSanitizer`).
+- **PII in Logs:** Auth logs use user Id / IdP `sub` instead of username or e-mail.
+- **Backup Restore:** Restore is limited to files inside the backup directories.
+- **Connection String:** DB connection string is no longer logged.
+
+### Fixed
+- **Time Zones:** Unset dates no longer throw for zones west of UTC.
+- **Health Checks:** Unhealthy Vault/SQL checks report a reason.
+
+### Changed
+- **CI:** Advanced CodeQL workflow; Trivy/Semgrep ignore unfixed OS CVEs and vendored false positives.
+- **Logging:** Less verbose `INFO` logs; new `[Response]` line with status and duration.
+- **Job Logging:** Slurm submit logs the scheduler job ID(s); task state changes include scheduler job ID and `Reason`.
+
+## V6.7.5
+
+### Fixed
+- **Sensitive Data Redaction in Logs:** Redacted sensitive action parameters and dictionary keys in `LogRequestModelFilter`, enforced `HeadersOnly` under `Trace` logging, and removed password/hash/session leaks from auth, proxy, and cache warnings.
+- **Docker & SAST Hardening:** Combined `apt-get` layers with `--no-install-recommends` and `apt-get upgrade` in `RestApi`/`DataStagingAPI` Dockerfiles, added regex timeout in `FireCrestDataConvertor`, and ignored CI mock SSH port in `.trivyignore`.
+
+### Changed
+- **Dependencies:** Updated patch and minor NuGet packages across projects (`log4net`, `RestSharp`, `System.IdentityModel.Tokens.Jwt`, `FluentValidation`, `BouncyCastle.Cryptography`, `Polly`, `NodaTime`, `SSH.NET`, `Newtonsoft.Json`, `Moq`, `xunit`).
+
+## V6.7.4
+
+### Fixed
+- **Auth Log Context Propagation (`LexisAuthMiddleware`):** Synchronized `LoggingUtils.AddUserPropertiesToLogThreadContext` from `IHttpContextKeys` at the start of `LexisAuthMiddleware` when `HttpContext.User` is already authenticated, preventing `(offline)` from persisting in `log4net.LogicalThreadContext` across the `await AuthenticateAsync()` boundary.
+- **Log Timestamp Precision (`log4net.config`, `log4netDocker.config`):** Added millisecond precision (`.fff`) to `%utcdate` in `RestApi` and `DataStagingAPI` `log4net` conversion patterns for accurate chronological ordering in log aggregators.
+
+## V6.7.3
+
+### Fixed
+- **Token Introspection & Auth Logging (`JwtIntrospectionExtensions`, `TokenExchangeService`, `LexisAuthMiddleware`, `LocalAuthenticationHandler`):** Disabled token introspection caching so every incoming bearer token is validated on every request, reduced repetitive `INFO` log entries on anonymous endpoints and local API key authentication, and replaced email with `userSub` in the log user context output.
+- **Auth Failure Audit Context (`LexisTokenExchangeMiddleware`, `JwtIntrospectionExtensions`, `LexisAuthMiddleware`, `LocalAuthenticationHandler`):** Logged client IP, HTTP method, and request path on authentication/authorization failures, pre-populated offline JWT `sub` (or a SHA-256 token fingerprint for non-JWT/malformed tokens) before introspection, and updated `userSub` with the verified `sub` immediately upon token validation.
+- **Log Sanitization (`RequestResponseLoggingMiddleware`, `LogRequestModelFilter`):** Sanitized newline characters in logged request paths, payloads, and log entries.
+
+### Changed
+- **UserOrg & Credentials (`UserOrgV1Service`, `UserOrgV2Service`, `ManagementLogic`, `DataStagingEndpoint`):** Stopped sending `X-Api-Token` header to UserOrg API, aligned credential repository update lifecycle handling, and refined DataStaging project transfer route behavior and endpoint access constraints.
+
+## V6.7.2
+
+### Fixed
+- **User Cache Eviction (`CacheUtils`, `ManagementLogic`):** Fixed intermittent `403 Forbidden` after project creation with `X-API-Key` auth by also evicting `UserByName_` cache after transaction commit.
+- **Preserve `PreferredAuthType = Unknown` (`MiddlewareContext`, `ClusterInformationConverts`):** Fixed `POST /heappe/Management/ProjectAssignmentToCluster` overwriting `Unknown` (`0`) with `PrivateKey` (`4`) via EF Core sentinel `-1`, and added `PrivateKeyInVaultAndInSshAgent` conversion.
+- **Vault Cache Poisoning (`VaultConnector`, `docker-compose.yml`):** Stopped caching empty/failed Vault responses for 30 minutes and added optional `vaultagent` health dependency in `docker-compose.yml`.
+- **Expirio Error Propagation (`UsernameResolutionHelper`, `ExpirioService`, `ExceptionMiddleware`):** Stopped swallowing Expirio errors during Kerberos username resolution, wrapping upstream failures in `ExpirioUpstreamException` mapped to `502 Bad Gateway`.
+
+## V6.7.1
+
+### Fixed
+- **Ignore Scoped Identities with `@` in Username Resolution (`UsernameResolutionHelper`):** Ignored identity provider tokens with scoped identities containing `@` in `preferred_username` (e.g. `guid@myaccessid.org`) during cluster username resolution, preventing them from being treated as valid POSIX cluster usernames when resolving identities from JWT tokens and ClaimsPrincipal.
+
+## V6.7.0
+
+### Added
+- **OpenID Claims User Role Source Provider (`OpenIdClaimsUserRoleSourceProvider`):** Introduced pluggable user role source architecture (`IUserRoleSourceProvider`, `UserRoleSourceProviderResolver`) supporting `OpenIdClaims`, `Database`, and `UserOrg`. Enables dynamic extraction of user project memberships and roles directly from JWT token claims (e.g. `groups`, `preferred_username`, `email`), automatic user provisioning (`AutoCreateUser`), configurable default roles, and Slurm Trust mode (`AssignToAllActiveProjects`).
+- **Configurable & Flexible Group Mapping Notation:** Added native support for prefixed group conventions (`/hpda/heappe-<project>-<role>`), standard project paths (`/projects/<project>/<role>`), custom regex patterns with named groups, and simplified notation patterns (`{root}/{project}-{role}`).
+- **Personal 1:1 Cluster Credentials Management:** Added `POST /heappe/Credentials/GetOrCreatePersonalCredential` endpoint allowing authenticated users to retrieve or generate dedicated ED25519 SSH keypairs per cluster, with automatic and secure storage in HashiCorp Vault.
+- **Database Role Management Mode (`DatabaseUserRoleSourceProvider`):** Added mode where user identity is authenticated via OpenID Connect token introspection, while project authorizations and roles remain managed locally in the HEAppE database.
+- **OIDC Integration Testing Tool:** Added `scripts/test-oidc.sh` CLI script for end-to-end validation of Keycloak token acquisition, JWT claims inspection, user info retrieval, and credential creation.
+
+## V6.6.4
+
+### Security
+- **OpenSSH Authentication Bypass Patch (SSHole / CVE-2026-123158):** Upgraded Alpine-based images (`ci/docker/pbs-mock`, `ci/docker/sshnode`, `SshAgent`) from `alpine:3.19` to `alpine:3.21`, added package upgrades (`apk upgrade`), and enforced `PermitRootLogin prohibit-password` to prevent remote password authentication bypass.
+
+### Added
+- **Security & Vulnerability Scanning Pipeline:** Added automated GitHub Actions workflow (`.github/workflows/security-scan.yml`) with Trivy container/filesystem CVE scanning, Semgrep SAST code analysis, Gitleaks secret detection, and scheduled weekly scans.
+- **Vault Health Check & Management Tools:** Added authenticated AppRole health check probe (`v1/auth/token/lookup-self`), idempotent Vault initialization scripts (`initHVault.sh`), and instance renaming migration tool (`scripts/migrate-instance-name.sh`).
+
+### Fixed
+- **Expirio Token Propagation in Credential Provisioning, Cluster Logic & FirecREST Resolution:** Fixed HTTP 401 Unauthorized errors during Kerberos ticket and secret exchanges with Expirio on clusters like Zenith (MetaCentrum) and FirecREST. Resolved issue where `CredentialProvisioningLogic.InitializeClusterCredentials` passed the raw unexchanged `_httpContextKeys.Context.LEXISToken` to `scheduler.InitializeClusterScriptDirectoryAsync` and `UsernameResolutionHelper` passed raw `IdpToken`/`LEXISToken` to `expirioService.ExchangeFirecrestCredentialsAsync` instead of the exchanged token for the `expirio` target. Updated `_expirioToken` property to reference `_httpContextKeys.Context.ExpirioToken` across `CredentialProvisioningLogic`, `ClusterInformationLogic`, `DataTransferLogic`, and `UsernameResolutionHelper`, ensuring all scheduler and credential operations propagate the exchanged Expirio token correctly.
+- **QScheduler Task Cancellation in Sessions:** Fixed cancellation failure (502) for jobs in a session by parsing `session:{sessionId}:task:{taskId}` to cancel only the specific task (`DELETE tasks/{taskId}`) instead of sending the compound ID to `DELETE sessions/{id}` and terminating shared sessions.
+- **Unified Token Exchange In-Memory Caching & Concurrency Protection (`TokenExchangeService`):** Fixed redundant token exchanges hitting Keycloak on every incoming HTTP request and prevented cache stampedes during concurrent requests. Injected `IMemoryCache` into `TokenExchangeService`, integrated `AsyncKeyedLock<string>` with double-checked locking to serialize parallel token exchanges per target and token/user, and implemented adaptive TTL caching (`token_exchange:{target}:user:{sub}` / `token:{tokenHash}`) using `CacheUtils.CalculateAdaptiveTtl`. Added `CacheByUser` (defaults to `true` to allow multiple clients or refreshed tokens of the same user to share exchanged tokens), `EnableCaching`, and `CacheDurationSeconds` to `TokenExchangeTargetConfiguration`, `InvalidateCache` method to `ITokenExchangeService`, and `Clone()` to `TokenExchangeResult` to ensure isolated cache returns.
+- **SSH CA API Memory Cache in DataStagingAPI:** Fixed missing `IMemoryCache` injection in `DataStagingAPI/Program.cs` for `SshCertificateAuthorityService`, ensuring certificate signing responses are cached across requests.
+- **Job Cancellation State on Slurm & FirecREST:** Fixed cancelled jobs/tasks erroneously marked as `Failed`. Supported `CANCELLED` spelling and annotations in `SlurmJobInfo`/`FireCrestJobInfo`, added `sacct` fallback for purged jobs in `SlurmSchedulerAdapter`, and guaranteed `Canceled` state transition for active tasks in `JobManagementLogic`.
+- **Vault Diagnostics & Detailed Logging:** Added HTTP status and response body logging in `VaultConnector` for credential and secret operations.
+- **Kerberos Memory Leak & Ticket Cache Cleanup (`KrbLibSim`):** Resolved memory leak in `KrbLibSim` by properly disposing replaced or removed `Krb5TicketCache` instances to terminate internal background tasks, purging inactive sessions based on last accessed timestamp, fixing struct comparison and null checks for `KdcResponse`, applying expiration buffer logic, and allowing memory cache cleanup without requiring a local `krb5.conf`.
+
+## V6.6.3
+
+### Fixed
+- **QScheduler In-Memory Payload Cache for Deferred/Queued Tasks:** Fixed task submission failure for queued sessions when session `open` callback is received in HTTP/HTTPS mode. Replaced transient `AsyncLocal` request stream with an in-memory `QSchedulerPayloadContext` preserving circuit payloads in RAM indexed by `taskId` until session callback submission.
+
 ## V6.6.2
 
 ### Security

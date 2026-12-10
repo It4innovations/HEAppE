@@ -1,0 +1,8 @@
+name: HEAppE CodeQL config
+
+# Vendored libraries (Tmds.Ssh, Kerberos.NET) are compiled into HEAppE, so their source is scanned.
+# Only vendored tests and examples are excluded: they are not shipped and contain test keys.
+# False positives in vendored source are dismissed in GitHub (dismissals persist across runs).
+paths-ignore:
+  - Tmds.Ssh/test/**
+  - Tmds.Ssh/examples/**

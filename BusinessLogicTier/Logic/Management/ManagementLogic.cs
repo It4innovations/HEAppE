@@ -144,7 +144,7 @@ public class ManagementLogic : IManagementLogic
             CreatedAt = DateTime.UtcNow
         };
 
-        _logger.LogInformation($"Creating new command template: {newCommandTemplate.Name}");
+        _logger.LogInformation($"Creating new command template: {LogSanitizer.Sanitize(newCommandTemplate.Name)}");
         _unitOfWork.CommandTemplateRepository.Insert(newCommandTemplate);
         _unitOfWork.Save();
 
@@ -186,7 +186,7 @@ public class ManagementLogic : IManagementLogic
             CreatedFrom = null
         };
 
-        _logger.LogInformation($"Creating new command template: {commandTemplate}");
+        _logger.LogInformation($"Creating new command template: {LogSanitizer.Sanitize(commandTemplate)}");
         _unitOfWork.CommandTemplateRepository.Insert(commandTemplate);
         _unitOfWork.Save();
 
@@ -227,7 +227,7 @@ public class ManagementLogic : IManagementLogic
         commandTemplate.ClusterNodeTypeId = clusterNodeType.Id;
         commandTemplate.ModifiedAt = DateTime.UtcNow;
 
-        _logger.LogInformation($"Modifying command template: {commandTemplate}");
+        _logger.LogInformation($"Modifying command template: {LogSanitizer.Sanitize(commandTemplate)}");
         _unitOfWork.Save();
 
         return commandTemplate;
@@ -292,7 +292,7 @@ public class ManagementLogic : IManagementLogic
         commandTemplate.CommandParameters = string.Join(' ', commandTemplateParameters.Select(x => $"%%{"{"}{x}{"}"}"));
         commandTemplate.ModifiedAt = DateTime.UtcNow;
 
-        _logger.LogInformation($"Modifying command template: {commandTemplate}");
+        _logger.LogInformation($"Modifying command template: {LogSanitizer.Sanitize(commandTemplate)}");
         _unitOfWork.Save();
         return commandTemplate;
     }
@@ -379,6 +379,8 @@ public class ManagementLogic : IManagementLogic
         var openIdAdaptorUserGroup =
             CreateAdaptorUserGroup(project, name, description, ExternalAuthConfiguration.HEAppEUserPrefix);
 
+        AdaptorUser userToUpdate = null;
+
         _unitOfWork.ExecuteExecutionStrategy(() =>
         {
             using (TransactionScope transactionScope = new(
@@ -404,7 +406,7 @@ public class ManagementLogic : IManagementLogic
                 RoleAssignmentConfiguration.LoadDynamicRoleAssignments(dynamicAssignments);
                 RoleAssignmentConfiguration.AssignAllRolesFromConfig(defaultAdaptorUserGroup, _unitOfWork, _logger, true);
 
-                var userToUpdate = _unitOfWork.AdaptorUserRepository.GetById(loggedUser.Id) ?? loggedUser;
+                userToUpdate = _unitOfWork.AdaptorUserRepository.GetById(loggedUser.Id) ?? loggedUser;
 
                 var adaptorUserGroup = userToUpdate.UserType switch
                 {
@@ -423,17 +425,19 @@ public class ManagementLogic : IManagementLogic
                 _unitOfWork.AdaptorUserRepository.Update(userToUpdate);
                 _unitOfWork.Save();
                 
-                // Evict the in-memory user cache so the next request (e.g. CreateProjectAssignmentToCluster)
-                // loads a fresh AdaptorUser that includes the newly assigned ManagementAdmin role for this project.
-                // Without this, the 10-second UserById cache would return a stale snapshot and the role check
-                // for the brand-new project would fail with a 403 Forbidden.
-                EvictUserCache(userToUpdate.Id);
-                
                 _logger.LogInformation($"Created project with id {project.Id}.");
                 _logger.LogInformation($"Assigned user '{userToUpdate.Username}' to project '{project.Name}' with roles: {string.Join(", ", userToUpdate.AdaptorUserUserGroupRoles.Where(r => r.AdaptorUserGroupId == adaptorUserGroup.Id).Select(r => r.AdaptorUserRoleId))}");
                 transactionScope.Complete();
             }
         });
+
+        // Evict the in-memory user caches (both UserById_ and UserByName_ used by LocalAuthenticationHandler)
+        // after the transaction commits so the next request (e.g. CreateProjectAssignmentToCluster) loads a fresh
+        // AdaptorUser that includes the newly assigned ManagementAdmin role for this project.
+        if (userToUpdate != null)
+        {
+            EvictUserCache(userToUpdate.Id, userToUpdate.Username);
+        }
 
         return project;
     }
@@ -865,7 +869,7 @@ public class ManagementLogic : IManagementLogic
             cred.Username = newUsername;
             cred.Password = newPassword;
             await _unitOfWork.ClusterAuthenticationCredentialsRepository.UpdateAsync(cred);
-            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{newUsername}'.");
+            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{LogSanitizer.Sanitize(newUsername)}'.");
         }
 
         _unitOfWork.Save();
@@ -1212,7 +1216,7 @@ public class ManagementLogic : IManagementLogic
             if (authTypeWasAutoResolved)
             {
                 var existingCredential = existingCredentials.First();
-                _logger.LogWarning($"AuthType was auto-resolved to '{authType}' but existing credential for user '{username}' " +
+                _logger.LogWarning($"AuthType was auto-resolved to '{authType}' but existing credential for user '{LogSanitizer.Sanitize(username)}' " +
                     $"has type '{existingCredential.AuthenticationType}'. Returning existing credential (ID: {existingCredential.Id}).");
                 return CreateCredentialResponse(existingCredential, adaptorUserId);
             }
@@ -1262,7 +1266,7 @@ public class ManagementLogic : IManagementLogic
             }
             catch (Exception ex)
             {
-                _logger.LogWarning(ex, $"Failed to derive public key for credential {clusterCredentials.Id} ({clusterCredentials.Username}).");
+                _logger.LogWarning(ex, $"Failed to derive public key for credential {clusterCredentials.Id} ({LogSanitizer.Sanitize(clusterCredentials.Username)}).");
             }
         }
 
@@ -1285,7 +1289,7 @@ public class ManagementLogic : IManagementLogic
     private async Task<CredentialResponse> CreateCredential(string username, string? password, Project project, long? adaptorUserId, 
                                                         ClusterAuthenticationCredentialsAuthType authType, bool? generateNewKey, string? privateKey, string? passphrase, SecureShellKey? preGeneratedKey = null)
     {
-        _logger.LogInformation($"Creating credential for user {username} for project {project.Name}.");
+        _logger.LogInformation($"Creating credential for user {LogSanitizer.Sanitize(username)} for project {LogSanitizer.Sanitize(project.Name)}.");
         var clusterProjects = _unitOfWork.ClusterProjectRepository.GetAll().Where(x => x.ProjectId == project.Id && !x.IsDeleted)
             .ToList();
         if (!clusterProjects.Any()) 
@@ -1478,7 +1482,7 @@ public class ManagementLogic : IManagementLogic
             cred.Username = newUsername;
             cred.Password = newPassword;
             await _unitOfWork.ClusterAuthenticationCredentialsRepository.UpdateAsync(cred);
-            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{newUsername}'.");
+            _logger.LogInformation($"Renamed ClusterAuthenticationCredentials ID '{cred.Id}' username to '{LogSanitizer.Sanitize(newUsername)}'.");
         }
 
         await _unitOfWork.SaveAsync();
@@ -1671,7 +1675,7 @@ public class ManagementLogic : IManagementLogic
             }
         }
         
-        _logger.LogInformation($"Tested cluster access for project {projectId} with username {username} (Admin: {isAdministrator}) with results: {string.Join(", ", clusterAccountAccess.Select(x => $"{x.Cluster.Name}: {x.IsClusterAccessible}"))}");
+        _logger.LogInformation($"Tested cluster access for project {projectId} with username {LogSanitizer.Sanitize(username)} (Admin: {isAdministrator}) with results: {LogSanitizer.Sanitize(string.Join(", ", clusterAccountAccess.Select(x => $"{x.Cluster.Name}: {x.IsClusterAccessible}")))}");
         return clusterAccountAccess;
     }
 
@@ -3439,10 +3443,8 @@ public class ManagementLogic : IManagementLogic
         string apiKey = GenerateApiKeyBase64();
         var createdAt = DateTime.UtcNow;
         string rawApiKey = apiKey;
-        //convert api key to SHA256 hash with salt and store hash and salt
-        string salt = createdAt.ToString("yyyy-MM-dd HH:mm:ss");
-        string saltedPassword = rawApiKey + salt;
-        string passwordHash = ComputeSha512Hash(saltedPassword);
+        //store a salted PBKDF2 hash of the api key
+        string passwordHash = HEAppE.Utils.Security.PasswordHasher.Hash(rawApiKey);
         
         var adaptorUser = new AdaptorUser
         {
@@ -3464,13 +3466,6 @@ public class ManagementLogic : IManagementLogic
         return adaptorUserCreated;
     }
 
-    private static string ComputeSha512Hash(string input)
-    {
-        using var sha512 = System.Security.Cryptography.SHA512.Create();
-        byte[] inputBytes = System.Text.Encoding.UTF8.GetBytes(input);
-        byte[] hashBytes = sha512.ComputeHash(inputBytes);
-        return Convert.ToHexString(hashBytes).ToUpper();
-    }
     
     public string GenerateApiKeyBase64()
     {
@@ -3500,17 +3495,19 @@ public class ManagementLogic : IManagementLogic
         //generate new api key
         string apiKey = GenerateApiKeyBase64();
         string rawApiKey = apiKey;
-        //convert api key to SHA256 hash with salt and store hash and salt
-        string salt = adaptorUser.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss");
-        string saltedPassword = rawApiKey + salt;
-        string passwordHash = ComputeSha512Hash(saltedPassword);
+        //store a salted PBKDF2 hash of the api key
+        string passwordHash = HEAppE.Utils.Security.PasswordHasher.Hash(rawApiKey);
         
         adaptorUser.Password = passwordHash;
         adaptorUser.Username = newUsername;
         adaptorUser.ModifiedAt = DateTime.UtcNow;
         _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
         _unitOfWork.Save();
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
+        if (!string.Equals(oldUsername, adaptorUser.Username, StringComparison.OrdinalIgnoreCase))
+        {
+            EvictUserCache(0, oldUsername);
+        }
 
         var adaptorUserCreated = new AdaptorUserCreated
         {
@@ -3530,9 +3527,9 @@ public class ManagementLogic : IManagementLogic
         adaptorUser.ModifiedAt = DateTime.UtcNow;
         _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
         _unitOfWork.Save();
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
-        _logger.LogInformation($"SetAdaptorUserBlockStatus: User '{username}' block status set to {isBlocked}.");
+        _logger.LogInformation($"SetAdaptorUserBlockStatus: User '{LogSanitizer.Sanitize(username)}' block status set to {isBlocked}.");
 
         return new AdaptorUserCreated
         {
@@ -3553,7 +3550,7 @@ public class ManagementLogic : IManagementLogic
 
         _unitOfWork.AdaptorUserRepository.Delete(adaptorUser);
         _unitOfWork.Save();
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
         return modelUsername;
     }
 
@@ -3599,7 +3596,7 @@ public class ManagementLogic : IManagementLogic
 
                 _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
                 _unitOfWork.Save();
-                EvictUserCache(adaptorUser.Id);
+                EvictUserCache(adaptorUser.Id, adaptorUser.Username);
                 return adaptorUser;
             }
 
@@ -3625,7 +3622,7 @@ public class ManagementLogic : IManagementLogic
         
         _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
         _unitOfWork.Save();
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
         return adaptorUser;
     }
@@ -3650,7 +3647,7 @@ public class ManagementLogic : IManagementLogic
         
         _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
         _unitOfWork.Save();
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
         return adaptorUser;
     }
@@ -3765,7 +3762,7 @@ public class ManagementLogic : IManagementLogic
                 existingAssignment.CreatedAt = DateTime.UtcNow;
                 _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
                 _unitOfWork.Save();
-                EvictUserCache(adaptorUser.Id);
+                EvictUserCache(adaptorUser.Id, adaptorUser.Username);
                 return adaptorUser;
             }
 
@@ -3783,7 +3780,7 @@ public class ManagementLogic : IManagementLogic
 
         _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
         _unitOfWork.Save();
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
         return adaptorUser;
     }
 
@@ -3811,7 +3808,7 @@ public class ManagementLogic : IManagementLogic
 
         _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
         _unitOfWork.Save();
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
         return adaptorUser;
     }
@@ -4735,7 +4732,7 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.AdaptorUserRepository.Update(adaptorUser);
         _unitOfWork.Save();
 
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
         return new SystemRoleAssignment
         {
@@ -4778,7 +4775,7 @@ public class ManagementLogic : IManagementLogic
 
         _unitOfWork.Save();
 
-        EvictUserCache(adaptorUser.Id);
+        EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
         return new SystemRoleAssignment
         {
@@ -4815,17 +4812,9 @@ public class ManagementLogic : IManagementLogic
     }
 #pragma warning restore IDE1006
 
-    private void EvictUserCache(long userId)
+    private void EvictUserCache(long userId, string username = null)
     {
-        try
-        {
-            var userCache = LogicFactory.GetService<IMemoryCache>();
-            userCache?.Remove($"UserById_{userId}");
-        }
-        catch (Exception ex)
-        {
-            _logger.LogDebug(ex, "Failed to evict UserById from cache for user {UserId}", userId);
-        }
+        CacheUtils.EvictUserCache(LogicFactory.GetService<IMemoryCache>(), userId, username, _logger);
     }
 
     #endregion

@@ -21,7 +21,12 @@ public interface IUserAndLimitationManagementLogic
     IList<ProjectResourceUsage> CurrentUsageAndLimitationsForUserByProject(AdaptorUser loggedUser,
         IEnumerable<Project> projects);
 
-    public Task<AdaptorUser> HandleTokenAsApiKeyAuthenticationAsync(LexisCredentials lexisCredentials);
+    /// <param name="lexisCredentials">Token used to read the user and roles from UserOrg.</param>
+    /// <param name="verifiedSub">
+    ///     Subject (<c>sub</c>) of a token that passed introspection in this request, or null. When set, the
+    ///     account is matched by it first; never pass a value read from an unverified token.
+    /// </param>
+    public Task<AdaptorUser> HandleTokenAsApiKeyAuthenticationAsync(LexisCredentials lexisCredentials, string verifiedSub = null);
     bool AuthorizeUserForJobInfo(AdaptorUser loggedUser, SubmittedJobInfo jobInfo, bool isAdminOverride = false);
     bool AuthorizeUserForTaskInfo(AdaptorUser loggedUser, SubmittedTaskInfo taskInfo, bool checkSharedJobInfoAccess = false);
     AdaptorUserGroup GetDefaultSubmitterGroup(AdaptorUser loggedUser, long projectId);

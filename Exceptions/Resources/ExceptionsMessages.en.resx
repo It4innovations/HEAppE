@@ -223,7 +223,7 @@
     <value>This project does not exist in the HEAppE for selected cluster.</value>
   </data>
   <data name="InvalidRequestException_ParameterIllegalCharacters" xml:space="preserve">
-    <value>Parameter '{0}': '{1}' contains illegal characters.</value>
+    <value>Parameter '{0}' contains illegal characters.</value>
   </data>
   <data name="InvalidRequestException_ProjectAlreadyExist" xml:space="preserve">
     <value>Project with accounting string '{0}' already exists.</value>
@@ -734,5 +734,20 @@
   </data>
   <data name="ClusterStorageQuotaExceededException_NoSpaceLeftOnDevice" xml:space="preserve">
     <value>No space left on device on the HPC cluster: {0}</value>
+  </data>
+  <data name="InputValidationException_NotAllowedPath" xml:space="preserve">
+    <value>Path '{0}' is not an allowed relative path.</value>
+  </data>
+  <data name="InputValidationException_NotValidTempId" xml:space="preserve">
+    <value>Temp ID '{0}' is not valid.</value>
+  </data>
+  <data name="AuthenticationTypeException_ExternalIdentityConflict" xml:space="preserve">
+    <value>Username '{0}' belongs to an account that cannot be linked to this external identity.</value>
+  </data>
+  <data name="UnableToCreateConnectionException_NodeNotAllocatedToTask" xml:space="preserve">
+    <value>Node '{0}' is not allocated to task '{1}'.</value>
+  </data>
+  <data name="InputValidationException_NotRelativeHttpRequest" xml:space="preserve">
+    <value>HTTP request '{0}' must be a relative path.</value>
   </data>
 </root>

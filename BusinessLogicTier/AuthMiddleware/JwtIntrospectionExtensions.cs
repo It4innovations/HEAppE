@@ -8,6 +8,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.HpcConnectionFramework.Configuration;
+using HEAppE.Utils;
 using HEAppE.Services.UserOrg;
 using IdentityModel.AspNetCore.OAuth2Introspection;
 using IdentityModel.Client;
@@ -26,6 +27,31 @@ namespace HEAppE.BusinessLogicTier.AuthMiddleware;
 
 public static class JwtIntrospectionExtensions
 {
+    private static readonly System.Collections.Generic.HashSet<string> SafeDiagnosticClaimTypes = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "sub", "iss", "azp", "client_id", "scope", "exp", "groups", "roles", "role"
+    };
+
+    internal static string SanitizeLogValue(string? value)
+        => string.IsNullOrEmpty(value) ? string.Empty : value.Replace("\r", string.Empty).Replace("\n", string.Empty);
+
+    internal static string GetClientIp(HttpContext context)
+    {
+        var forwardedFor = context.Request.Headers["X-Forwarded-For"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(forwardedFor))
+        {
+            var firstIp = forwardedFor.Split(',')[0].Trim();
+            if (!string.IsNullOrEmpty(firstIp))
+                return SanitizeLogValue(firstIp);
+        }
+
+        var realIp = context.Request.Headers["X-Real-IP"].FirstOrDefault();
+        if (!string.IsNullOrWhiteSpace(realIp))
+            return SanitizeLogValue(realIp.Trim());
+
+        return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    }
+
     public static IServiceCollection AddSmartAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         if (true)
@@ -45,16 +71,16 @@ public static class JwtIntrospectionExtensions
                     var endpoint = context.GetEndpoint();
                     if (endpoint?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null)
                     {
-                        log.LogDebug("[SmartScheme] Path: {Path} (Anonymous) -> LocalScheme", context.Request.Path);
+                        log.LogDebug("[SmartScheme] Path: {Path} (Anonymous) -> LocalScheme", LogSanitizer.Sanitize(context.Request.Path.Value));
                         return "LocalScheme";
                     }
                     var authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
                     if (JwtTokenIntrospectionConfiguration.IsEnabled && !string.IsNullOrEmpty(authHeader) && authHeader.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
                     {
-                        log.LogDebug("[SmartScheme] Path: {Path} -> OAuth2Introspection", context.Request.Path);
+                        log.LogDebug("[SmartScheme] Path: {Path} -> OAuth2Introspection", LogSanitizer.Sanitize(context.Request.Path.Value));
                         return OAuth2IntrospectionDefaults.AuthenticationScheme;
                     }
-                    log.LogDebug("[SmartScheme] Path: {Path} -> LocalScheme", context.Request.Path);
+                    log.LogDebug("[SmartScheme] Path: {Path} -> LocalScheme", LogSanitizer.Sanitize(context.Request.Path.Value));
                     return "LocalScheme";
                 };
             })
@@ -66,8 +92,7 @@ public static class JwtIntrospectionExtensions
                     options.Authority = JwtTokenIntrospectionConfiguration.Authority;
                     options.ClientId = JwtTokenIntrospectionConfiguration.ClientId;
                     options.ClientSecret = JwtTokenIntrospectionConfiguration.ClientSecret;
-                    options.EnableCaching = true;
-                    options.CacheDuration = TimeSpan.FromMinutes(5);
+                    options.EnableCaching = false;
                     options.DiscoveryPolicy = new DiscoveryPolicy
                     {
                         ValidateIssuerName = JwtTokenIntrospectionConfiguration.ValidateIssuerName,
@@ -87,7 +112,8 @@ public static class JwtIntrospectionExtensions
                         {
                             var log = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
                                 .CreateLogger(nameof(JwtIntrospectionExtensions));
-                            log.LogError("[Introspection] Auth Failed (Keycloak). Error: {Error}. Path: {Path}", context.Error, context.HttpContext.Request.Path);
+                            log.LogError("[Introspection] Auth Failed (Keycloak). Error: {Error}. IP: {ClientIp}, Method: {Method}, Path: {Path}",
+                                SanitizeLogValue(context.Error), GetClientIp(context.HttpContext), SanitizeLogValue(context.HttpContext.Request.Method), SanitizeLogValue(context.HttpContext.Request.Path));
                             context.HttpContext.Items["IntrospectionError"] = context.Error;
                             context.Fail($"Authentication failed (Keycloak): {context.Error}");
                             return Task.CompletedTask;
@@ -96,13 +122,39 @@ public static class JwtIntrospectionExtensions
                         {
                             var log = context.HttpContext.RequestServices.GetRequiredService<ILoggerFactory>()
                                 .CreateLogger(nameof(JwtIntrospectionExtensions));
-                            log.LogInformation("[Introspection] Token Validated. User: {User}. Claims: {Claims}",
-                                context.Principal?.Identity?.Name,
-                                string.Join(", ", context.Principal?.Claims.Select(c => $"{c.Type}={c.Value}")));
+                            var sub = context.Principal?.FindFirst("sub")?.Value;
+                            var sid = context.Principal?.FindFirst("sid")?.Value;
+                            log.LogDebug("[Introspection] Token Validated. Sub: {Sub}", sub);
+                            HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
+                                0, null, null, sub, sid);
+
+                            if (log.IsEnabled(LogLevel.Debug))
+                            {
+                                var safeClaims = context.Principal?.Claims
+                                    .Where(c => SafeDiagnosticClaimTypes.Contains(c.Type))
+                                    .Select(c => $"{c.Type}={c.Value}");
+                                log.LogDebug("[Introspection] Safe diagnostic claims: {Claims}",
+                                    safeClaims != null ? string.Join(", ", safeClaims) : string.Empty);
+                            }
 
                             // === PostAuth token exchanges (unified service) ===
                             var tokenExchangeService = context.HttpContext.RequestServices.GetRequiredService<ITokenExchangeService>();
                             var requestContext = context.HttpContext.RequestServices.GetRequiredService<IHttpContextKeys>();
+
+                            requestContext.Context.ClaimsPrincipal = context.Principal;
+                            if (string.IsNullOrEmpty(requestContext.Context.IdpToken))
+                            {
+                                var authHeader = context.HttpContext.Request.Headers["Authorization"].FirstOrDefault();
+                                if (authHeader?.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase) == true)
+                                {
+                                    var rawBearer = authHeader["Bearer ".Length..].Trim();
+                                    requestContext.Context.IdpToken = rawBearer;
+                                    if (string.IsNullOrEmpty(requestContext.Context.LEXISToken))
+                                    {
+                                        requestContext.Context.LEXISToken = rawBearer;
+                                    }
+                                }
+                            }
 
                             if (tokenExchangeService.HasAutoExchangeTargets("PostAuth"))
                             {
@@ -126,7 +178,8 @@ public static class JwtIntrospectionExtensions
                                 }
                                 catch (Exception ex)
                                 {
-                                    log.LogError(ex, "[Introspection] PostAuth token exchange failed: {Message}", ex.Message);
+                                    log.LogError(ex, "[Introspection] PostAuth token exchange failed. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
+                                        GetClientIp(context.HttpContext), SanitizeLogValue(context.HttpContext.Request.Method), SanitizeLogValue(context.HttpContext.Request.Path), SanitizeLogValue(ex.Message));
 
                                     var problem = new ProblemDetails
                                     {
@@ -164,12 +217,16 @@ public static class JwtIntrospectionExtensions
                                 log.LogDebug("[Introspection] Internal Authorization Success");
 
                                 HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
-                                    requestContext.Context.AdaptorUserId, requestContext.Context.UserName, requestContext.Context.Email);
+                                    requestContext.Context.AdaptorUserId,
+                                    requestContext.Context.UserName,
+                                    requestContext.Context.Email,
+                                    sub ?? requestContext.Context.CurrentUser?.IdpSub, sid);
                             }
                             catch (Exception ex)
                             {
                                 string serviceInfo = ex is HEAppE.Exceptions.AbstractTypes.ExternalException ee && !string.IsNullOrEmpty(ee.ServiceName) ? $" ({ee.ServiceName})" : "";
-                                log.LogError("[Introspection] Internal Authorization Failed{ServiceInfo}: {Message}", serviceInfo, ex.Message);
+                                log.LogError("[Introspection] Internal Authorization Failed{ServiceInfo}. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
+                                    serviceInfo, GetClientIp(context.HttpContext), SanitizeLogValue(context.HttpContext.Request.Method), SanitizeLogValue(context.HttpContext.Request.Path), SanitizeLogValue(ex.Message));
 
                                 var problem = new ProblemDetails
                                 {

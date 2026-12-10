@@ -1,3 +1,4 @@
+using HEAppE.Utils.Validation;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -75,7 +76,7 @@ public class SftpFileSystemManager : AbstractFileSystemManager
 
         var connection =
             await ConnectionPool.GetConnectionForUserAsync(jobInfo.Specification.ClusterUser, jobInfo.Specification.Cluster, sshCaToken, lexisToken);
-        _logger.LogInformation($"Downloading file {relativeFilePath} from cluster");
+        _logger.LogInformation($"Downloading file {LogSanitizer.Sanitize(relativeFilePath)} from cluster");
         try
         {
             var client = SftpClientAdapter.FromObject(connection.Connection);
@@ -86,6 +87,8 @@ public class SftpFileSystemManager : AbstractFileSystemManager
                 basePath = ExpandRemotePath(basePath, username, homeDir, jobInfo.Specification.Cluster.CustomConfiguration);
                 
                 var clusterConfig = ClusterRuntimeConfiguration.For(jobInfo.Specification.Cluster.CustomConfiguration);
+                if (!RemotePathGuard.IsSafeRelativePath(relativeFilePath))
+                    throw new ArgumentException("Relative file path must not leave the account execution directory.", nameof(relativeFilePath));
                 var file = Path.Combine(basePath, clusterConfig.InstanceIdentifierPath, clusterConfig.SubExecutionsPath.TrimStart('/'), username, relativeFilePath.TrimStart('/'));
                 await client.DownloadFileAsync(file, stream);
                 return stream.ToArray();
@@ -100,7 +103,7 @@ public class SftpFileSystemManager : AbstractFileSystemManager
     public override async Task<byte[]> DownloadFileFromClusterByAbsolutePathAsync(JobSpecification jobSpecification,
         string absoluteFilePath, string sshCaToken, string lexisToken)
     {
-        _logger.LogInformation($"Downloading file {absoluteFilePath} from cluster");
+        _logger.LogInformation($"Downloading file {LogSanitizer.Sanitize(absoluteFilePath)} from cluster");
         var connection = await ConnectionPool.GetConnectionForUserAsync(jobSpecification.ClusterUser, jobSpecification.Cluster, sshCaToken, lexisToken);
         try
         {

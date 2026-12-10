@@ -278,18 +278,38 @@ internal class DatabaseBackupService : IDatabaseBackupService
     }
 
     /// <summary>
+    ///     Combines a directory and a file name and returns the full path only if it stays inside the directory.
+    /// </summary>
+    private static string ResolvePathInsideDirectory(string directory, string fileName)
+    {
+        if (string.IsNullOrWhiteSpace(directory)) return null;
+
+        var baseDirectory = Path.GetFullPath(directory);
+        if (!baseDirectory.EndsWith(Path.DirectorySeparatorChar))
+            baseDirectory += Path.DirectorySeparatorChar;
+
+        var fullPath = Path.GetFullPath(Path.Combine(baseDirectory, fileName));
+        return fullPath.StartsWith(baseDirectory, StringComparison.Ordinal) ? fullPath : null;
+    }
+
+    /// <summary>
     ///     Restore database from speficied backup file name.
     /// </summary>
     /// <param name="backupFileName"></param>
     /// <param name="includeLogs"></param>
    public void RestoreDatabase(string backupFileName, bool includeLogs)
     {
-        var backupPath = Path.Combine(DatabaseFullBackupConfiguration.Current.LocalPath, backupFileName);
+        // Only a plain file name is accepted; it must resolve inside the configured backup directories.
+        var fileName = Path.GetFileName(backupFileName);
+        if (string.IsNullOrWhiteSpace(fileName) || fileName != backupFileName)
+            throw new DatabaseRestoreExternalException("BackupFileNameNotFoundException", backupFileName);
 
-        if (!File.Exists(backupPath))
+        var backupPath = ResolvePathInsideDirectory(DatabaseFullBackupConfiguration.Current.LocalPath, fileName);
+
+        if (backupPath is null || !File.Exists(backupPath))
         {
-            var nasPath = Path.Combine(DatabaseFullBackupConfiguration.Current.NASPath ?? "", backupFileName);
-            if (File.Exists(nasPath)) backupPath = nasPath;
+            var nasPath = ResolvePathInsideDirectory(DatabaseFullBackupConfiguration.Current.NASPath, fileName);
+            if (nasPath is not null && File.Exists(nasPath)) backupPath = nasPath;
             else throw new DatabaseRestoreExternalException("BackupFileNameNotFoundException", backupFileName);
         }
 

@@ -278,7 +278,8 @@ public class MiddlewareContext : DbContext
 
         modelBuilder.Entity<ClusterProject>()
             .Property(p => p.PreferredAuthType)
-            .HasDefaultValue(ClusterAuthenticationCredentialsAuthType.PrivateKey);
+            .HasDefaultValue(ClusterAuthenticationCredentialsAuthType.PrivateKey)
+            .HasSentinel((ClusterAuthenticationCredentialsAuthType)(-1));
 
         modelBuilder.Entity<ClusterProjectCredential>()
             .HasKey(cpc => new { cpc.ClusterProjectId, cpc.ClusterAuthenticationCredentialsId });
@@ -359,7 +360,7 @@ public class MiddlewareContext : DbContext
             .HasFilter("[IsDeleted] = 0 AND [Email] IS NOT NULL");
 
         modelBuilder.Entity<AdaptorUser>()
-            .HasIndex(u => u.IdpSid)
+            .HasIndex(u => u.IdpSub)
             .HasFilter("[IsDeleted] = 0 AND [IdpSid] IS NOT NULL");
 
         modelBuilder.Entity<AdaptorUser>()

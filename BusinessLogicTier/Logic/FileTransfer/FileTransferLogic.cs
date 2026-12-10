@@ -1,3 +1,4 @@
+using HEAppE.Utils.Validation;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -434,10 +435,11 @@ public class FileTransferLogic : IFileTransferLogic
     }
     public async Task<byte[]> DownloadFileFromClusterAsync(long submittedJobInfoId, string relativeFilePath, AdaptorUser loggedUser)
     {
-        if (IsPathBlocked(relativeFilePath))
+        if (IsPathBlocked(relativeFilePath) || string.IsNullOrEmpty(relativeFilePath) || !RemotePathGuard.IsSafeRelativePath(relativeFilePath))
         {
             throw new NotAllowedException("PathAccessDenied");
         }
+        relativeFilePath = RemotePathGuard.NormalizeRelativePath(relativeFilePath);
 
         var jobInfo = LogicFactory.GetLogicFactory().CreateJobManagementLogic(_unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger)
             .GetSubmittedJobInfoById(submittedJobInfoId, loggedUser);
@@ -487,6 +489,10 @@ public class FileTransferLogic : IFileTransferLogic
                     }
                 }
             }
+
+            // Any other path must still stay inside the caller's job directory
+            if (!RemotePathGuard.IsUnder(relativeFilePath, $"{jobInfo.Specification.Id}"))
+                throw new NotAllowedException("PathAccessDenied");
             return await fileManager.DownloadFileFromClusterAsync(jobInfo, relativeFilePath, _httpContextKeys.Context.SshCaToken, _expirioToken);
         }
         catch (SftpPathNotFoundException exception)
@@ -618,6 +624,19 @@ public class FileTransferLogic : IFileTransferLogic
             .GetSubmittedJobInfoById(submittedJobInfoId, loggedUser);
         VerifyOwner(jobInfo, loggedUser);
 
+        if (jobInfo.State != JobState.Configuring)
+        {
+            throw new NotAllowedException("UploadNotAllowedInCurrentJobState");
+        }
+
+        var sanitizedFileName = FileSystemUtils.SanitizeFileName(fileName);
+        var executeCmdScriptName = HPCConnectionFrameworkConfiguration.ScriptsSettings?.CommandScriptsPathSettings?.ExecuteCmdScriptName;
+        if (!string.IsNullOrEmpty(executeCmdScriptName) &&
+            string.Equals(sanitizedFileName, executeCmdScriptName, StringComparison.OrdinalIgnoreCase))
+        {
+            throw new NotAllowedException("PathAccessDenied");
+        }
+
         var jobSpecification = jobInfo.Specification;
         var clusterConfig = ClusterRuntimeConfiguration.For(jobSpecification.Cluster.CustomConfiguration);
         var jobClusterDirectoryPath = FileSystemUtils
@@ -651,6 +670,17 @@ public class FileTransferLogic : IFileTransferLogic
         var fileManager = CreateFileSystemManager(jobSpecification);
         var succeeded = await fileManager.UploadFileToClusterByAbsolutePathAsync(fileStream, absoluteFilePath, jobSpecification.ClusterUser, jobSpecification.Cluster, 
                                                                          _httpContextKeys.Context.SshCaToken, _expirioToken);
+        if (succeeded)
+        {
+            await fileManager.ModifyAbsolutePathFileAttributesAsync(
+                absoluteFilePath,
+                jobSpecification.ClusterUser,
+                jobSpecification.Cluster,
+                _httpContextKeys.Context.SshCaToken,
+                _expirioToken,
+                ownerCanExecute: false,
+                groupCanExecute: false);
+        }
         result.Add("Succeeded", succeeded);
         result.Add("Path", succeeded ? absoluteFilePath : null);
         return result;
@@ -769,6 +799,10 @@ public class FileTransferLogic : IFileTransferLogic
                     }
                 }
             }
+
+            // Any other path must still stay inside the caller's job directory
+            if (!RemotePathGuard.IsUnder(relativeFilePath, $"{jobInfo.Specification.Id}"))
+                throw new NotAllowedException("PathAccessDenied");
             return await fileManager.DownloadFileFromClusterAsync(jobInfo, relativeFilePath, _httpContextKeys.Context.SshCaToken, _expirioToken);
         }
         catch (SftpPathNotFoundException exception)

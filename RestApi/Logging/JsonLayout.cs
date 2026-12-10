@@ -22,6 +22,8 @@ namespace HEAppE.RestApi.Logging
                 requestId = loggingEvent.LookupProperty("requestId")?.ToString(),
                 userId = loggingEvent.LookupProperty("userId")?.ToString(),
                 userName = loggingEvent.LookupProperty("userName")?.ToString(),
+                userSub = loggingEvent.LookupProperty("userSub")?.ToString(),
+                userSid = loggingEvent.LookupProperty("userSid")?.ToString(),
                 exception = loggingEvent.GetExceptionString()
             };
 

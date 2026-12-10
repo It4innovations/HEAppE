@@ -18,20 +18,14 @@ public class EmptyIfNullPropertyConverter : PatternLayoutConverter
         {
             writer.Write(propertyObj.ToString());
         }
-        else if (Option == "userName" || Option == "userId" || Option == "userEmail")
+        else if (Option == "userName" || Option == "userId")
         {
             var isUserAction = loggingEvent.LookupProperty("isUserAction");
             bool isUser = isUserAction != null && isUserAction.ToString()!.Equals("true", StringComparison.OrdinalIgnoreCase);
 
             if (isUser)
             {
-                if (Option == "userId") writer.Write("0");
-                else if (Option == "userName")
-                {
-                    var email = loggingEvent.LookupProperty("userEmail");
-                    writer.Write(email?.ToString() ?? "ANONYMOUS");
-                }
-                else writer.Write("ANONYMOUS");
+                writer.Write(Option == "userId" ? "0" : "ANONYMOUS");
             }
             else
             {

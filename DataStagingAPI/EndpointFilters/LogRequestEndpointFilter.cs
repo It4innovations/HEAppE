@@ -1,6 +1,8 @@
 using System.Text.Json;
 using System.Text.Json.Serialization;
 using System.Text.Json.Serialization.Metadata;
+using HEAppE.RestUtils;
+using HEAppE.Utils;
 
 namespace HEAppE.DataStagingAPI.EndpointFilters;
 
@@ -8,11 +10,7 @@ public class LogRequestEndpointFilter : IEndpointFilter
 {
     private readonly ILogger<LogRequestEndpointFilter> _logger;
 
-    private static readonly HashSet<string> SensitiveKeys = new(StringComparer.OrdinalIgnoreCase)
-    {
-        "SessionCode", "Password", "Token", "Secret", "Key", "sessionCode", "password", "token",
-        "Authorization", "Cookie", "Set-Cookie", "X-API-Key"
-    };
+    private static bool IsSensitiveKey(string key) => SensitiveDataRedactor.IsSensitiveKey(key);
 
     private readonly JsonSerializerOptions _jsonOptions;
 
@@ -98,26 +96,38 @@ public class LogRequestEndpointFilter : IEndpointFilter
 
             _logger.LogInformation(
                 "Endpoint: {Endpoint}, Headers: {Headers}, Arguments: {Arguments}",
-                context.HttpContext.Request.Path, serializedHeaders, serializedArgs);
+                LogSanitizer.Sanitize(context.HttpContext.Request.Path.Value), LogSanitizer.Sanitize(serializedHeaders), LogSanitizer.Sanitize(serializedArgs));
         }
         catch (Exception ex)
         {
             _logger.LogWarning(ex, "Failed to log request information for endpoint {Endpoint}",
-                context.HttpContext.Request.Path);
+                LogSanitizer.Sanitize(context.HttpContext.Request.Path.Value));
         }
     }
+
+    /// <summary>
+    ///     Headers relevant for auditing. Other headers are logged only at Debug; sensitive headers (including the
+    ///     DataStaging API key header) are always redacted.
+    /// </summary>
+    private static readonly HashSet<string> AuditHeaders = new(StringComparer.OrdinalIgnoreCase)
+    {
+        "User-Agent",
+        "X-Real-IP",
+        "X-Forwarded-For"
+    };
 
     private Dictionary<string, string> ExtractSafeHeaders(IHeaderDictionary headers)
     {
         var result = new Dictionary<string, string>();
+        bool includeAllHeaders = _logger.IsEnabled(LogLevel.Debug);
 
         foreach (var header in headers)
         {
-            if (SensitiveKeys.Contains(header.Key))
+            if (IsSensitiveKey(header.Key))
             {
                 result.Add(header.Key, "***REDACTED***");
             }
-            else
+            else if (includeAllHeaders || AuditHeaders.Contains(header.Key))
             {
                 result.Add(header.Key, header.Value.ToString());
             }
@@ -132,7 +142,7 @@ public class LogRequestEndpointFilter : IEndpointFilter
 
         foreach (var property in typeInfo.Properties)
         {
-            if (SensitiveKeys.Contains(property.Name))
+            if (IsSensitiveKey(property.Name))
             {
                 property.CustomConverter = new StaticMaskConverter();
             }

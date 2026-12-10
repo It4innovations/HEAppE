@@ -149,6 +149,20 @@ public class JobSpecification : CommonJobProperties
         return output;
     }
 
+    /// <summary>
+    ///     User supplied values (environment variables and command template parameter values) that may contain
+    ///     secrets and must be masked before a generated scheduler command is written to logs.
+    /// </summary>
+    public IEnumerable<string> GetLogSensitiveValues()
+    {
+        var jobValues = EnvironmentVariables?.Select(v => v.Value) ?? Enumerable.Empty<string>();
+        var taskValues = Tasks?.SelectMany(t =>
+                             (t.EnvironmentVariables?.Select(v => v.Value) ?? Enumerable.Empty<string>())
+                             .Concat(t.CommandParameterValues?.Select(p => p.Value) ?? Enumerable.Empty<string>()))
+                         ?? Enumerable.Empty<string>();
+        return jobValues.Concat(taskValues).Where(v => !string.IsNullOrEmpty(v));
+    }
+
     public string ToLogSafeJsonString()
     {
         try
@@ -160,7 +174,7 @@ public class JobSpecification : CommonJobProperties
                 Project = Project != null ? new { Project.Id, Project.Name, Project.AccountingString } : null,
                 WalltimeLimit,
                 WaitingLimit,
-                Submitter = Submitter != null ? new { Submitter.Id, Submitter.Username, Submitter.IdpSid } : null,
+                Submitter = Submitter != null ? new { Submitter.Id, Submitter.Username, Submitter.IdpSub } : null,
                 SubmitterGroup = SubmitterGroup != null ? new { SubmitterGroup.Id, SubmitterGroup.Name } : null,
                 Cluster = Cluster != null ? new { Cluster.Id, Cluster.Name, Cluster.SchedulerType, Cluster.ConnectionProtocol } : null,
                 FileTransferMethod = FileTransferMethod != null ? new { FileTransferMethod.Id, FileTransferMethod.ServerHostname, FileTransferMethod.Protocol } : null,

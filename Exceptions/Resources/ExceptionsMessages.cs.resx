@@ -217,7 +217,7 @@
     <value>Cluster s tímto projektem neexistuje v HEAppE.</value>
   </data>
   <data name="InvalidRequestException_ParameterIllegalCharacters" xml:space="preserve">
-    <value>Parametr '{0}': '{1}' obsahuje neplatné znaky.</value>
+    <value>Parametr '{0}' obsahuje neplatné znaky.</value>
   </data>
   <data name="InvalidRequestException_ProjectAlreadyExist" xml:space="preserve">
     <value>Projekt s account řetězcem '{0}' již existuje.</value>
@@ -584,5 +584,20 @@
   </data>
   <data name="ClusterStorageQuotaExceededException_NoSpaceLeftOnDevice" xml:space="preserve">
     <value>Na HPC clusteru došlo volné místo na disku: {0}</value>
+  </data>
+  <data name="InputValidationException_NotAllowedPath" xml:space="preserve">
+    <value>Cesta '{0}' není povolená relativní cesta.</value>
+  </data>
+  <data name="InputValidationException_NotValidTempId" xml:space="preserve">
+    <value>Temp ID '{0}' není platné.</value>
+  </data>
+  <data name="AuthenticationTypeException_ExternalIdentityConflict" xml:space="preserve">
+    <value>Uživatelské jméno '{0}' patří účtu, který nelze propojit s touto externí identitou.</value>
+  </data>
+  <data name="UnableToCreateConnectionException_NodeNotAllocatedToTask" xml:space="preserve">
+    <value>Uzel '{0}' není alokován pro task '{1}'.</value>
+  </data>
+  <data name="InputValidationException_NotRelativeHttpRequest" xml:space="preserve">
+    <value>HTTP požadavek '{0}' musí být relativní cesta.</value>
   </data>
 </root>

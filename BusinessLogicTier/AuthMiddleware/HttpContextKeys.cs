@@ -15,6 +15,7 @@ using HEAppE.ExternalAuthentication;
 using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
+using HEAppE.Utils;
 using System.Security.Cryptography;
 using System.Text;
 using Microsoft.Extensions.Caching.Memory;
@@ -45,6 +46,11 @@ public interface IRequestContext
     public string? ExpirioToken { get; set; }
 
     /// <summary>
+    /// Authenticated claims principal (if Bearer token was validated via introspection or JWT).
+    /// </summary>
+    public System.Security.Claims.ClaimsPrincipal? ClaimsPrincipal { get; set; }
+
+    /// <summary>
     /// Dictionary of all exchanged tokens, keyed by target name.
     /// Used by the unified token exchange system.
     /// </summary>
@@ -63,6 +69,7 @@ public class RequestContext : IRequestContext
     private string? _userOrgToken;
     private string? _expirioToken;
 
+    [JsonIgnore]
     public AdaptorUser? CurrentUser { get; set; }
     public long AdaptorUserId { get; set; } 
     public string UserName { get; set; }
@@ -72,6 +79,7 @@ public class RequestContext : IRequestContext
     /// <summary>
     /// SSH CA token – backed by ExchangedTokens["sshca"] for backward compatibility.
     /// </summary>
+    [JsonIgnore]
     public string SshCaToken
     {
         get => GetExchangedToken("sshca") ?? _sshCaToken;
@@ -81,6 +89,7 @@ public class RequestContext : IRequestContext
     /// <summary>
     /// IdP / FIP token – backed by ExchangedTokens["idp"] or ExchangedTokens["fip"] for backward compatibility.
     /// </summary>
+    [JsonIgnore]
     public string IdpToken
     {
         get => GetExchangedToken("idp") ?? GetExchangedToken("fip") ?? _idpToken;
@@ -90,6 +99,7 @@ public class RequestContext : IRequestContext
     /// <summary>
     /// UserOrg token – backed by ExchangedTokens["userorg"] if present.
     /// </summary>
+    [JsonIgnore]
     public string? UserOrgToken
     {
         get => GetExchangedToken("userorg") ?? _userOrgToken;
@@ -99,15 +109,22 @@ public class RequestContext : IRequestContext
     /// <summary>
     /// Expirio token – backed by ExchangedTokens["expirio"] if present, otherwise falls back to LEXISToken or IdpToken.
     /// </summary>
+    [JsonIgnore]
     public string? ExpirioToken
     {
         get => GetExchangedToken("expirio") ?? _expirioToken ?? (!string.IsNullOrEmpty(LEXISToken) ? LEXISToken : IdpToken);
         set { _expirioToken = value; if (value != null) ExchangedTokens["expirio"] = value; }
     }
 
+    [JsonIgnore]
     public string LEXISToken { get; set; }
 
     /// <inheritdoc />
+    [JsonIgnore]
+    public System.Security.Claims.ClaimsPrincipal? ClaimsPrincipal { get; set; }
+
+    /// <inheritdoc />
+    [JsonIgnore]
     public Dictionary<string, string> ExchangedTokens { get; } = new(StringComparer.OrdinalIgnoreCase);
 
     /// <inheritdoc />
@@ -139,36 +156,29 @@ public class HttpContextKeys : IHttpContextKeys
 
     public async Task<AdaptorUser> Authorize(ISshCertificateAuthorityService sshCertificateAuthorityService, IUserOrgService userOrgService, IExpirioService expirioService)
     {
-        _logger.LogInformation("[Authorize] Starting UserOrg authorization flow.");
+        _logger.LogDebug("[Authorize] Starting user authorization flow.");
 
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
-        var userLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, userOrgService, sshCertificateAuthorityService, this, expirioService, _logger);
         AdaptorUser user = null;
         try
         {
+            var provider = UserRoleSourceProviderResolver.Resolve(
+                null, userOrgService, sshCertificateAuthorityService, this, expirioService);
+
             var effectiveUserOrgToken = Context.GetExchangedToken("userorg");
-            if (JwtTokenIntrospectionConfiguration.IsEnabled)
-            {
-                bool useLexisToken = JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IsEnabled ||
-                                     (!string.IsNullOrEmpty(Context.LEXISToken) && Context.LEXISToken != Context.IdpToken);
-                _logger.LogInformation($"[Authorize] Using JWT introspection. UseLexisToken: {useLexisToken}");
-                user = await userLogic.HandleTokenAsApiKeyAuthenticationAsync(new LexisCredentials
-                {
-                    OpenIdLexisAccessToken = effectiveUserOrgToken ?? (useLexisToken ? Context.LEXISToken : (Context.IdpToken ?? Context.LEXISToken))
-                });
-            }
-            else if (LexisAuthenticationConfiguration.UseBearerAuth)
-            {
-                _logger.LogInformation("[Authorize] Using Bearer authentication for Lexis.");
-                user = await userLogic.HandleTokenAsApiKeyAuthenticationAsync(new LexisCredentials
-                {
-                    OpenIdLexisAccessToken = effectiveUserOrgToken ?? Context.LEXISToken
-                });
-            }
+            bool useLexisToken = JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IsEnabled ||
+                                 (!string.IsNullOrEmpty(Context.LEXISToken) && Context.LEXISToken != Context.IdpToken);
+            string? rawToken = effectiveUserOrgToken ?? (useLexisToken ? Context.LEXISToken : (Context.IdpToken ?? Context.LEXISToken));
+
+            user = await provider.ResolveAndSyncUserAsync(
+                Context.ClaimsPrincipal,
+                rawToken,
+                unitOfWork,
+                _logger);
             
             if(user != null)
             {
-                _logger.LogInformation($"[Authorize] Success. User: {user.Username}:{user.Email} (ID: {user.Id})");
+                _logger.LogInformation($"[Authorize] Success. User: {user.Username} (ID: {user.Id})");
                 _context.AdaptorUserId = user.Id;
                 _context.UserName = user.Username;
                 _context.Email = user.Email;
@@ -202,7 +212,7 @@ public class HttpContextKeys : IHttpContextKeys
             return cachedToken;
         }
 
-        _logger.LogInformation($"[SshCaExchange Request] URL: {tokenExchangeAddress}");
+        _logger.LogDebug($"[SshCaExchange Request] URL: {tokenExchangeAddress}");
         var clientId = JwtTokenIntrospectionConfiguration.TokenExchangeConfiguration.ClientId;
         var clientSecret = JwtTokenIntrospectionConfiguration.TokenExchangeConfiguration.ClientSecret;
 
@@ -284,7 +294,7 @@ public class HttpContextKeys : IHttpContextKeys
 
     private void LogRequestDetails(string url, Dictionary<string, string> form)
     {
-        _logger.LogDebug($"[SshCaExchange Details] URL: {url}, GrantType: {form["grant_type"]}, Audience: {form["audience"]}");
+        _logger.LogDebug($"[SshCaExchange Details] URL: {LogSanitizer.Sanitize(url)}, GrantType: {LogSanitizer.Sanitize(form["grant_type"])}, Audience: {LogSanitizer.Sanitize(form["audience"])}");
     }
 
     private class TokenResponse

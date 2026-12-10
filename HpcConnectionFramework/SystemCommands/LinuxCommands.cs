@@ -14,6 +14,9 @@ using HEAppE.HpcConnectionFramework.Configuration;
 using HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
 using Microsoft.Extensions.Logging;
 using Renci.SshNet;
+using HEAppE.Utils;
+using HEAppE.Utils.Validation;
+using HEAppE.HpcConnectionFramework.SchedulerAdapters;
 
 namespace HEAppE.HpcConnectionFramework.SystemCommands;
 
@@ -80,9 +83,9 @@ internal class LinuxCommands : ICommands
     public async Task<IEnumerable<string>> GetParametersFromGenericUserScriptAsync(object connectorClient, string userScriptPath)
     {
         var genericCommandParameters = new List<string>();
-        var shellCommand = $"cat {userScriptPath}";
+        var shellCommand = $"cat -- {SchedulerDataConvertor.ShellQuotePath(userScriptPath)}";
         var sshCommand = await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient), shellCommand, _logger);
-        _logger.LogInformation($"Get parameters of script \"{userScriptPath}\", command \"{sshCommand}\"");
+        _logger.LogInformation($"Get parameters of script \"{LogSanitizer.Sanitize(userScriptPath)}\", command \"{LogSanitizer.Sanitize(sshCommand)}\"");
 
         foreach (Match match in _genericParameterRegex.Value.Matches(sshCommand.Result))
             if (match.Success && match.Groups.Count == 2)
@@ -99,16 +102,33 @@ internal class LinuxCommands : ICommands
     /// <param name="hash">Hash</param>
     public async Task CopyJobDataFromTempAsync(object connectorClient, SubmittedJobInfo jobInfo, string localBasePath, string hash)
     {
+        if (!RemotePathGuard.IsTempDirectoryName(hash))
+            throw new InputValidationException("NotValidTempId", hash);
+
         string account = jobInfo.Specification.ClusterUser.Username;
         localBasePath = ExpandPath(localBasePath, jobInfo, account);
         var clusterConfig = ClusterRuntimeConfiguration.For(jobInfo.Specification.Cluster.CustomConfiguration);
-        var inputDirectory = $"{localBasePath}/{clusterConfig.InstanceIdentifierPath}/{clusterConfig.SubExecutionsPath}/{account}Temp/{hash}/.";
-        var outputDirectory = $"{localBasePath}/{clusterConfig.InstanceIdentifierPath}/{clusterConfig.SubExecutionsPath}/{account}/{jobInfo.Specification.Id}";
+        // Base path comes from trusted cluster configuration (may rely on shell expansion);
+        // only the request-derived segment is quoted.
+        var accountBase = $"{localBasePath}/{clusterConfig.InstanceIdentifierPath}/{clusterConfig.SubExecutionsPath}";
+        var tempDirectory = $"{accountBase}/{account}Temp/{SchedulerDataConvertor.ShellEscape(hash)}";
+        var inputDirectory = $"{tempDirectory}/.";
+        var outputDirectory = $"{accountBase}/{account}/{jobInfo.Specification.Id}";
+
+        // The copy script does not report a missing source; log it so an unknown temp code is visible.
+        var existsCommand = await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient),
+            $"if [ -d {tempDirectory} ]; then echo TEMP_EXISTS; else echo TEMP_MISSING; fi", _logger);
+        if (existsCommand.Result?.Contains("TEMP_EXISTS") != true)
+        {
+            _logger.LogWarning($"Temp directory \"{LogSanitizer.Sanitize(hash)}\" does not exist; nothing was copied to job directory \"{jobInfo.Specification.Id}\".");
+            return;
+        }
+
         var sshCommand = await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient),
             $"bash {clusterConfig.GetPathToScript(jobInfo.Project.AccountingString, _commandScripts.CopyDataFromTempCmdScriptName)} {inputDirectory} {outputDirectory}",
             _logger);
         _logger.LogInformation(
-            $"Temp data \"{hash}\" were copied to job directory \"{jobInfo.Specification.Id}\", result: \"{sshCommand.Result}\"");
+            $"Temp data \"{LogSanitizer.Sanitize(hash)}\" were copied to job directory \"{jobInfo.Specification.Id}\", result: \"{LogSanitizer.Sanitize(sshCommand.Result)}\"");
     }
 
     /// <summary>
@@ -120,19 +140,28 @@ internal class LinuxCommands : ICommands
     public async Task CopyJobDataToTempAsync(object connectorClient, SubmittedJobInfo jobInfo, string localBasePath, string hash,
         string path)
     {
+        if (!RemotePathGuard.IsTempDirectoryName(hash))
+            throw new InputValidationException("NotValidTempId", hash);
+        if (!RemotePathGuard.IsSafeRelativePath(path))
+            throw new InputValidationException("NotAllowedPath", path);
+        path = RemotePathGuard.NormalizeRelativePath(path);
+
         string account = jobInfo.Specification.ClusterUser.Username;
         localBasePath = ExpandPath(localBasePath, jobInfo, account);
         var clusterConfig = ClusterRuntimeConfiguration.For(jobInfo.Specification.Cluster.CustomConfiguration);
-        //if path is null or empty then all files and directories from ClusterLocalBasepath will be copied to hash directory
-        var inputDirectory = $"{localBasePath}/{clusterConfig.InstanceIdentifierPath}/{clusterConfig.SubExecutionsPath}/{account}/{jobInfo.Specification.Id}/{path}";
-        inputDirectory += string.IsNullOrEmpty(path) ? "." : string.Empty;
-        var outputDirectory = $"{localBasePath}/{clusterConfig.InstanceIdentifierPath}/{clusterConfig.SubExecutionsPath}/{account}Temp/{hash}";
+        // Base path comes from trusted cluster configuration (may rely on shell expansion);
+        // only the request-derived segments are quoted.
+        var accountBase = $"{localBasePath}/{clusterConfig.InstanceIdentifierPath}/{clusterConfig.SubExecutionsPath}";
+        //if path is null or empty then all files and directories from the job directory will be copied to the temp directory
+        var inputDirectory = $"{accountBase}/{account}/{jobInfo.Specification.Id}/" +
+                             (string.IsNullOrEmpty(path) ? "." : SchedulerDataConvertor.ShellEscape(path));
+        var outputDirectory = $"{accountBase}/{account}Temp/{SchedulerDataConvertor.ShellEscape(hash)}";
 
         var sshCommand = await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient),
             $"bash {clusterConfig.GetPathToScript(jobInfo.Project.AccountingString, _commandScripts.CopyDataToTempCmdScriptName)} {inputDirectory} {outputDirectory}",
             _logger);
         _logger.LogInformation(
-            $"Job data \"{jobInfo.Specification.Id}/{path}\" were copied to temp directory \"{hash}\", result: \"{sshCommand.Result}\"");
+            $"Job data \"{jobInfo.Specification.Id}/{LogSanitizer.Sanitize(path)}\" were copied to temp directory \"{LogSanitizer.Sanitize(hash)}\", result: \"{LogSanitizer.Sanitize(sshCommand.Result)}\"");
     }
 
     /// <summary>
@@ -216,7 +245,7 @@ internal class LinuxCommands : ICommands
                 $"bash {clusterConfig4.GetPathToScript(jobInfo.Project.AccountingString, _commandScripts.CreateJobDirectoryCmdScriptName)} {localBasePath} {clusterConfig4.InstanceIdentifierPath}/{clusterConfig4.SubExecutionsPath} {account}/{jobInfo.Specification.Id}/{task.Specification.Id}{subdirectoryPath} {(sharedAccountsPoolMode ? "true" : "false")};");
         }
 
-        _logger.LogInformation($"Create job directory command: \"{cmdBuilder}\"");
+        _logger.LogInformation($"Create job directory command: \"{LogSanitizer.Sanitize(cmdBuilder)}\"");
         
         var sshCommand =
             await SshCommandUtils.RunSshCommandAsync(new SshClientAdapter((SshClient)connectorClient), cmdBuilder.ToString(), _logger);
@@ -290,7 +319,18 @@ internal class LinuxCommands : ICommands
         
         var repoUrl = clusterConfig.Scripts.ClusterScriptsRepository;
         var branch = clusterConfig.Scripts.ClusterScriptsRepositoryBranch;
+        var pinnedCommit = clusterConfig.Scripts.ClusterScriptsRepositoryCommit?.Trim().ToLowerInvariant();
         var sedReplacement = $"{localBasepath}/{clusterConfig.InstanceIdentifierPath}/{clusterConfig.SubExecutionsPath}/{account}";
+
+        if (!IsSafeGitRepositoryUrl(repoUrl) || !IsSafeGitBranch(branch) ||
+            (!string.IsNullOrEmpty(pinnedCommit) && !GitCommitRegex.IsMatch(pinnedCommit)))
+        {
+            _logger.LogError("Cluster scripts repository URL, branch or pinned commit has an invalid format; initialization skipped.");
+            return false;
+        }
+
+        if (string.IsNullOrEmpty(pinnedCommit))
+            _logger.LogWarning("Cluster scripts are not pinned to a commit (ClusterScriptsRepositoryCommit); the head of branch {Branch} will be installed.", branch);
 
         if (clusterConfig.SyncScriptsViaSftp)
         {
@@ -298,39 +338,65 @@ internal class LinuxCommands : ICommands
                 (SshClient)schedulerConnectionConnection,
                 repoUrl,
                 branch,
+                pinnedCommit,
                 bashSafeRootDir,
                 rootDir,
                 sedReplacement,
                 overwriteExistingProjectRootDirectory);
         }
 
+        var qBranch = SchedulerDataConvertor.ShellEscape(branch);
+        var qRepoUrl = SchedulerDataConvertor.ShellEscape(repoUrl);
         var cmdBuilder = new StringBuilder();
         cmdBuilder.Append($@"mkdir -p {bashSafeRootDir} && cd {bashSafeRootDir} && ");
         cmdBuilder.Append($@"
             UPDATE_NEEDED=0;
-            REPO_DIR="".repo_cache"";
+            REPO_DIR="".repo_cache"";");
+        if (!string.IsNullOrEmpty(pinnedCommit))
+        {
+            // Pinned mode: check out exactly the configured commit and verify it
+            cmdBuilder.Append($@"
             if [ ! -d ""$REPO_DIR""/.git ]; then
                 rm -rf ""$REPO_DIR"";
-                git clone --single-branch -b {branch} --quiet {repoUrl} ""$REPO_DIR"" 2>&1 || {{ echo ""GIT_ERROR""; exit 1; }};
+                git clone --single-branch -b {qBranch} --quiet -- {qRepoUrl} ""$REPO_DIR"" 2>&1 || {{ echo ""GIT_ERROR""; exit 1; }};
+                UPDATE_NEEDED=1;
+            fi;
+            cd ""$REPO_DIR"" &&
+            OLD_HASH=$(git rev-parse HEAD) &&
+            {{ git cat-file -e '{pinnedCommit}^{{commit}}' 2>/dev/null || git fetch --quiet origin {qBranch}; }} &&
+            git -c advice.detachedHead=false checkout --quiet --detach '{pinnedCommit}' || {{ echo ""GIT_ERROR""; exit 1; }};
+            NEW_HASH=$(git rev-parse HEAD);
+            case ""$NEW_HASH"" in '{pinnedCommit}'*) ;; *) echo ""GIT_PIN_MISMATCH""; exit 1;; esac;
+            if [ ""$OLD_HASH"" != ""$NEW_HASH"" ]; then UPDATE_NEEDED=1; fi;
+            cd - > /dev/null;");
+        }
+        else
+        {
+        cmdBuilder.Append($@"
+            if [ ! -d ""$REPO_DIR""/.git ]; then
+                rm -rf ""$REPO_DIR"";
+                git clone --single-branch -b {qBranch} --quiet -- {qRepoUrl} ""$REPO_DIR"" 2>&1 || {{ echo ""GIT_ERROR""; exit 1; }};
                 UPDATE_NEEDED=1;
             else
                 cd ""$REPO_DIR"" && 
                 ACTIVE_BRANCH=$(git rev-parse --abbrev-ref HEAD) &&
-                if [ ""$ACTIVE_BRANCH"" != ""{branch}"" ]; then
+                if [ ""$ACTIVE_BRANCH"" != {qBranch} ]; then
                     cd - > /dev/null;
                     rm -rf ""$REPO_DIR"";
-                    git clone --single-branch -b {branch} --quiet {repoUrl} ""$REPO_DIR"" 2>&1 || {{ echo ""GIT_ERROR""; exit 1; }};
+                    git clone --single-branch -b {qBranch} --quiet -- {qRepoUrl} ""$REPO_DIR"" 2>&1 || {{ echo ""GIT_ERROR""; exit 1; }};
                     UPDATE_NEEDED=1;
                 else
                     LOCAL_HASH=$(git rev-parse HEAD) &&
-                    git pull origin {branch} --quiet && 
+                    git pull --quiet origin {qBranch} && 
                     NEW_HASH=$(git rev-parse HEAD);
                     if [ ""$LOCAL_HASH"" != ""$NEW_HASH"" ]; then
                         UPDATE_NEEDED=1;
                     fi;
                     cd - > /dev/null;
                 fi;
-            fi;
+            fi;");
+        }
+        cmdBuilder.Append($@"
             if [ ! -d "".key_scripts"" ]; then UPDATE_NEEDED=1; fi;
             if [ ""$UPDATE_NEEDED"" -eq 1 ]; then
                 SOURCE_PATH=$(find ""$REPO_DIR""/HPC -maxdepth 1 -type d -name "".key_scripts"" 2>/dev/null | head -n 1);
@@ -372,6 +438,7 @@ internal class LinuxCommands : ICommands
         SshClient sshClient,
         string repoUrl,
         string branch,
+        string pinnedCommit,
         string bashSafeRootDir,
         string rootDir,
         string sedReplacement,
@@ -380,8 +447,14 @@ internal class LinuxCommands : ICommands
         try
         {
             // 1. Clone or pull git repo locally on HEAppE server
-            var localRepoPath = await CloneOrUpdateRepositoryLocallyAsync(repoUrl, branch);
+            var localRepoPath = await CloneOrUpdateRepositoryLocallyAsync(repoUrl, branch, pinnedCommit);
             var localCommitHash = await GetLocalGitCommitHashAsync(localRepoPath);
+            if (!string.IsNullOrEmpty(pinnedCommit) &&
+                (localCommitHash == null || !localCommitHash.StartsWith(pinnedCommit, StringComparison.OrdinalIgnoreCase)))
+            {
+                _logger.LogError("Local cluster scripts checkout does not match the pinned commit; upload skipped.");
+                return false;
+            }
             var localKeyScriptsPath = FindKeyScriptsDirectory(localRepoPath);
 
             if (localKeyScriptsPath == null)
@@ -450,7 +523,7 @@ internal class LinuxCommands : ICommands
             try
             {
                 using var sftpClient = new SftpClient(sshClient.ConnectionInfo);
-                sftpClient.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+                sftpClient.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
                 sftpClient.Connect();
 
                 foreach (var kvp in preparedFiles)
@@ -533,7 +606,7 @@ internal class LinuxCommands : ICommands
         }
     }
 
-    private async Task<string> CloneOrUpdateRepositoryLocallyAsync(string repoUrl, string branch)
+    private async Task<string> CloneOrUpdateRepositoryLocallyAsync(string repoUrl, string branch, string pinnedCommit = null)
     {
         var urlBytes = Encoding.UTF8.GetBytes(repoUrl);
         var urlHash = string.Concat(SHA256.HashData(urlBytes).Select(b => b.ToString("x2")));
@@ -565,6 +638,7 @@ internal class LinuxCommands : ICommands
             startInfo.ArgumentList.Add("--single-branch");
             startInfo.ArgumentList.Add("-b");
             startInfo.ArgumentList.Add(branch);
+            startInfo.ArgumentList.Add("--");
             startInfo.ArgumentList.Add(repoUrl);
             startInfo.ArgumentList.Add(".");
             // nosemgrep: security_code_scan.SCS0001-1 - ArgumentList is used safely
@@ -576,6 +650,12 @@ internal class LinuxCommands : ICommands
                 var error = await process.StandardError.ReadToEndAsync();
                 throw new Exception($"Failed to clone git repository on HEAppE server: {SanitizeUrl(error)}");
             }
+        }
+        else if (!string.IsNullOrEmpty(pinnedCommit))
+        {
+            // Pinned: fetch only when the commit is not yet present; checkout happens below
+            if (await RunLocalGitAsync(tempCacheDir, "cat-file", "-e", pinnedCommit + "^{commit}") != 0)
+                await RunLocalGitAsync(tempCacheDir, "fetch", "--quiet", "origin", branch);
         }
         else
         {
@@ -601,18 +681,62 @@ internal class LinuxCommands : ICommands
                 var error = await process.StandardError.ReadToEndAsync();
                 _logger.LogWarning($"Failed to pull git repository: {SanitizeUrl(error)}. Cleaning directory and re-cloning.");
                 Directory.Delete(tempCacheDir, true);
-                return await CloneOrUpdateRepositoryLocallyAsync(repoUrl, branch);
+                return await CloneOrUpdateRepositoryLocallyAsync(repoUrl, branch, pinnedCommit);
             }
+        }
+
+        if (!string.IsNullOrEmpty(pinnedCommit) &&
+            await RunLocalGitAsync(tempCacheDir, "-c", "advice.detachedHead=false", "checkout", "--quiet", "--detach", pinnedCommit) != 0)
+        {
+            throw new Exception("Failed to check out the pinned cluster scripts commit on HEAppE server.");
         }
 
         return tempCacheDir;
     }
 
-    private static string SanitizeUrl(string input)
+    private static async Task<int> RunLocalGitAsync(string workingDirectory, params string[] arguments)
     {
-        if (string.IsNullOrEmpty(input)) return input;
-        return Regex.Replace(input, @"(?<=https?://)[^@]+@", "***:***@");
+        var startInfo = new ProcessStartInfo
+        {
+            FileName = "git",
+            WorkingDirectory = workingDirectory,
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+        foreach (var argument in arguments) startInfo.ArgumentList.Add(argument);
+        // nosemgrep: security_code_scan.SCS0001-1 - ArgumentList is used safely
+        using var process = Process.Start(startInfo); // nosemgrep
+        if (process == null) return -1;
+        await process.StandardOutput.ReadToEndAsync();
+        await process.StandardError.ReadToEndAsync();
+        await process.WaitForExitAsync();
+        return process.ExitCode;
     }
+
+    private static readonly Regex GitCommitRegex = new(@"^[0-9a-f]{7,40}$", RegexOptions.Compiled);
+    private static readonly Regex GitBranchRegex = new(@"^[A-Za-z0-9][A-Za-z0-9._/\-]{0,199}$", RegexOptions.Compiled);
+
+    internal static bool IsSafeGitBranch(string branch) =>
+        !string.IsNullOrEmpty(branch) && GitBranchRegex.IsMatch(branch) && !branch.Contains("..");
+
+    internal static bool IsSafeGitRepositoryUrl(string repoUrl)
+    {
+        if (string.IsNullOrWhiteSpace(repoUrl) || repoUrl.StartsWith('-') || repoUrl.Any(c => char.IsControl(c) || char.IsWhiteSpace(c)))
+            return false;
+        // The URL is always passed quoted and after "--", so this only rejects option-like values
+        // and transports that can run commands (e.g. "ext::").
+        return repoUrl.StartsWith("https://", StringComparison.OrdinalIgnoreCase) ||
+               repoUrl.StartsWith("http://", StringComparison.OrdinalIgnoreCase) ||
+               repoUrl.StartsWith("ssh://", StringComparison.OrdinalIgnoreCase) ||
+               repoUrl.StartsWith("git://", StringComparison.OrdinalIgnoreCase) ||
+               repoUrl.StartsWith("file:///", StringComparison.OrdinalIgnoreCase) ||
+               Regex.IsMatch(repoUrl, @"^/[A-Za-z0-9._/~-]+$") ||
+               Regex.IsMatch(repoUrl, @"^[A-Za-z0-9._-]+@[A-Za-z0-9.-]+:[A-Za-z0-9._/~-]+$");
+    }
+
+    private static string SanitizeUrl(string input) => HEAppE.Utils.LogSanitizer.SanitizeUrl(input);
 
     private async Task<string> GetLocalGitCommitHashAsync(string localRepoPath)
     {
