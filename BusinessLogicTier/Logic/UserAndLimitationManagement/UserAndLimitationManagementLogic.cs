@@ -548,7 +548,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         }
     }
 
-    public async Task<AdaptorUser> HandleTokenAsApiKeyAuthenticationAsync(LexisCredentials lexisCredentials)
+    public async Task<AdaptorUser> HandleTokenAsApiKeyAuthenticationAsync(LexisCredentials lexisCredentials, string verifiedSub = null)
     {
         try
         {
@@ -572,7 +572,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             }
 
             _logger.LogDebug($"LEXIS AAI: User \"{username}\" wants to authenticate to the system.");
-            return await GetOrRegisterLexisCredentialsAsync(result);
+            return await GetOrRegisterLexisCredentialsAsync(result, verifiedSub);
         }
         catch (HttpRequestException )
         {
@@ -607,7 +607,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     ///     eliminating row-lock contention under concurrent bearer-token requests.
     ///     Uses a lean async DB query (groups + project only, no clusters/templates/users).
     /// </summary>
-    private async Task<AdaptorUser> GetOrRegisterLexisCredentialsAsync(UserInfoExtendedModel lexisUser)
+    private async Task<AdaptorUser> GetOrRegisterLexisCredentialsAsync(UserInfoExtendedModel lexisUser, string verifiedSub = null)
     {
         var lexisProjects = (lexisUser.SystemRoles ?? Enumerable.Empty<UserSystemRoleExtendedModel>())
             .Where(w => !string.IsNullOrEmpty(w.ProjectShortName))
@@ -632,19 +632,25 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             throw new AuthenticationTypeException("MissingEmailInUserInfoFromUserOrg");
         }
 
-        var idpSid = !string.IsNullOrEmpty(lexisUser.KeycloakSid)
+        var userOrgSubject = !string.IsNullOrEmpty(lexisUser.KeycloakSid)
             ? lexisUser.KeycloakSid
             : (lexisUser.Id != Guid.Empty
                 ? lexisUser.Id.ToString()
                 : lexisUser.SystemRoles?.FirstOrDefault(r => !string.IsNullOrEmpty(r.IdpUserId))?.IdpUserId);
-        AdaptorUser user = !string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString()
-            ? await _unitOfWork.AdaptorUserRepository.GetByIdpSidIgnoreQueryFiltersAsync(idpSid)
-            : null;
-        
+
+        // The sub of an introspected token is the primary key. The subject reported by UserOrg stays as a
+        // fallback so that accounts linked before this change, and flows without introspection, keep working.
+        bool hasVerifiedSub = ExternalIdentityLinker.HasSubject(verifiedSub);
+        AdaptorUser user = await ExternalIdentityLinker.FindUserBySubjectsAsync(
+            verifiedSub, userOrgSubject, _unitOfWork, _logger, "UserOrg:");
+
+        // Subject stored on new accounts and on accounts that have none yet
+        var idpSub = hasVerifiedSub ? verifiedSub : userOrgSubject;
+
         string username = lexisUser.UserName;
         if (string.IsNullOrEmpty(username))
         {
-            username = idpSid;
+            username = !string.IsNullOrEmpty(userOrgSubject) ? userOrgSubject : idpSub;
         }
 
         if (user is null)
@@ -655,9 +661,9 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             if (user != null) EnsureExternalIdentityMayLink(user, "UserOrg", lexisUser.Email);
             if (user != null)
             {
-                if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+                if (!string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
                 {
-                    user.IdpSid = idpSid;
+                    user.IdpSub = idpSub;
                 }
                 user = UpdateUser(user, user.Username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
             }
@@ -666,17 +672,17 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                 try 
                 {
                     user = CreateUser(username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
-                    if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+                    if (!string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
                     {
-                        user.IdpSid = idpSid;
+                        user.IdpSub = idpSub;
                         _unitOfWork.AdaptorUserRepository.Update(user);
                         _unitOfWork.Save();
                     }
                 }
                 catch (Exception)
                 {
-                    user = !string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString()
-                        ? await _unitOfWork.AdaptorUserRepository.GetByIdpSidIgnoreQueryFiltersAsync(idpSid)
+                    user = !string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString()
+                        ? await _unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(idpSub)
                         : null;
                     if (user is null)
                     {
@@ -684,9 +690,9 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                         if (user is null) throw;
                         EnsureExternalIdentityMayLink(user, "UserOrg", lexisUser.Email);
                         
-                        if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+                        if (!string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
                         {
-                            user.IdpSid = idpSid;
+                            user.IdpSub = idpSub;
                         }
                         user = UpdateUser(user, user.Username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
                     }
@@ -696,10 +702,10 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         else
         {
             user = UpdateUser(user, user.Username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
-            if ((string.IsNullOrEmpty(user.IdpSid) || user.IdpSid == Guid.Empty.ToString()) &&
-                !string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+            if ((string.IsNullOrEmpty(user.IdpSub) || user.IdpSub == Guid.Empty.ToString()) &&
+                !string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
             {
-                user.IdpSid = idpSid;
+                user.IdpSub = idpSub;
                 user.ModifiedAt = changedTime;
                 _unitOfWork.AdaptorUserRepository.Update(user);
                 _unitOfWork.Save();

@@ -333,4 +333,22 @@ public class TaskQualityOfServiceTests
 
         mockAdapter.VerifySet(a => a.QualityOfService = "node-qos", Times.Once());
     }
+
+    [Fact]
+    public void ConvertToAdminSubmittedJobInfoExt_Submitter_ReturnsIdpSubAndDeprecatedIdpSid()
+    {
+        var jobInfo = new SubmittedJobInfo
+        {
+            Id = 1,
+            Submitter = new AdaptorUser { Id = 7, Username = "jdoe", IdpSub = "sub-guid-1" },
+            Tasks = new List<SubmittedTaskInfo>()
+        };
+
+        var adminJob = jobInfo.ConvertToAdminSubmittedJobInfoExt();
+
+        adminJob.Submitter.IdpSub.Should().Be("sub-guid-1");
+#pragma warning disable CS0618
+        adminJob.Submitter.IdpSid.Should().Be("sub-guid-1");
+#pragma warning restore CS0618
+    }
 }

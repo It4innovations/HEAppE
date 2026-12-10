@@ -42,7 +42,8 @@ namespace HEAppE.RestApi.Logging
             ApplyRequestSizeLimit(context);
 
             var (userId, userName, email) = await ExtractUserInfo(context, httpContextKeys, userOrgService, expirioService);
-            var userSub = httpContextKeys.Context.CurrentUser?.IdpSid ?? httpContextKeys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value;
+            var userSub = httpContextKeys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value ?? httpContextKeys.Context.CurrentUser?.IdpSub;
+            var userSid = httpContextKeys.Context.ClaimsPrincipal?.FindFirst("sid")?.Value;
             var jobId = await ExtractJobId(context);
 
             if (userId <= 0 && string.IsNullOrEmpty(userName))
@@ -54,9 +55,10 @@ namespace HEAppE.RestApi.Logging
             if (!string.IsNullOrEmpty(userName)) context.Items["UserName"] = userName;
             if (!string.IsNullOrEmpty(email)) context.Items["UserEmail"] = email;
             if (!string.IsNullOrEmpty(userSub)) context.Items["UserSub"] = userSub;
+            if (!string.IsNullOrEmpty(userSid)) context.Items["UserSid"] = userSid;
             if (jobId.HasValue) context.Items["JobId"] = jobId.Value;
 
-            LoggingUtils.AddUserPropertiesToLogThreadContext(userId, userName, email, userSub);
+            LoggingUtils.AddUserPropertiesToLogThreadContext(userId, userName, email, userSub, userSid);
             if (jobId.HasValue)
             {
                 LoggingUtils.AddJobIdToLogThreadContext(jobId.Value);

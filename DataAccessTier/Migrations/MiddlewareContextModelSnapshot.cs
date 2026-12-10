@@ -1768,9 +1768,10 @@ namespace HEAppE.DataAccessTier.Migrations
                         .HasMaxLength(250)
                         .HasColumnType("nvarchar(250)");
 
-                    b.Property<string>("IdpSid")
+                    b.Property<string>("IdpSub")
                         .HasMaxLength(250)
-                        .HasColumnType("nvarchar(250)");
+                        .HasColumnType("nvarchar(250)")
+                        .HasColumnName("IdpSid");
 
                     b.Property<bool>("IsBlocked")
                         .HasColumnType("bit");
@@ -1806,7 +1807,7 @@ namespace HEAppE.DataAccessTier.Migrations
                     b.HasIndex("Email")
                         .HasFilter("[IsDeleted] = 0 AND [Email] IS NOT NULL");
 
-                    b.HasIndex("IdpSid")
+                    b.HasIndex("IdpSub")
                         .HasFilter("[IsDeleted] = 0 AND [IdpSid] IS NOT NULL");
 
                     b.HasIndex("IsDeleted")

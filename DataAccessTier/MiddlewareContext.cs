@@ -360,7 +360,7 @@ public class MiddlewareContext : DbContext
             .HasFilter("[IsDeleted] = 0 AND [Email] IS NOT NULL");
 
         modelBuilder.Entity<AdaptorUser>()
-            .HasIndex(u => u.IdpSid)
+            .HasIndex(u => u.IdpSub)
             .HasFilter("[IsDeleted] = 0 AND [IdpSid] IS NOT NULL");
 
         modelBuilder.Entity<AdaptorUser>()

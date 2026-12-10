@@ -11,16 +11,18 @@ namespace HEAppE.RestApi.IntegrationTests.Common;
 public class UserContextPropertyConverterTests
 {
     [Theory]
-    [InlineData(5L, "userorg", null, "5 userorg -")]
-    [InlineData(7L, "jdoe", "a1b2-c3", "7 jdoe a1b2-c3")]
-    [InlineData(7L, null, "a1b2-c3", "7 - a1b2-c3")]
-    public void Convert_AuthenticatedUser_WritesMissingValuesAsDash(long userId, string? userName, string? userSub, string expected)
+    [InlineData(5L, "userorg", null, null, "5 userorg sub:- sid:-")]
+    [InlineData(7L, "jdoe", "a1b2-c3", "s9-x1", "7 jdoe sub:a1b2-c3 sid:s9-x1")]
+    [InlineData(7L, "jdoe", "a1b2-c3", null, "7 jdoe sub:a1b2-c3 sid:-")]
+    [InlineData(7L, null, "a1b2-c3", "s9-x1", "7 - sub:a1b2-c3 sid:s9-x1")]
+    public void Convert_AuthenticatedUser_WritesMissingValuesAsDash(long userId, string? userName, string? userSub, string? userSid, string expected)
     {
         var properties = new PropertiesDictionary
         {
             ["userId"] = userId,
             ["userName"] = userName,
             ["userSub"] = userSub,
+            ["userSid"] = userSid,
             ["userEmail"] = "j@doe.cz"
         };
 
@@ -30,13 +32,21 @@ public class UserContextPropertyConverterTests
     [Fact]
     public void Convert_UnauthenticatedUserAction_WritesAnonymous()
     {
-        Render(new PropertiesDictionary { ["isUserAction"] = "true" }).Should().Be("0 ANONYMOUS ANONYMOUS");
+        Render(new PropertiesDictionary { ["isUserAction"] = "true" }).Should().Be("0 ANONYMOUS sub:- sid:-");
     }
 
     [Fact]
     public void Convert_SystemEvent_WritesSystem()
     {
-        Render(new PropertiesDictionary()).Should().Be("SYSTEM");
+        Render(new PropertiesDictionary()).Should().Be("SYSTEM sub:- sid:-");
+    }
+
+    [Fact]
+    public void Convert_ClaimWithLineBreak_CannotStartNewLogLine()
+    {
+        var properties = new PropertiesDictionary { ["userSub"] = "a1\r\nINFO forged", ["userSid"] = "s9" };
+
+        Render(properties).Should().Be("0 - sub:a1INFO forged sid:s9");
     }
 
     private static string Render(PropertiesDictionary properties)

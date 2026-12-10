@@ -150,7 +150,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         SetupMockProjectAndGroup("proj01", 101, 201);
 
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("keycloak-user-guid-1234"))
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("keycloak-user-guid-1234"))
             .ReturnsAsync((AdaptorUser?)null);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser01"))
             .ReturnsAsync((AdaptorUser?)null);
@@ -163,7 +163,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         user.Should().NotBeNull();
         user.Username.Should().Be("testuser01");
         user.Email.Should().Be("testuser@example.com");
-        user.IdpSid.Should().Be("keycloak-user-guid-1234");
+        user.IdpSub.Should().Be("keycloak-user-guid-1234");
         user.UserType.Should().Be(AdaptorUserType.OpenId);
 
         _mockUserRepo.Verify(r => r.Insert(It.Is<AdaptorUser>(u => u.Username == "testuser01")), Times.Once);
@@ -182,7 +182,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         SetupMockProjectAndGroup("proj01", 101, 201);
 
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("sub-guid-123"))
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("sub-guid-123"))
             .ReturnsAsync((AdaptorUser?)null);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("fallbackuser@example.com"))
             .ReturnsAsync((AdaptorUser?)null);
@@ -206,7 +206,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         SetupMockProjectAndGroup("proj01", 101, 201);
 
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("sub-guid-456"))
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("sub-guid-456"))
             .ReturnsAsync((AdaptorUser?)null);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("sub-guid-456"))
             .ReturnsAsync((AdaptorUser?)null);
@@ -268,8 +268,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("blocked_user"))
             .ReturnsAsync(blockedUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { blockedUser.IdpSid = "test-sub"; return blockedUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { blockedUser.IdpSub = "test-sub"; return blockedUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -296,11 +296,11 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
             Id = 42,
             Username = "existing_user",
             Email = "old_email@example.com",
-            IdpSid = "old-sub-guid",
+            IdpSub = "old-sub-guid",
             AdaptorUserUserGroupRoles = new List<AdaptorUserUserGroupRole>()
         };
 
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("new-sub-guid"))
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("new-sub-guid"))
             .ReturnsAsync((AdaptorUser?)null);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("existing_user"))
             .ReturnsAsync(existingUser);
@@ -309,7 +309,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
 
         user.Email.Should().Be("new_email@example.com");
-        user.IdpSid.Should().Be("new-sub-guid");
+        user.IdpSub.Should().Be("new-sub-guid");
         _mockUserRepo.Verify(r => r.Update(existingUser), Times.Once);
     }
 
@@ -331,12 +331,12 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
             Id = 42,
             Username = "existing_user",
             Email = "old_email@example.com",
-            IdpSid = "old-sub-guid",
+            IdpSub = "old-sub-guid",
             UserType = AdaptorUserType.OpenId,
             AdaptorUserUserGroupRoles = new List<AdaptorUserUserGroupRole>()
         };
 
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("new-sub-guid"))
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("new-sub-guid"))
             .ReturnsAsync((AdaptorUser?)null);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("existing_user"))
             .ReturnsAsync(existingUser);
@@ -345,7 +345,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
 
         await act.Should().ThrowAsync<AuthenticationTypeException>();
-        existingUser.IdpSid.Should().Be("old-sub-guid");
+        existingUser.IdpSub.Should().Be("old-sub-guid");
         _mockUserRepo.Verify(r => r.Update(It.IsAny<AdaptorUser>()), Times.Never);
     }
 
@@ -362,7 +362,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         }));
 
         var localAdmin = new AdaptorUser { Id = 1, Username = "admin", UserType = AdaptorUserType.Default };
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("attacker-sub"))
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("attacker-sub"))
             .ReturnsAsync((AdaptorUser?)null);
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("admin"))
             .ReturnsAsync(localAdmin);
@@ -371,7 +371,7 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
 
         await act.Should().ThrowAsync<AuthenticationTypeException>();
-        localAdmin.IdpSid.Should().BeNull();
+        localAdmin.IdpSub.Should().BeNull();
     }
 
     [Fact]
@@ -420,8 +420,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -454,8 +454,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser01"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -488,8 +488,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -523,8 +523,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -563,8 +563,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -598,8 +598,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -631,8 +631,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -669,8 +669,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("testuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -702,8 +702,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("dbuser"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -733,8 +733,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("unassigned_user"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -762,8 +762,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("unassigned_user"))
             .ReturnsAsync(existingUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { existingUser.IdpSid = "test-sub"; return existingUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { existingUser.IdpSub = "test-sub"; return existingUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
@@ -789,8 +789,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
         _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("blocked_user"))
             .ReturnsAsync(blockedUser);
-        _mockUserRepo.Setup(r => r.GetByIdpSidIgnoreQueryFiltersAsync("test-sub"))
-            .ReturnsAsync(() => { blockedUser.IdpSid = "test-sub"; return blockedUser; });
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("test-sub"))
+            .ReturnsAsync(() => { blockedUser.IdpSub = "test-sub"; return blockedUser; });
 
         var provider = new DatabaseUserRoleSourceProvider();
         var act = () => provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);

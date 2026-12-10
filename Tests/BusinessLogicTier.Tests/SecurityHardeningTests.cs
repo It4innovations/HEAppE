@@ -2,7 +2,10 @@ using System;
 using System.Collections.Generic;
 using System.Security.Cryptography;
 using System.Text;
+using System.Threading.Tasks;
 using HEAppE.BusinessLogicTier.AuthMiddleware;
+using HEAppE.DataAccessTier.IRepository.UserAndLimitationManagement;
+using HEAppE.DataAccessTier.UnitOfWork;
 using HEAppE.DomainObjects.UserAndLimitationManagement;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Enums;
 using HEAppE.HpcConnectionFramework.Configuration;
@@ -10,6 +13,8 @@ using HEAppE.HpcConnectionFramework.SchedulerAdapters;
 using HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
 using HEAppE.Utils.Security;
 using HEAppE.Utils.Validation;
+using Microsoft.Extensions.Logging.Abstractions;
+using Moq;
 using Xunit;
 
 namespace HEAppE.Tests.BusinessLogicTier;
@@ -193,8 +198,72 @@ public class ExternalIdentityLinkerTests
     [Fact]
     public void CanLink_NeverTakesOverLinkedOrLocalAccounts()
     {
-        ExternalIdentityLinker.CanLink(new AdaptorUser { UserType = AdaptorUserType.OpenId, IdpSid = null }).Should().BeTrue();
-        ExternalIdentityLinker.CanLink(new AdaptorUser { UserType = AdaptorUserType.OpenId, IdpSid = "other-sub" }).Should().BeFalse();
-        ExternalIdentityLinker.CanLink(new AdaptorUser { UserType = AdaptorUserType.Default, IdpSid = null }).Should().BeFalse();
+        ExternalIdentityLinker.CanLink(new AdaptorUser { UserType = AdaptorUserType.OpenId, IdpSub = null }).Should().BeTrue();
+        ExternalIdentityLinker.CanLink(new AdaptorUser { UserType = AdaptorUserType.OpenId, IdpSub = "other-sub" }).Should().BeFalse();
+        ExternalIdentityLinker.CanLink(new AdaptorUser { UserType = AdaptorUserType.Default, IdpSub = null }).Should().BeFalse();
+    }
+
+    [Fact]
+    public async Task FindUserBySubjectsAsync_VerifiedSubMatches_DoesNotUseDirectorySubject()
+    {
+        var bySub = new AdaptorUser { Id = 1, IdpSub = "token-sub" };
+        var (unitOfWork, repo) = Repository(("token-sub", bySub), ("directory-subject", new AdaptorUser { Id = 2 }));
+
+        var user = await ExternalIdentityLinker.FindUserBySubjectsAsync(
+            "token-sub", "directory-subject", unitOfWork, NullLogger.Instance, "Test:");
+
+        user.Should().BeSameAs(bySub);
+        repo.Verify(r => r.GetByIdpSubIgnoreQueryFiltersAsync("directory-subject"), Times.Never);
+    }
+
+    [Fact]
+    public async Task FindUserBySubjectsAsync_VerifiedSubUnknown_FallsBackToDirectorySubjectAndKeepsIt()
+    {
+        var legacy = new AdaptorUser { Id = 2, IdpSub = "directory-subject" };
+        var (unitOfWork, _) = Repository(("directory-subject", legacy));
+
+        var user = await ExternalIdentityLinker.FindUserBySubjectsAsync(
+            "token-sub", "directory-subject", unitOfWork, NullLogger.Instance, "Test:");
+
+        user.Should().BeSameAs(legacy);
+        legacy.IdpSub.Should().Be("directory-subject");
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData("")]
+    [InlineData("00000000-0000-0000-0000-000000000000")]
+    public async Task FindUserBySubjectsAsync_WithoutVerifiedSub_UsesDirectorySubjectOnly(string? verifiedSub)
+    {
+        var legacy = new AdaptorUser { Id = 2, IdpSub = "directory-subject" };
+        var (unitOfWork, repo) = Repository(("directory-subject", legacy));
+
+        var user = await ExternalIdentityLinker.FindUserBySubjectsAsync(
+            verifiedSub, "directory-subject", unitOfWork, NullLogger.Instance, "Test:");
+
+        user.Should().BeSameAs(legacy);
+        repo.Verify(r => r.GetByIdpSubIgnoreQueryFiltersAsync(It.IsAny<string>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task FindUserBySubjectsAsync_NoAccount_ReturnsNull()
+    {
+        var (unitOfWork, _) = Repository();
+
+        var user = await ExternalIdentityLinker.FindUserBySubjectsAsync(
+            "token-sub", "token-sub", unitOfWork, NullLogger.Instance, "Test:");
+
+        user.Should().BeNull();
+    }
+
+    private static (IUnitOfWork, Mock<IAdaptorUserRepository>) Repository(params (string Subject, AdaptorUser User)[] accounts)
+    {
+        var repo = new Mock<IAdaptorUserRepository>();
+        foreach (var (subject, account) in accounts)
+            repo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync(subject)).ReturnsAsync(account);
+
+        var unitOfWork = new Mock<IUnitOfWork>();
+        unitOfWork.Setup(u => u.AdaptorUserRepository).Returns(repo.Object);
+        return (unitOfWork.Object, repo);
     }
 }

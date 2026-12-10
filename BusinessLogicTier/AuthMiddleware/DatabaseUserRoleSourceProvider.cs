@@ -33,15 +33,15 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
                            ?? claimsPrincipal?.FindFirst("username")?.Value;
         string? email = claimsPrincipal?.FindFirst(ClaimTypes.Email)?.Value
                         ?? claimsPrincipal?.FindFirst("email")?.Value;
-        string? idpSid = claimsPrincipal?.FindFirst("sub")?.Value
+        string? idpSub = claimsPrincipal?.FindFirst("sub")?.Value
                          ?? claimsPrincipal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
 
         if (string.IsNullOrWhiteSpace(username))
         {
             if (!string.IsNullOrWhiteSpace(email))
                 username = email;
-            else if (!string.IsNullOrWhiteSpace(idpSid))
-                username = idpSid;
+            else if (!string.IsNullOrWhiteSpace(idpSub))
+                username = idpSub;
             else
                 throw new AuthenticationTypeException("InvalidToken");
         }
@@ -53,23 +53,23 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
         }
 
         var emailVerified = string.Equals(claimsPrincipal.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase);
-        var user = await ExternalIdentityLinker.FindUserAsync(idpSid, username, email, emailVerified,
+        var user = await ExternalIdentityLinker.FindUserAsync(idpSub, username, email, emailVerified,
             UserRoleSourceConfiguration.StrictIdentityLinking, unitOfWork, logger, "[DatabaseUserRoleSourceProvider]");
 
         if (user == null)
         {
             if (!DatabaseSourceConfiguration.AutoCreateUser)
             {
-                logger.LogWarning($"[DatabaseUserRoleSourceProvider] User with IdP sub '{LogSanitizer.Sanitize(idpSid)}' does not exist in HEAppE and AutoCreateUser is false.");
+                logger.LogWarning($"[DatabaseUserRoleSourceProvider] User with IdP sub '{LogSanitizer.Sanitize(idpSub)}' does not exist in HEAppE and AutoCreateUser is false.");
                 throw new AuthenticationTypeException("UserNotRegisteredInHEAppE", username);
             }
 
-            logger.LogInformation($"[DatabaseUserRoleSourceProvider] Creating new AdaptorUser for IdP sub '{LogSanitizer.Sanitize(idpSid)}'.");
+            logger.LogInformation($"[DatabaseUserRoleSourceProvider] Creating new AdaptorUser for IdP sub '{LogSanitizer.Sanitize(idpSub)}'.");
             user = new AdaptorUser
             {
                 Username = username,
                 Email = email ?? string.Empty,
-                IdpSid = idpSid,
+                IdpSub = idpSub,
                 CreatedAt = DateTime.UtcNow,
                 ModifiedAt = null,
                 UserType = AdaptorUserType.OpenId,
@@ -80,10 +80,10 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
             unitOfWork.AdaptorUserRepository.Insert(user);
             await unitOfWork.SaveAsync();
         }
-        else if (string.IsNullOrEmpty(user.IdpSid) && ExternalIdentityLinker.HasSubject(idpSid))
+        else if (string.IsNullOrEmpty(user.IdpSub) && ExternalIdentityLinker.HasSubject(idpSub))
         {
             // First sign-in of a pre-provisioned account: bind it to this subject
-            user.IdpSid = idpSid;
+            user.IdpSub = idpSub;
             user.ModifiedAt = DateTime.UtcNow;
             unitOfWork.AdaptorUserRepository.Update(user);
             await unitOfWork.SaveAsync();

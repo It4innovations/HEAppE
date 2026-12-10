@@ -132,7 +132,7 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
                 _httpContextKeys.Context.CurrentUser = user;
                 
                 // Add to LogContext early so Auth logs also get the user
-                HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(user.Id, user.Username, user.Email, user.IdpSid);
+                HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(user.Id, user.Username, user.Email, user.IdpSub);
                 
                 var isAnonymousEndpoint = Context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null;
                 if (isAnonymousEndpoint)

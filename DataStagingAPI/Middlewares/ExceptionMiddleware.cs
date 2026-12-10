@@ -229,11 +229,12 @@ public class ExceptionMiddleware
         string? userName = context.Items.TryGetValue("UserName", out var uNameObj) ? uNameObj?.ToString() : null;
         string? email = context.Items.TryGetValue("UserEmail", out var uEmailObj) ? uEmailObj?.ToString() : null;
         string? userSub = context.Items.TryGetValue("UserSub", out var uSubObj) ? uSubObj?.ToString() : null;
+        string? userSid = context.Items.TryGetValue("UserSid", out var uSidObj) ? uSidObj?.ToString() : null;
         long? jobId = context.Items.TryGetValue("JobId", out var jIdObj) && jIdObj is long jId ? jId : null;
 
         if (userId.HasValue || !string.IsNullOrEmpty(userName) || !string.IsNullOrEmpty(email) || !string.IsNullOrEmpty(userSub))
         {
-            HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(userId ?? 0, userName, email, userSub);
+            HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(userId ?? 0, userName, email, userSub, userSid);
         }
         if (jobId.HasValue)
         {
