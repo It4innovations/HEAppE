@@ -115,12 +115,17 @@ api:
         memory: 256Mi
         cpu: 250m
 
+  # -- HEAppE appsettings.json. Keys not listed fall back to the application defaults.
+  # Do not put secrets here (the content ends up in a ConfigMap); pass them through
+  # api.extraEnv from a Secret instead, e.g. TokenExchangeTargets__0__ClientSecret,
+  # MigrationSettings__EncryptionKey. The database connection string is set by the chart.
   appsettings:
     {
       "Logging": {
         "LogLevel": {
           "Default": "Information",
           "Microsoft": "Warning",
+          "System.Net.Http.HttpClient": "Warning",
           "Microsoft.Hosting.Lifetime": "Information"
         }
       },
@@ -165,13 +170,19 @@ api:
           "IsEnabled": false,
           "IntervalMinutes": 60
         },
-        "RoleAssignmentSyncCheck": 3600
+        "RoleAssignmentSyncCheck": 3600,
+        "ExternalServiceHealthMonitoringSettings": {
+          "IsEnabled": true,
+          "IntervalSeconds": 60,
+          "RetentionDays": 30
+        }
       },
       "BusinessLogicSettings": {
         "SharedAccountsPoolMode": true,
         "GeneratedFileTransferKeyLimitPerJob": 5,
         "ValidityOfTemporaryTransferKeysInHours": 24,
         "SessionExpirationInSeconds": 900,
+        "SessionLastAccessTimeUpdateIntervalInSeconds": 60,
         "HTTPRequestConnectionTimeoutInSeconds": 10,
         "AutoInitializeProjectCredentialsOnFirstUse": true
       },
@@ -195,11 +206,14 @@ api:
           "ConnectionPoolCleaningInterval": 60,
           "ConnectionPoolMaxUnusedInterval": 1800,
           "MaxConnectionsPerUser": 10,
-          "MaxSessionsPerConnection": 8
+          "MaxSessionsPerConnection": 8,
+          "ConnectionAcquireTimeoutMs": 30000
         },
         "SshClientSettings": {
           "ConnectionRetryAttempts": 3,
-          "ConnectionTimeout": 30000
+          "ConnectionTimeout": 30000,
+          "HostKeyFingerprints": {},
+          "RequireHostKeyPinning": false
         },
         "ScriptsSettings": {
           "ClusterScriptsRepository": "https://github.com/It4innovations/HEAppE-scripts.git",
@@ -212,6 +226,12 @@ api:
           "ScriptsBasePath": "~/.HEAppE",
           "EventualConsistencyRetryCount": 3,
           "EventualConsistencyRetryDelayMs": 1000,
+          "EnableCallback": false,
+          "CallbackUrl": "https://localhost:5000/heappe/JobManagement/TaskCallback",
+          "EnableGracefulTimeout": false,
+          "GracefulTimeoutSeconds": 30,
+          "SshCommandPrefix": "",
+          "SyncScriptsViaSftp": false,
           "CommandScriptsPathSettings": {
             "AddFiletransferKeyCmdScriptName": "add_key.sh",
             "RemoveFiletransferKeyCmdScriptName": "remove_key.sh",
@@ -248,6 +268,11 @@ api:
             "Endpoint": "*:/heappe/Management/*",
             "Period": "1m",
             "Limit": 120
+          },
+          {
+            "Endpoint": "post:/heappe/UserAndLimitationManagement/Authenticate*",
+            "Period": "1m",
+            "Limit": 20
           },
           {
             "Endpoint": "*:/heappe/UserAndLimitationManagement/*",
@@ -290,15 +315,50 @@ api:
         },
         "Projects": [],
         "HEAppEUserPrefix": "Open-Id_",
+        "UserRoleSource": {
+          "Provider": "UserOrg",
+          "StrictIdentityLinking": false,
+          "OpenIdClaims": {
+            "AutoCreateUser": true,
+            "UsernameClaim": "preferred_username",
+            "EmailClaim": "email",
+            "GroupClaimName": "groups",
+            "GroupRegexPattern": "^/(?:hpda/|heappe/)?(?:heappe-)?(?<project>[a-zA-Z0-9_-]+)-(?<role>[a-zA-Z0-9]+)$|^/(?:projects/|dss/)?(?<project>[a-zA-Z0-9_-]+)(?:/(?<role>[a-zA-Z0-9]+))?$",
+            "NotationPattern": "",
+            "DefaultRoles": [
+              "Submitter",
+              "Reporter"
+            ],
+            "AssignToAllActiveProjects": false,
+            "RoleMapping": {
+              "Submitter": [
+                "Submitter"
+              ],
+              "Manager": [
+                "Manager"
+              ],
+              "Reporter": [
+                "Reporter"
+              ]
+            }
+          },
+          "Database": {
+            "AutoCreateUser": true,
+            "AllowUnassignedUsers": false
+          }
+        },
         "LexisAuthenticationConfiguration": {
+          "ApiVersion": "auto",
           "UseBearerAuth": true,
           "BaseAddress": "https://api.lexis.example.com",
           "EndpointPrefix": "userorg",
           "ExtendedUserInfoEndpoint": "/api/UserInfo/Extended",
+          "ExtendedUserInfoV2Endpoint": "/api/v2/UserInfo/Extended",
           "CommandTemplatePermissions": "/api/Heappe/CommandTemplatePermissions/",
+          "CommandTemplatePermissionsV2Endpoint": "/api/Heappe/CommandTemplatePermissions/",
           "CheckCommandTemplatePermissions": false,
           "HEAppEGroupNamePrefix": "LEXIS ",
-          "HEAppEUserPrefix": "LEXIS_<USERNAME>",
+          "HEAppEUserPrefix": "LEXIS_",
           "RoleMapping": {
             "Submitter": "perm:heappe:exec",
             "Manager": "perm:heappe:manager"
@@ -308,8 +368,7 @@ api:
         "JwtTokenIntrospectionConfiguration": {
           "IsEnabled": true,
           "Authority": "",
-          #"ClientId": "Rather pass this together with the client secret bellow so it is nicely grouped together",
-          #"ClientSecret": "RATHER PASS THIS FROM ENV VARS THEN FROM CONFIGMAP!",
+          # "ClientId" and "ClientSecret" are injected from the "<fullname>-oidc" Secret, do not set them here.
           "RequireHttps": true,
           "ValidateIssuerName": true,
           "ValidateEndpoints": true,
@@ -323,6 +382,9 @@ api:
           "LexisTokenFlowConfiguration": {
             "IsEnabled": false,
             "UseExpirioServiceForTokenExchange": true,
+            "IntrospectLexisToken": false,
+            "Authority": "",
+            "IntrospectionEndpoint": "",
             "BaseUrl": "",
             "Realm": "",
             "Broker": "",
@@ -382,6 +444,96 @@ api:
           "Weekly": 14,
           "Monthly": 12
         }
+      },
+      "MigrationSettings": {
+        "EncryptionKey": ""
+      },
+      "RoleAssignments": {
+        "Administrators": [
+          "admin",
+          "sys_admin"
+        ],
+        "Maintainers": [
+          "sys_maintainer"
+        ],
+        "Submitters": [
+          "sys_submitter"
+        ],
+        "GroupReporters": [
+          "sys_reporter"
+        ],
+        "Reporters": [
+          "sys_reporter"
+        ],
+        "ManagementAdmins": [
+          "sys_mgmtadmin"
+        ],
+        "Managers": [
+          "sys_manager"
+        ]
+      },
+      "TokenExchangeTargets": [
+        {
+          "Name": "idp",
+          "IsEnabled": false,
+          "Strategy": "KeycloakBroker",
+          "Authority": "",
+          "ClientId": "heappe",
+          "ClientSecret": "",
+          "BrokerAlias": "target-idp",
+          "IntrospectSubjectToken": false,
+          "IntrospectionAuthority": "",
+          "IntrospectionEndpoint": "",
+          "IntrospectionClientId": "",
+          "IntrospectionClientSecret": "",
+          "SubjectTokenSource": "incoming",
+          "StoreAs": "idp",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PreAuth"
+        },
+        {
+          "Name": "sshca",
+          "IsEnabled": false,
+          "Strategy": "Rfc8693",
+          "ClientId": "",
+          "ClientSecret": "",
+          "Audience": "ssh-ca-service",
+          "SubjectTokenSource": "idp",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PostAuth",
+          "AutoExchangeCondition": "SshCaSettings:UseCertificateAuthorityForAuthentication"
+        },
+        {
+          "Name": "userorg",
+          "IsEnabled": false,
+          "Strategy": "Rfc8693",
+          "Authority": "",
+          "ClientId": "",
+          "ClientSecret": "",
+          "Audience": "userorg-service",
+          "SubjectTokenSource": "incoming",
+          "StoreAs": "userorg",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PostAuth"
+        },
+        {
+          "Name": "expirio",
+          "IsEnabled": false,
+          "Strategy": "Rfc8693",
+          "Authority": "",
+          "ClientId": "",
+          "ClientSecret": "",
+          "Audience": "expirio-service",
+          "SubjectTokenSource": "incoming",
+          "StoreAs": "expirio",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PreAuth"
+        }
+      ],
+      "VaultConnectorSettings": {
+        "VaultBaseAddress": "http://vaultagent:8100",
+        "ClusterVaultAuthenticationCredentialsPath": "v1/HEAppE/data/ClusterAuthenticationCredentials",
+        "ConnectionTimeoutInSeconds": 15
       }
     }
   
@@ -482,6 +634,10 @@ datastaging:
     ApplicationAPIConfiguration:
       AllowedHosts:
         - "http://localhost:8080"
+      # -- Client networks (CIDR) allowed to call the API; empty allows all
+      AllowedClientNetworks: []
+      # -- Proxy networks (CIDR) whose forwarded headers are trusted
+      TrustedProxyNetworks: []
       AuthenticationParamHeaderName: "AuthKey"
       AuthenticationToken: ""
       DeploymentConfiguration:

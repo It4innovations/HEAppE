@@ -113,6 +113,31 @@ relevant ones:
 Secrets such as the OIDC client secret are passed through Kubernetes Secrets and
 environment variables, not through `api.appsettings`, which ends up in a ConfigMap.
 
+### Application settings and token exchange
+
+`api.appsettings` mirrors `RestApi/appsettings.example.json` of the same HEAppE
+version; keys left out fall back to the application defaults. The database
+connection string and the introspection client credentials are injected by the
+chart and must not be set there.
+
+Token exchange is configured through `api.appsettings.TokenExchangeTargets`
+(targets `idp`, `sshca`, `userorg` and `expirio`, all disabled by default).
+Enable a target and fill in its endpoints in the values file, and pass its
+client secret from a Secret through `api.extraEnv` so it does not end up in the
+ConfigMap. The array index follows the order of the targets:
+
+```yaml
+api:
+  extraEnv:
+    - name: TokenExchangeTargets__0__ClientSecret
+      valueFrom:
+        secretKeyRef:
+          name: heappe-token-exchange
+          key: idpClientSecret
+```
+
+The same applies to `MigrationSettings__EncryptionKey` and any other secret value.
+
 ### SQL Server
 
 A single SQL Server instance runs as a StatefulSet with one persistent volume.
