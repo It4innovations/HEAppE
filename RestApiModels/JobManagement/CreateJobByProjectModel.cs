@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.JobManagement;
 /// </summary>
 [DataContract(Name = "CreateJobByProjectModel")]
 [Description("Model to create job by project")]
-public class CreateJobByProjectModel : SessionCodeModel
+public class CreateJobByProjectModel
 {
     /// <summary>
     /// Job specification model

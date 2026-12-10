@@ -360,12 +360,6 @@
   <data name="SchedulerException_NotValidType" xml:space="preserve">
     <value>Faktory plánovače s typem '{0}' neexistují.</value>
   </data>
-  <data name="SessionCodeNotValidException_Expired" xml:space="preserve">
-    <value>Kód relace '{0}' již vypršel k '{1}'.</value>
-  </data>
-  <data name="SessionCodeNotValidException_NotPresent" xml:space="preserve">
-    <value>Kód relace '{0}' není přítomen v HEAppE.</value>
-  </data>
   <data name="SftpClientArgumentException_FactoryManagerTypeNotExists" xml:space="preserve">
     <value>Faktor správce souborového systému s typem '{0}' neexistuje.</value>
   </data>

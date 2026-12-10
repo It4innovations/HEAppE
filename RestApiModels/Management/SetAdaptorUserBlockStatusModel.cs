@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "SetAdaptorUserBlockStatusModel")]
 [Description("Set adaptor user block status model")]
-public class SetAdaptorUserBlockStatusModel : SessionCodeModel
+public class SetAdaptorUserBlockStatusModel
 {
     /// <summary>
     /// Username

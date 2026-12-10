@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifyFileTransferMethodModel")]
 [Description("Modify file transfer method model")]
-public class ModifyFileTransferMethodModel : SessionCodeModel
+public class ModifyFileTransferMethodModel
 {
     /// <summary>
     /// Id

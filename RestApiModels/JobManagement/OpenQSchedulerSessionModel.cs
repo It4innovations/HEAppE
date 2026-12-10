@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.JobManagement;
 /// </summary>
 [DataContract(Name = "OpenQSchedulerSessionModel")]
 [Description("Model for opening a QScheduler session explicitly")]
-public class OpenQSchedulerSessionModel : SessionCodeModel
+public class OpenQSchedulerSessionModel
 {
     /// <summary>
     /// Cluster ID

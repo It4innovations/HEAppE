@@ -469,10 +469,6 @@ public class MiddlewareContext : DbContext
             .HasIndex(cp => cp.ProjectId)
             .HasFilter("[IsDeleted] = 0")
             .IncludeProperties(cp => cp.ClusterId);
-        
-        modelBuilder.Entity<SessionCode>()
-            .HasIndex(s => s.UniqueCode)
-            .IsUnique();
     }
     #endregion
 
@@ -1039,7 +1035,6 @@ public class MiddlewareContext : DbContext
     public virtual DbSet<AdaptorUserGroup> AdaptorUserGroups { get; set; }
     public virtual DbSet<AdaptorUserUserGroupRole> AdaptorUserUserGroups { get; set; }
     public virtual DbSet<AdaptorUserRole> AdaptorUserRoles { get; set; }
-    public virtual DbSet<SessionCode> SessionCodes { get; set; }
     public virtual DbSet<OpenStackSession> OpenStackSessions { get; set; }
     public virtual DbSet<QSchedulerSession> QSchedulerSessions { get; set; }
 

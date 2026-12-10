@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "CreateAccountingModel")]
 [Description("Create accounting model")]
-public class CreateAccountingModel : SessionCodeModel
+public class CreateAccountingModel
 {
     /// <summary>
     /// Formula

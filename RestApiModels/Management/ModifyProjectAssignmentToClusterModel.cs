@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifyProjectAssignmentToClusterModel")]
 [Description("Modify project assignment to cluster model")]
-public class ModifyProjectAssignmentToClusterModel : SessionCodeModel
+public class ModifyProjectAssignmentToClusterModel
 {
     /// <summary>
     /// Project id

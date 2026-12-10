@@ -6,18 +6,17 @@ namespace HEAppE.ServiceTier.FileTransfer;
 
 public interface IFileTransferService
 {
-    Task<FileTransferMethodExt> TrustfulRequestFileTransfer(long submittedJobInfoId, string sessionCode);
-    Task<FileTransferMethodExt> RequestFileTransfer(long submittedJobInfoId, string sessionCode);
-    Task CloseFileTransferAsync(long submittedJobInfoId, string publicKey, string sessionCode);
+    Task<FileTransferMethodExt> TrustfulRequestFileTransfer(long submittedJobInfoId);
+    Task<FileTransferMethodExt> RequestFileTransfer(long submittedJobInfoId);
+    Task CloseFileTransferAsync(long submittedJobInfoId, string publicKey);
 
-    Task<JobFileContentExt[]> DownloadPartsOfJobFilesFromClusterAsync(long submittedJobInfoId, TaskFileOffsetExt[] taskFileOffsets,
-        string sessionCode);
+    Task<JobFileContentExt[]> DownloadPartsOfJobFilesFromClusterAsync(long submittedJobInfoId, TaskFileOffsetExt[] taskFileOffsets);
 
-    Task<FileInformationExt[]> ListChangedFilesForJobAsync(long submittedJobInfoId, string sessionCode);
-    Task<byte[]> DownloadFileFromClusterAsync(long submittedJobInfoId, string relativeFilePath, string sessionCode);
+    Task<FileInformationExt[]> ListChangedFilesForJobAsync(long submittedJobInfoId);
+    Task<byte[]> DownloadFileFromClusterAsync(long submittedJobInfoId, string relativeFilePath);
 
-    Task<dynamic> UploadFileToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId, string sessionCode);
-    Task<dynamic> UploadJobScriptToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId, string sessionCode);
-    Task<dynamic> UploadFileToJobExecutionDir(Stream fileStream, string fileName, long submittedJobInfoId, long? submittedTaskInfoId, string sessionCode);
+    Task<dynamic> UploadFileToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId);
+    Task<dynamic> UploadJobScriptToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId);
+    Task<dynamic> UploadFileToJobExecutionDir(Stream fileStream, string fileName, long submittedJobInfoId, long? submittedTaskInfoId);
     Task<FileTransferMethodExt> ProvideCredentialsAsync(long modelProjectId, long modelClusterId);
 }

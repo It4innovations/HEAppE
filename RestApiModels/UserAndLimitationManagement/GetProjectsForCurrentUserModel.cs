@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.UserAndLimitationManagement;
 /// </summary>
 [DataContract(Name = "GetProjectsForCurrentUserModel")]
 [Description("Model for retrieving projects for current user")]
-public class GetProjectsForCurrentUserModel : SessionCodeModel
+public class GetProjectsForCurrentUserModel
 {
     public override string ToString()
     {

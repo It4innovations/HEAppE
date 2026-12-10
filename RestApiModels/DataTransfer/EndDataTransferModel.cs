@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.DataTransfer;
 /// </summary>
 [DataContract(Name = "EndDataTransferModel")]
 [Description("End data transfer model")]
-public class EndDataTransferModel : SessionCodeModel
+public class EndDataTransferModel
 {
     /// <summary>
     /// Used data transfer method model

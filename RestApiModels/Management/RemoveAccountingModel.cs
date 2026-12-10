@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveAccountingModel")]
 [Description("Remove accounting model")]
-public class RemoveAccountingModel : SessionCodeModel
+public class RemoveAccountingModel
 {
     /// <summary>
     /// Id

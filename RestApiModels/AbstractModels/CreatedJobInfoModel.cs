@@ -7,7 +7,7 @@ namespace HEAppE.RestApiModels.AbstractModels;
 /// Create job info model
 /// </summary>
 [Description("Create job info model")]
-public abstract class CreatedJobInfoModel : SessionCodeModel
+public abstract class CreatedJobInfoModel
 {
     /// <summary>
     /// Created job info id

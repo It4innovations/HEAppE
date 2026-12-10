@@ -129,17 +129,6 @@ public abstract class AsyncAbstractValidator
         return Regex.IsMatch(text, @"^[-0-9a-zA-Z.+_]+@[-0-9a-zA-Z.+_]+\.[a-zA-Z]{2,4}$", RegexOptions.Compiled);
     }
 
-    /// <summary>
-    ///     Checks if string is in the format of session code
-    /// </summary>
-    /// <param name="text"></param>
-    /// <returns></returns>
-    protected static bool IsSessionCode(string text)
-    {
-        return Regex.IsMatch(text, @"^[0-z]{8}-[0-z]{4}-[0-z]{4}-[0-z]{4}-[0-z]{12}$", RegexOptions.Compiled);
-    }
-
-
     protected static bool IsIpAddress(string text)
     {
         return Regex.IsMatch(text,

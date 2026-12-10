@@ -16,11 +16,11 @@ public class JobCancellationTests : IntegrationTestBase
     [Fact]
     public async Task CancelJob_NonExistentJob_ReturnsNotFoundOrBadRequest()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var response = await _client.PostJsonAsync<object>("/heappe/JobManagement/CancelJob", new
         {
             SubmittedJobInfoId = 999999L,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         });
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }

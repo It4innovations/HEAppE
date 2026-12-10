@@ -57,7 +57,7 @@ public class ClusterInformationService : IClusterInformationService
         _cacheProvider.Set(key, value, options);
     }
 
-    public async Task<IEnumerable<ClusterExt>> ListAvailableClusters(string sessionCode,
+    public async Task<IEnumerable<ClusterExt>> ListAvailableClusters(
         string clusterName,
         string nodeTypeName,
         string projectName,
@@ -73,7 +73,7 @@ public class ClusterInformationService : IClusterInformationService
         {
             var roles = new List<AdaptorUserRoleType> { AdaptorUserRoleType.Reporter, AdaptorUserRoleType.ManagementAdmin, AdaptorUserRoleType.Manager };
             var (loggedUser, userProjects) = UserAndLimitationManagementService
-                .GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, roles, _expirioService);
+                .GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, roles, _expirioService);
 
             userId = loggedUser.Id;
             projects = userProjects.ToList();
@@ -212,13 +212,13 @@ public class ClusterInformationService : IClusterInformationService
     }
 
 
-    public ClusterClearCacheInfoExt ListAvailableClustersClearCache(string sessionCode)
+    public ClusterClearCacheInfoExt ListAvailableClustersClearCache()
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
 
         // Validate user and projects
         var (loggedUser, projectIds) = UserAndLimitationManagementService
-            .GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Administrator, _expirioService);
+            .GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Administrator, _expirioService);
 
         if (loggedUser is null || !projectIds.Any())
             throw new Exception("Operation permission denied.");
@@ -236,11 +236,11 @@ public class ClusterInformationService : IClusterInformationService
 
 
     public async Task<IEnumerable<string>> RequestCommandTemplateParametersName(long commandTemplateId, long projectId,
-        string userScriptPath, string sessionCode)
+        string userScriptPath)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService);
 
             var memoryCacheKey = StringUtils.CreateIdentifierHash(
@@ -269,21 +269,19 @@ public class ClusterInformationService : IClusterInformationService
         }
     }
 
-    public async Task<ClusterNodeUsageExt> GetCurrentClusterNodeUsage(long clusterNodeId, long projectId,
-        string sessionCode)
+    public async Task<ClusterNodeUsageExt> GetCurrentClusterNodeUsage(long clusterNodeId, long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Reporter, projectId, _expirioService);
 
-            //Memory cache key with personal session code due security purpose of access to cluster reference to project
+            //Memory cache key due security purpose of access to cluster reference to project
             var memoryCacheKey = StringUtils.CreateIdentifierHash(
                 new List<string>
                 {
                     $"v{CacheUtils.ClusterCacheVersion}",
                     clusterNodeId.ToString(),
-                    sessionCode,
                     nameof(GetCurrentClusterNodeUsage)
                 }
             );
@@ -302,12 +300,12 @@ public class ClusterInformationService : IClusterInformationService
         }
     }
 
-    public async Task<string> GetMachineArchitecture(long clusterNodeTypeId, long projectId, string sessionCode)
+    public async Task<string> GetMachineArchitecture(long clusterNodeTypeId, long projectId)
     {
         _logger.LogInformation($"GetMachineArchitecture service tier call. clusterNodeTypeId: {clusterNodeTypeId}, projectId: {projectId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Reporter, projectId, _expirioService);
 
             var clusterLogic = LogicFactory.GetLogicFactory().CreateClusterInformationLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
@@ -317,12 +315,12 @@ public class ClusterInformationService : IClusterInformationService
         }
     }
 
-    public async Task<string> GetMachineInfo(long clusterNodeTypeId, long projectId, string sessionCode)
+    public async Task<string> GetMachineInfo(long clusterNodeTypeId, long projectId)
     {
         _logger.LogInformation($"GetMachineInfo service tier call. clusterNodeTypeId: {clusterNodeTypeId}, projectId: {projectId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Reporter, projectId, _expirioService);
 
             var clusterLogic = LogicFactory.GetLogicFactory().CreateClusterInformationLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
@@ -332,12 +330,12 @@ public class ClusterInformationService : IClusterInformationService
         }
     }
 
-    public async Task<string> GetMachineCalibration(long clusterNodeTypeId, string calibrationId, string endpoint, long projectId, string sessionCode)
+    public async Task<string> GetMachineCalibration(long clusterNodeTypeId, string calibrationId, string endpoint, long projectId)
     {
         _logger.LogInformation($"GetMachineCalibration service tier call. clusterNodeTypeId: {clusterNodeTypeId}, calibrationId: '{calibrationId}', endpoint: '{endpoint}', projectId: {projectId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Reporter, projectId, _expirioService);
 
             var clusterLogic = LogicFactory.GetLogicFactory().CreateClusterInformationLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);

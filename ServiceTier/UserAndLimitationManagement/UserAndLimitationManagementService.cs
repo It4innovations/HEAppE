@@ -148,53 +148,51 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
         throw new AuthenticationTypeException("OpenId-NotSupportedAuthentication", credentials.GetType().Name);
     }
 
-    public IEnumerable<ProjectResourceUsageExt> CurrentUsageAndLimitationsForCurrentUserByProject(string sessionCode)
+    public IEnumerable<ProjectResourceUsageExt> CurrentUsageAndLimitationsForCurrentUserByProject()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var (loggedUser, projects) =
-                GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Reporter, _expirioService);
+                GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Reporter, _expirioService);
             var userLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return userLogic.CurrentUsageAndLimitationsForUserByProject(loggedUser, projects)
                 .Select(s => s.ConvertIntToExt());
         }
     }
 
-    public IEnumerable<ProjectReferenceExt> ProjectsForCurrentUser(string sessionCode)
+    public IEnumerable<ProjectReferenceExt> ProjectsForCurrentUser()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var (loggedUser, projects) =
-                GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Reporter, _expirioService);
+                GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Reporter, _expirioService);
             var userLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return userLogic.ProjectsForCurrentUser(loggedUser, projects).Select(p => p.ConvertIntToExt());
         }
     }
 
-    public bool ValidateUserPermissions(string sessionCode, AdaptorUserRoleType requestedRole)
+    public bool ValidateUserPermissions(AdaptorUserRoleType requestedRole)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var (loggedUser, _) = GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, requestedRole, _expirioService);
+            var (loggedUser, _) = GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, requestedRole, _expirioService);
             return loggedUser is not null;
         }
     }
 
-    public AdaptorUserExt GetCurrentUserInfo(string sessionCode)
+    public AdaptorUserExt GetCurrentUserInfo()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var userLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
-            var loggedUser = AuthenticateUser(sessionCode, userLogic, _httpContextKeys);
+            var loggedUser = AuthenticateUser(userLogic, _httpContextKeys);
             return loggedUser.ConvertIntToExt();
         }
     }
 
-    public static AdaptorUser AuthenticateUser(string sessionCode, IUserAndLimitationManagementLogic authLogic, IHttpContextKeys httpContextKeys)
+    public static AdaptorUser AuthenticateUser(IUserAndLimitationManagementLogic authLogic, IHttpContextKeys httpContextKeys)
     {
-        var isSessionCodeEmpty = string.IsNullOrEmpty(sessionCode) || string.Equals(sessionCode, "HEADER-AUTH-NEEDED", StringComparison.OrdinalIgnoreCase);
-
-        if (httpContextKeys?.Context?.CurrentUser != null && isSessionCodeEmpty)
+        if (httpContextKeys?.Context?.CurrentUser != null)
         {
             if (httpContextKeys.Context.CurrentUser.IsBlocked)
                 throw new UnauthorizedAccessException("Unauthorized");
@@ -202,7 +200,7 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
             return httpContextKeys.Context.CurrentUser;
         }
 
-        if ((JwtTokenIntrospectionConfiguration.IsEnabled || LexisAuthenticationConfiguration.UseBearerAuth) && isSessionCodeEmpty)
+        if (JwtTokenIntrospectionConfiguration.IsEnabled || LexisAuthenticationConfiguration.UseBearerAuth)
         {
             if (httpContextKeys.Context.AdaptorUserId <= 0)
                 throw new UnauthorizedAccessException("Unauthorized");
@@ -214,34 +212,25 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
             return userFromContext;
         }
 
-        if (isSessionCodeEmpty)
+        if (httpContextKeys?.Context?.AdaptorUserId > 0)
         {
-            if (httpContextKeys?.Context?.AdaptorUserId > 0)
-            {
-                var userFromContext = authLogic.GetUserById(httpContextKeys.Context.AdaptorUserId);
-                if (userFromContext == null)
-                    throw new UnauthorizedAccessException("Unauthorized");
+            var userFromContext = authLogic.GetUserById(httpContextKeys.Context.AdaptorUserId);
+            if (userFromContext == null)
+                throw new UnauthorizedAccessException("Unauthorized");
 
-                return userFromContext;
-            }
-            
-            throw new UnauthorizedAccessException("Unauthorized");
+            return userFromContext;
         }
-
-        var user = authLogic.GetUserForSessionCode(sessionCode);
-        if (user == null)
-            throw new UnauthorizedAccessException("Unauthorized");
-
-        return user;
+        
+        throw new UnauthorizedAccessException("Unauthorized");
     }
 
-    public static AdaptorUser GetValidatedUserForSessionCode(
-        string sessionCode, IUnitOfWork unitOfWork, IUserOrgService userOrgService, 
+    public static AdaptorUser GetValidatedUser(
+        IUnitOfWork unitOfWork, IUserOrgService userOrgService, 
         ISshCertificateAuthorityService sshCertificateAuthorityService, IHttpContextKeys httpContextKeys,  ILogger logger,
         AdaptorUserRoleType requiredUserRole, long projectId, IExpirioService expirioService, bool overrideProjectValidityCheck = false)
     {
         var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger);
-        var loggedUser = AuthenticateUser(sessionCode, authLogic, httpContextKeys);
+        var loggedUser = AuthenticateUser(authLogic, httpContextKeys);
         if (loggedUser == null)
         {
             throw new UnauthorizedAccessException("Unauthorized");
@@ -251,13 +240,13 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
         return loggedUser;
     }
 
-    public static (AdaptorUser, IEnumerable<Project> projects) GetValidatedUserForSessionCode(
-        string sessionCode, IUnitOfWork unitOfWork, IUserOrgService userOrgService, 
+    public static (AdaptorUser, IEnumerable<Project> projects) GetValidatedUser(
+        IUnitOfWork unitOfWork, IUserOrgService userOrgService, 
         ISshCertificateAuthorityService sshCertificateAuthorityService, IHttpContextKeys httpContextKeys, ILogger logger,
         AdaptorUserRoleType allowedRole, IExpirioService expirioService, bool overrideProjectValidityCheck = false)
     {
         var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger);
-        var loggedUser = AuthenticateUser(sessionCode, authLogic, httpContextKeys);
+        var loggedUser = AuthenticateUser(authLogic, httpContextKeys);
 
         if (loggedUser == null)
         {
@@ -289,8 +278,7 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
     }
 
     
-    public static (AdaptorUser User, IEnumerable<Project> Projects) GetValidatedUserForSessionCode(
-        string sessionCode,
+    public static (AdaptorUser User, IEnumerable<Project> Projects) GetValidatedUser(
         IUnitOfWork unitOfWork, IUserOrgService userOrgService, ISshCertificateAuthorityService sshCertificateAuthorityService, 
         IHttpContextKeys httpContextKeys, ILogger logger,
         List<AdaptorUserRoleType> allowedRoles,
@@ -299,7 +287,7 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
         var authenticationLogic = LogicFactory.GetLogicFactory()
             .CreateUserAndLimitationManagementLogic(unitOfWork, userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger);
 
-        var user = AuthenticateUser(sessionCode, authenticationLogic, httpContextKeys);
+        var user = AuthenticateUser(authenticationLogic, httpContextKeys);
         if (user == null)
             throw new UnauthorizedAccessException("Unauthorized");
 

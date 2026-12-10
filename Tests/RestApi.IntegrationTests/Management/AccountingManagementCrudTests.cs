@@ -22,7 +22,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task Accounting_CrudLifecycle_Succeeds()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
 
         // 1. Create Accounting
         var createModel = new CreateAccountingModel
@@ -30,7 +30,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             Formula = "1.5 * CoreHours",
             ValidityFrom = DateTime.UtcNow.Date,
             ValidityTo = DateTime.UtcNow.Date.AddYears(1),
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
 
         var created = await _client.PostJsonAsync<CreateAccountingModel, AccountingExt>(
@@ -46,14 +46,14 @@ public class AccountingManagementCrudTests : ManagementTestBase
         {
             // 2. Get Accounting by Id
             var fetched = await _client.GetJsonAsync<AccountingExt>(
-                $"/heappe/Management/Accounting?id={accountingId}&sessionCode={sessionCode}");
+                $"/heappe/Management/Accounting?id={accountingId}");
             fetched.Should().NotBeNull();
             fetched.Id.Should().Be(accountingId);
             fetched.Formula.Should().Be("1.5 * CoreHours");
 
             // 3. List Accountings
             var list = await _client.GetJsonAsync<List<AccountingExt>>(
-                $"/heappe/Management/Accountings?sessionCode={sessionCode}");
+                $"/heappe/Management/Accountings");
             list.Should().NotBeNull();
             list.Should().Contain(a => a.Id == accountingId);
 
@@ -64,7 +64,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
                 Formula = "2.0 * CoreHours",
                 ValidityFrom = DateTime.UtcNow.Date,
                 ValidityTo = DateTime.UtcNow.Date.AddYears(2),
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var modified = await _client.PutJsonAsync<ModifyAccountingModel, AccountingExt>(
@@ -74,7 +74,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
 
             // Verify modification persisted
             var reFetched = await _client.GetJsonAsync<AccountingExt>(
-                $"/heappe/Management/Accounting?id={accountingId}&sessionCode={sessionCode}");
+                $"/heappe/Management/Accounting?id={accountingId}");
             reFetched.Should().NotBeNull();
             reFetched.Formula.Should().Be("2.0 * CoreHours");
         }
@@ -84,7 +84,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             var removeModel = new RemoveAccountingModel
             {
                 Id = accountingId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/Accounting", removeModel);
@@ -95,7 +95,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task ClusterNodeTypeAggregationAccounting_And_ProjectClusterNodeTypeAggregation_CrudLifecycle_Succeeds()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
 
         // Setup prerequisite 1: ClusterNodeTypeAggregation
@@ -104,7 +104,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             Name = $"AggAcc-{uniqueSuffix}",
             Description = "Aggregation for accounting test",
             AllocationType = "CoreHours",
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
         var agg = await _client.PostJsonAsync<CreateClusterNodeTypeAggregationModel, ClusterNodeTypeAggregationExt>(
             "/heappe/Management/ClusterNodeTypeAggregation", createAggModel);
@@ -118,7 +118,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             Formula = "1.0 * CoreHours",
             ValidityFrom = DateTime.UtcNow.Date,
             ValidityTo = DateTime.UtcNow.Date.AddYears(1),
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
         var acc = await _client.PostJsonAsync<CreateAccountingModel, AccountingExt>(
             "/heappe/Management/Accounting", createAccModel);
@@ -136,7 +136,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             EndDate = DateTime.UtcNow.Date.AddYears(1),
             UsageType = HEAppE.ExtModels.JobReporting.Models.UsageTypeExt.NodeHours,
             PIEmail = "agg@test.ci",
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
         var proj = await _client.PostJsonAsync<CreateProjectModel, ProjectExt>(
             "/heappe/Management/Project", createProjModel);
@@ -152,7 +152,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             {
                 ClusterNodeTypeAggregationId = aggId,
                 AccountingId = accId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var createdAggAcc = await _client.PostJsonAsync<CreateClusterNodeTypeAggregationAccountingModel, ClusterNodeTypeAggregationAccountingExt>(
                 "/heappe/Management/ClusterNodeTypeAggregationAccounting", createAggAccModel);
@@ -162,14 +162,14 @@ public class AccountingManagementCrudTests : ManagementTestBase
 
             // Get Aggregation-Accounting link by IDs
             var fetchedAggAcc = await _client.GetJsonAsync<ClusterNodeTypeAggregationAccountingExt>(
-                $"/heappe/Management/ClusterNodeTypeAggregationAccounting?clusterNodeTypeAggregationId={aggId}&accountingId={accId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterNodeTypeAggregationAccounting?clusterNodeTypeAggregationId={aggId}&accountingId={accId}");
             fetchedAggAcc.Should().NotBeNull();
             fetchedAggAcc.ClusterNodeTypeAggregationId.Should().Be(aggId);
             fetchedAggAcc.AccountingId.Should().Be(accId);
 
             // List Aggregation-Accountings
             var aggAccList = await _client.GetJsonAsync<List<ClusterNodeTypeAggregationAccountingExt>>(
-                $"/heappe/Management/ClusterNodeTypeAggregationAccountings?sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterNodeTypeAggregationAccountings");
             aggAccList.Should().NotBeNull();
             aggAccList.Should().Contain(a => a.ClusterNodeTypeAggregationId == aggId && a.AccountingId == accId);
 
@@ -180,7 +180,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
                 ProjectId = projId,
                 ClusterNodeTypeAggregationId = aggId,
                 AllocationAmount = 500,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var createdProjAgg = await _client.PostJsonAsync<CreateProjectClusterNodeTypeAggregationModel, ProjectClusterNodeTypeAggregationExt>(
                 "/heappe/Management/ProjectClusterNodeTypeAggregation", createProjAggModel);
@@ -191,19 +191,19 @@ public class AccountingManagementCrudTests : ManagementTestBase
 
             // Get Project-Aggregation by ID
             var fetchedProjAgg = await _client.GetJsonAsync<ProjectClusterNodeTypeAggregationExt>(
-                $"/heappe/Management/ProjectClusterNodeTypeAggregation?projectId={projId}&clusterNodeTypeAggregationId={aggId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ProjectClusterNodeTypeAggregation?projectId={projId}&clusterNodeTypeAggregationId={aggId}");
             fetchedProjAgg.Should().NotBeNull();
             fetchedProjAgg.AllocationAmount.Should().Be(500);
 
             // List Project-Aggregations by ProjectId
             var projAggListByProj = await _client.GetJsonAsync<List<ProjectClusterNodeTypeAggregationExt>>(
-                $"/heappe/Management/ProjectClusterNodeTypeAggregations?projectId={projId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ProjectClusterNodeTypeAggregations?projectId={projId}");
             projAggListByProj.Should().NotBeNull();
             projAggListByProj.Should().Contain(p => p.ProjectId == projId && p.ClusterNodeTypeAggregationId == aggId);
 
             // List all Project-Aggregations
             var allProjAggList = await _client.GetJsonAsync<List<ProjectClusterNodeTypeAggregationExt>>(
-                $"/heappe/Management/ProjectClusterNodeTypeAggregations?sessionCode={sessionCode}");
+                $"/heappe/Management/ProjectClusterNodeTypeAggregations");
             allProjAggList.Should().NotBeNull();
             allProjAggList.Should().Contain(p => p.ProjectId == projId && p.ClusterNodeTypeAggregationId == aggId);
 
@@ -213,7 +213,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
                 ProjectId = projId,
                 ClusterNodeTypeAggregationId = aggId,
                 AllocationAmount = 1000,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var modifiedProjAgg = await _client.PutJsonAsync<ModifyProjectClusterNodeTypeAggregationModel, ProjectClusterNodeTypeAggregationExt>(
                 "/heappe/Management/ProjectClusterNodeTypeAggregation", modifyProjAggModel);
@@ -225,7 +225,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             {
                 ProjectId = projId,
                 ClusterNodeTypeAggregationId = aggId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteProjAggResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/ProjectClusterNodeTypeAggregation", removeProjAggModel);
@@ -236,7 +236,7 @@ public class AccountingManagementCrudTests : ManagementTestBase
             {
                 ClusterNodeTypeAggregationId = aggId,
                 AccountingId = accId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteAggAccResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/ClusterNodeTypeAggregationAccounting", removeAggAccModel);
@@ -245,9 +245,9 @@ public class AccountingManagementCrudTests : ManagementTestBase
         finally
         {
             // Clean up prerequisites
-            await _client.DeleteJsonAsync("/heappe/Management/Accounting", new RemoveAccountingModel { Id = accId, SessionCode = sessionCode });
-            await _client.DeleteJsonAsync("/heappe/Management/ClusterNodeTypeAggregation", new RemoveClusterNodeTypeAggregationModel { Id = aggId, SessionCode = sessionCode });
-            await _client.DeleteJsonAsync("/heappe/Management/Project", new RemoveProjectModel { Id = projId, SessionCode = sessionCode });
+            await _client.DeleteJsonAsync("/heappe/Management/Accounting", new RemoveAccountingModel { Id = accId });
+            await _client.DeleteJsonAsync("/heappe/Management/ClusterNodeTypeAggregation", new RemoveClusterNodeTypeAggregationModel { Id = aggId });
+            await _client.DeleteJsonAsync("/heappe/Management/Project", new RemoveProjectModel { Id = projId });
         }
     }
 }

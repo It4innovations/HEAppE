@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.ClusterInformation;
 /// </summary>
 [DataContract(Name = "ListAvailableClustersModel")]
 [Description("Model for retrieving clusters")]
-public class ListAvailableClustersModel : SessionCodeModel
+public class ListAvailableClustersModel
 {
     public override string ToString()
     {

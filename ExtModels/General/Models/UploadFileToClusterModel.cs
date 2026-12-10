@@ -14,13 +14,6 @@ namespace HEAppE.ExtModels.General.Models;
 [Description("Model for upload file to cluster")]
 public class UploadFileToClusterModel
 {
-
-    /// <summary>
-    /// Session code
-    /// </summary>
-    [Description("Session code")]
-    public string SessionCode { get; set; }
-
     /// <summary>
     /// Relative file path on cluster
     /// </summary>
@@ -39,12 +32,5 @@ public class UploadFileToClusterModelValidator : AbstractValidator<UploadFileToC
 {
     public UploadFileToClusterModelValidator()
     {
-        if (!JwtTokenIntrospectionConfiguration.IsEnabled &&
-            !JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IsEnabled &&
-            !LexisAuthenticationConfiguration.UseBearerAuth)
-        {
-            RuleFor(x => x.SessionCode).IsSessionCode();
-        }
-
     }
 }

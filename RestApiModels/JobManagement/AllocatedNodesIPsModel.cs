@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.JobManagement;
 /// </summary>
 [DataContract(Name = "GetAllocatedNodesIPsModel")]
 [Description("Model for retrieving list of allocated nodes IPs")]
-public class AllocatedNodesIPsModel : SessionCodeModel
+public class AllocatedNodesIPsModel
 {
     /// <summary>
     /// Submitted task info id

@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveClusterModel")]
 [Description("Remove cluster node type model")]
-public class RemoveClusterNodeTypeModel : SessionCodeModel
+public class RemoveClusterNodeTypeModel
 {
     /// <summary>
     /// Id

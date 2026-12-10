@@ -7,6 +7,7 @@ using HEAppE.Exceptions.External;
 using HEAppE.ExtModels.JobReporting.Models;
 using HEAppE.ExtModels.JobReporting.Models.DetailedReport;
 using HEAppE.ExtModels.JobReporting.Models.ListReport;
+using HEAppE.RestApi.Authentication;
 using HEAppE.RestApi.InputValidator;
 using HEAppE.RestApiModels.JobReporting;
 using HEAppE.Services.Expirio;
@@ -59,9 +60,10 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <summary>
     ///     Get user groups
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <returns></returns>
     [HttpGet("ListAdaptorUserGroups")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(58)]
     [ProducesResponseType(typeof(UserGroupListReportExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -69,12 +71,9 @@ public class JobReportingController : BaseController<JobReportingController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListAdaptorUserGroups(string sessionCode)
+    public IActionResult ListAdaptorUserGroups()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_service.ListAdaptorUserGroups(sessionCode));
+        return Ok(_service.ListAdaptorUserGroups());
     }
 
     /// <summary>
@@ -84,9 +83,10 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="startTime">StartTime</param>
     /// <param name="endTime">EndTime</param>
     /// <param name="subProjects">SubProjects</param>
-    /// <param name="sessionCode">SessionCode</param>
     /// <returns></returns>
     [HttpGet("UserResourceUsageReport")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(200)]
     [ProducesResponseType(typeof(IEnumerable<ProjectReportExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -95,7 +95,7 @@ public class JobReportingController : BaseController<JobReportingController>
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public IActionResult UserResourceUsageReport([Required] long? userId, DateTime? startTime, DateTime? endTime,
-        [FromQuery] string[] subProjects, string sessionCode, int? limit = null, int? offset = null, long? clusterId = null)
+        [FromQuery] string[] subProjects, int? limit = null, int? offset = null, long? clusterId = null)
     {
         if (userId == null) throw new InputValidationException("UserId is required.");
 
@@ -103,14 +103,13 @@ public class JobReportingController : BaseController<JobReportingController>
         {
             StartTime = startTime ?? DateTime.MinValue,
             EndTime = endTime ?? DateTime.UtcNow,
-            UserId = userId,
-            SessionCode = sessionCode
+            UserId = userId
         };
         var validationResult = new JobReportingValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         return Ok(_service.UserResourceUsageReport(model.UserId.Value, model.StartTime, model.EndTime, subProjects,
-            model.SessionCode, limit, offset, clusterId));
+            limit, offset, clusterId));
     }
 
     /// <summary>
@@ -120,9 +119,10 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="startTime">StartTime</param>
     /// <param name="endTime">EndTime</param>
     /// <param name="subProjects">SubProjects</param>
-    /// <param name="sessionCode">SessionCode</param>
     /// <returns></returns>
     [HttpGet("UserGroupResourceUsageReport")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(200)]
     [ProducesResponseType(typeof(ProjectReportExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -131,7 +131,7 @@ public class JobReportingController : BaseController<JobReportingController>
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public IActionResult UserGroupResourceUsageReport([Required] long? groupId, DateTime? startTime, DateTime? endTime,
-        [FromQuery] string[] subProjects, string sessionCode, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
+        [FromQuery] string[] subProjects, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
     {
         if (groupId == null) throw new InputValidationException("GroupId is required.");
 
@@ -139,14 +139,13 @@ public class JobReportingController : BaseController<JobReportingController>
         {
             StartTime = startTime ?? DateTime.MinValue,
             EndTime = endTime ?? DateTime.UtcNow,
-            GroupId = groupId,
-            SessionCode = sessionCode
+            GroupId = groupId
         };
         var validationResult = new JobReportingValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         return Ok(_service.UserGroupResourceUsageReport(model.GroupId.Value, model.StartTime, model.EndTime, subProjects,
-            model.SessionCode, limit, offset, clusterId, userId));
+            limit, offset, clusterId, userId));
     }
 
     /// <summary>
@@ -154,10 +153,11 @@ public class JobReportingController : BaseController<JobReportingController>
     /// </summary>
     /// <param name="startTime"></param>
     /// <param name="endTime"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("AggregatedUserGroupResourceUsageReport")]
     [ApiExplorerSettings(GroupName = "DetailedJobReporting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(200)]
     [ProducesResponseType(typeof(IEnumerable<ProjectAggregatedReportExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -166,27 +166,27 @@ public class JobReportingController : BaseController<JobReportingController>
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public IActionResult AggregatedUserGroupResourceUsageReport(DateTime? startTime, DateTime? endTime,
-        string sessionCode, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
+        int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
     {
         var model = new GetAggredatedUserGroupResourceUsageReportModel
         {
             StartTime = startTime ?? DateTime.MinValue, // Default value is 0001-01-01 00:00:00
-            EndTime = endTime ?? DateTime.UtcNow,
-            SessionCode = sessionCode
+            EndTime = endTime ?? DateTime.UtcNow
         };
         var validationResult = new JobReportingValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(_service.AggregatedUserGroupResourceUsageReport(model.StartTime, model.EndTime, model.SessionCode, limit, offset, clusterId, userId));
+        return Ok(_service.AggregatedUserGroupResourceUsageReport(model.StartTime, model.EndTime, limit, offset, clusterId, userId));
     }
 
     /// <summary>
     ///     Get resource usage for executed job
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <param name="jobId">Job ID</param>
     /// <returns></returns>
     [HttpGet("ResourceUsageReportForJob")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(86)]
     [ProducesResponseType(typeof(ProjectExtendedReportExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -194,27 +194,24 @@ public class JobReportingController : BaseController<JobReportingController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ResourceUsageReportForJob(string sessionCode, [Required] long? jobId)
+    public IActionResult ResourceUsageReportForJob([Required] long? jobId)
     {
         if (jobId == null) throw new InputValidationException("JobId is required.");
 
-        var model = new ResourceUsageReportForJobModel
-        {
-            SessionCode = sessionCode,
-            JobId = jobId
-        };
+        var model = new ResourceUsageReportForJobModel{ JobId = jobId };
         var validationResult = new JobReportingValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(_service.ResourceUsageReportForJob(model.JobId.Value, model.SessionCode));
+        return Ok(_service.ResourceUsageReportForJob(model.JobId.Value));
     }
 
     /// <summary>
     ///     Get job state aggregation report
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <returns></returns>
     [HttpGet("JobsStateAgregationReport")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(IEnumerable<JobStateAggregationReportExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -222,12 +219,9 @@ public class JobReportingController : BaseController<JobReportingController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult JobAgregationReport(string sessionCode)
+    public IActionResult JobAgregationReport()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_service.GetJobsStateAgregationReport(sessionCode));
+        return Ok(_service.GetJobsStateAgregationReport());
     }
 
     /// <summary>
@@ -236,11 +230,12 @@ public class JobReportingController : BaseController<JobReportingController>
     /// <param name="subProjects"></param>
     /// <param name="timeFrom"></param>
     /// <param name="timeTo"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("JobsDetailedReport")]
     [ApiExplorerSettings(GroupName = "DetailedJobReporting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(120)]
     [ProducesResponseType(typeof(IEnumerable<ProjectDetailedReportExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -248,13 +243,10 @@ public class JobReportingController : BaseController<JobReportingController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult JobsDetailedReport([FromQuery] string[] subProjects, DateTime? timeFrom, DateTime? timeTo, string sessionCode,
+    public IActionResult JobsDetailedReport([FromQuery] string[] subProjects, DateTime? timeFrom, DateTime? timeTo,
         int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_service.JobsDetailedReport(subProjects, timeFrom, timeTo, sessionCode, limit, offset, clusterId, userId));
+        return Ok(_service.JobsDetailedReport(subProjects, timeFrom, timeTo, limit, offset, clusterId, userId));
     }
 
     #endregion

@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "GetExternalServicesStatisticsModel")]
 [Description("External services telemetry statistics request")]
-public class GetExternalServicesStatisticsModel : SessionCodeModel
+public class GetExternalServicesStatisticsModel
 {
     /// <summary>
     /// Start of the time window for statistics (UTC). Defaults to 24 hours ago.

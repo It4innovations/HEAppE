@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RestoreDatabaseModel")]
 [Description("Restore database model")]
-public class RestoreDatabaseModel : SessionCodeModel
+public class RestoreDatabaseModel
 {
     /// <summary>
     /// Backup file name

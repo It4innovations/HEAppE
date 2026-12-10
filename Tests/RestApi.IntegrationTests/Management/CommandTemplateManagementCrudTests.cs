@@ -22,7 +22,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task CommandTemplate_And_Parameters_FullCrudLifecycle_Succeeds()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
         var templateName = $"Tmpl-{uniqueSuffix}";
 
@@ -41,7 +41,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
             ClusterNodeTypeId = clusterNodeTypeId,
             ProjectId = projectId,
             TemplateParameters = new(),
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
 
         var createdTemplate = await _client.PostJsonAsync<CreateCommandTemplateModel, ExtendedCommandTemplateExt>(
@@ -57,14 +57,14 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
         {
             // 2. READ CommandTemplate by Id
             var fetchedTemplate = await _client.GetJsonAsync<CommandTemplateExt>(
-                $"/heappe/Management/CommandTemplate?id={templateId}&sessionCode={sessionCode}");
+                $"/heappe/Management/CommandTemplate?id={templateId}");
             fetchedTemplate.Should().NotBeNull();
             fetchedTemplate.Id.Should().Be(templateId);
             fetchedTemplate.Name.Should().Be(templateName);
 
             // 3. LIST CommandTemplates for Project
             var projectTemplates = await _client.GetJsonAsync<List<CommandTemplateExt>>(
-                $"/heappe/Management/CommandTemplates?projectId={projectId}&sessionCode={sessionCode}");
+                $"/heappe/Management/CommandTemplates?projectId={projectId}");
             projectTemplates.Should().NotBeNull();
             projectTemplates.Should().Contain(t => t.Id == templateId);
 
@@ -80,7 +80,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
                 PreparationScript = "echo 'updated prep'",
                 ClusterNodeTypeId = clusterNodeTypeId,
                 IsEnabled = true,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var modifyResp = await _client.PutJsonAsync("/heappe/Management/CommandTemplate", modifyModel);
@@ -94,7 +94,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
                 Query = "param_val",
                 Description = "Test parameter",
                 CommandTemplateId = templateId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var createdParam = await _client.PostJsonAsync<CreateCommandTemplateParameterModel, ExtendedCommandTemplateParameterExt>(
@@ -107,7 +107,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
 
             // Read Parameter
             var fetchedParam = await _client.GetJsonAsync<ExtendedCommandTemplateParameterExt>(
-                $"/heappe/Management/CommandTemplateParameter?id={paramId}&sessionCode={sessionCode}");
+                $"/heappe/Management/CommandTemplateParameter?id={paramId}");
             fetchedParam.Should().NotBeNull();
             fetchedParam.Id.Should().Be(paramId);
 
@@ -119,7 +119,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
                 Identifier = paramIdentifier,
                 Query = updatedParamQuery,
                 Description = "Updated description",
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var modifyParamResp = await _client.PutJsonAsync(
                 "/heappe/Management/CommandTemplateParameter", modifyParamModel);
@@ -129,7 +129,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
             var removeParamModel = new RemoveCommandTemplateParameterModel
             {
                 Id = paramId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteParamResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/CommandTemplateParameter", removeParamModel);
@@ -145,7 +145,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
                 PreparationScript = "echo 'gen prep'",
                 ClusterNodeTypeId = clusterNodeTypeId,
                 ProjectId = projectId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var createdGeneric = await _client.PostJsonAsync<CreateGenericCommandTemplateModel, CommandTemplateExt>(
@@ -164,7 +164,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
                 PreparationScript = "",
                 ClusterNodeTypeId = clusterNodeTypeId,
                 IsEnabled = true,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var modifyGenResp = await _client.PutJsonAsync(
                 "/heappe/Management/GenericCommandTemplate", modifyGenericModel);
@@ -173,7 +173,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
             // Clean up generic template
             await _client.DeleteJsonAsync(
                 "/heappe/Management/RemoveCommandTemplate",
-                new RemoveCommandTemplateModel { CommandTemplateId = createdGeneric.Id.Value, SessionCode = sessionCode });
+                new RemoveCommandTemplateModel { CommandTemplateId = createdGeneric.Id.Value});
         }
         finally
         {
@@ -181,7 +181,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
             var removeModel = new RemoveCommandTemplateModel
             {
                 CommandTemplateId = templateId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/RemoveCommandTemplate", removeModel);
@@ -192,7 +192,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task ModifyCommandTemplate_GlobalTemplate_ReturnsBadRequest()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var modifyModel = new ModifyCommandTemplateModel
         {
             Id = 1, // Global template from seed
@@ -203,7 +203,7 @@ public class CommandTemplateManagementCrudTests : ManagementTestBase
             PreparationScript = "",
             ClusterNodeTypeId = 1,
             IsEnabled = true,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
 
         var response = await _client.PutJsonAsync("/heappe/Management/CommandTemplate", modifyModel);

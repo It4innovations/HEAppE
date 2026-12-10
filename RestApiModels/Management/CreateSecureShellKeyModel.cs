@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "CreateSecureShellKeyModel")]
 [Description("Create secure shell key model")]
-public class CreateSecureShellKeyModel : SessionCodeModel
+public class CreateSecureShellKeyModel
 {
     /// <summary>
     /// List of ssh key user credentials

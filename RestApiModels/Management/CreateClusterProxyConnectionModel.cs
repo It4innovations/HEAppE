@@ -12,7 +12,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "CreateClusterProxyConnectionModel")]
 [Description("Create cluster proxy connection model")]
-public class CreateClusterProxyConnectionModel : SessionCodeModel
+public class CreateClusterProxyConnectionModel
 {
     /// <summary>
     /// Host

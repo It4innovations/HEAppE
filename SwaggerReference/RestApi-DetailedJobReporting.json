@@ -1,7 +1,7 @@
 {
   "openapi": "3.0.4",
   "info": {
-    "title": "Detailed Job Reporting",
+    "title": "Detailed Job Reporting API",
     "version": "v7.0.0"
   },
   "paths": {
@@ -28,14 +28,6 @@
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           },
           {
@@ -172,14 +164,6 @@
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           },
           {

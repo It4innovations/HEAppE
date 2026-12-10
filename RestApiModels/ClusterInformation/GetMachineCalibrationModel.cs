@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.ClusterInformation;
 /// </summary>
 [DataContract(Name = "GetMachineCalibrationModel")]
 [Description("Model for retrieving QScheduler machine calibration")]
-public class GetMachineCalibrationModel : SessionCodeModel
+public class GetMachineCalibrationModel
 {
     /// <summary>
     /// Cluster node type id

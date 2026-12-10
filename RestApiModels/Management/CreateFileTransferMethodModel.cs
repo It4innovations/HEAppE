@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "CreateFileTransferMethodModel")]
 [Description("Create file transfer method model")]
-public class CreateFileTransferMethodModel : SessionCodeModel
+public class CreateFileTransferMethodModel
 {
     /// <summary>
     /// Server host name

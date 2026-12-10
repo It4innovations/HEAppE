@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveCommandTemplateModel")]
 [Description("Remove command template model")]
-public class RemoveCommandTemplateModel : SessionCodeModel
+public class RemoveCommandTemplateModel
 {
     /// <summary>
     /// Command template id

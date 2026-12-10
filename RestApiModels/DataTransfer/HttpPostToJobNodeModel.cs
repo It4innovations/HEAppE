@@ -12,7 +12,7 @@ namespace HEAppE.RestApiModels.DataTransfer;
 /// </summary>
 [DataContract(Name = "HttpPostToJobNodeModel")]
 [Description("Model for sending HTTP POST request to job node")]
-public class HttpPostToJobNodeModel : SessionCodeModel
+public class HttpPostToJobNodeModel
 {
     /// <summary>
     /// Submitted task info id

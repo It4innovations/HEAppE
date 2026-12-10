@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.JobManagement;
 /// </summary>
 [DataContract(Name = "DryRunJobModel")]
 [Description("Dry Run Job Model")]
-public class DryRunJobModel : SessionCodeModel
+public class DryRunJobModel
 {
     [DataMember(Name = "ProjectId")]
     [Description("ProjectId")]

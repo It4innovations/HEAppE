@@ -39,7 +39,7 @@ public class DataStagingEndpoint : IApiRoute
                     logger.LogDebug("""Endpoint: "DataStaging" Method: "GetFileTransferMethod" Parameters: "{@model}" """, model);
 
                     var result = await (new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger))
-                        .TrustfulRequestFileTransfer(model.SubmittedJobInfoId, model.SessionCode);
+                        .TrustfulRequestFileTransfer(model.SubmittedJobInfoId);
 
                     LoggingUtils.RemoveJobIdFromLogThreadContext();
                     return Results.Ok(result);
@@ -84,7 +84,7 @@ public class DataStagingEndpoint : IApiRoute
                 logger.LogDebug("""Endpoint: "DataStaging" Method: "DownloadPartsOfJobFilesFromCluster" Parameters: "{@model}" """, model);
 
                 var result = await new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger)
-                    .DownloadPartsOfJobFilesFromClusterAsync(model.SubmittedJobInfoId, model.TaskFileOffsets, model.SessionCode);
+                    .DownloadPartsOfJobFilesFromClusterAsync(model.SubmittedJobInfoId, model.TaskFileOffsets);
 
                 LoggingUtils.RemoveJobIdFromLogThreadContext();
                 return Results.Ok(result);
@@ -100,7 +100,7 @@ public class DataStagingEndpoint : IApiRoute
             })
             .WithMetadata(new LogBehaviorAttribute(LoggingBehavior.HeadersOnly));
 
-        group.MapGet("ListChangedFilesForJob", async ([FromQuery(Name = "SessionCode")] string? sessionCode,
+        group.MapGet("ListChangedFilesForJob", async (
                 [FromQuery(Name = "SubmittedJobInfoId")] long submittedJobInfoId,
                 [FromServices] ILogger<DataStagingEndpoint> logger,
                 [FromServices] IValidator<AuthorizedSubmittedJobIdModel> validator, [FromServices] ISshCertificateAuthorityService sshCertificateAuthorityService,
@@ -108,12 +108,12 @@ public class DataStagingEndpoint : IApiRoute
             {
                 CheckJobNotQScheduler(submittedJobInfoId, logger);
                 LoggingUtils.AddJobIdToLogThreadContext(submittedJobInfoId);
-                var model = new AuthorizedSubmittedJobIdModel(sessionCode, submittedJobInfoId);
+                var model = new AuthorizedSubmittedJobIdModel(submittedJobInfoId);
                 validator.ValidateAndThrow(model);
 
                 logger.LogDebug("""Endpoint: "DataStaging" Method: "ListChangedFilesForJob" Parameters: "{@model}" """, model);
                 var result = await new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger)
-                    .ListChangedFilesForJobAsync(submittedJobInfoId, sessionCode);
+                    .ListChangedFilesForJobAsync(submittedJobInfoId);
 
                 LoggingUtils.RemoveJobIdFromLogThreadContext();
                 return Results.Ok(result);
@@ -137,7 +137,7 @@ public class DataStagingEndpoint : IApiRoute
                     logger.LogDebug("""Endpoint: "FileTransfer" Method: "DownloadFileFromCluster" Parameters: "{@model}" """, model);
 
                     var result = await new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger)
-                        .DownloadFileFromClusterAsync(model.SubmittedJobInfoId, model.RelativeFilePath, model.SessionCode);
+                        .DownloadFileFromClusterAsync(model.SubmittedJobInfoId, model.RelativeFilePath);
 
                     LoggingUtils.RemoveJobIdFromLogThreadContext();
                     return Results.Ok(result);
@@ -149,7 +149,6 @@ public class DataStagingEndpoint : IApiRoute
 
         group.MapPost("UploadFilesToProjectDir",
                 async (
-                    [FromQuery(Name = "SessionCode")] string? sessionCode,
                     [FromQuery(Name = "ProjectId")] long projectId,
                     [FromQuery(Name = "ClusterId")] long clusterId,
                     [FromForm] IFormFileCollection files,
@@ -162,11 +161,11 @@ public class DataStagingEndpoint : IApiRoute
                 ) =>
                 {
                     CheckClusterNotQScheduler(clusterId, logger);
-                    var model = new UploadFileToClusterModel() { SessionCode = sessionCode };
+                    var model = new UploadFileToClusterModel();
                     validator.ValidateAndThrow(model);
                     logger.LogDebug("""Endpoint: "FileTransfer" Method: "UploadFileToClusterModel" Parameters: "{@model}" """, model);
 
-                    CheckValidatedUserForSessionCode(sessionCode, projectId, userOrgService, sshCertificateAuthorityService, httpContextKeys, logger, AdaptorUserRoleType.Manager, expirioService);
+                    CheckValidatedUser(projectId, userOrgService, sshCertificateAuthorityService, httpContextKeys, logger, AdaptorUserRoleType.Manager, expirioService);
 
                     var result = new List<FileUploadResultExt>();
                     foreach (var file in files)
@@ -179,7 +178,7 @@ public class DataStagingEndpoint : IApiRoute
                             using (var stream = file.OpenReadStream())
                             {
                                 var transferService = new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger);
-                                dynamic tr = await transferService.UploadFileToProjectDirAsync(stream, file.FileName, projectId, clusterId, sessionCode);
+                                dynamic tr = await transferService.UploadFileToProjectDirAsync(stream, file.FileName, projectId, clusterId);
                                 if (tr != null)
                                 {
                                     item.Succeeded = tr["Succeeded"];
@@ -205,7 +204,6 @@ public class DataStagingEndpoint : IApiRoute
 
         group.MapPost("UploadJobScriptsToProjectDir",
                 async (
-                    [FromQuery(Name = "SessionCode")] string? sessionCode,
                     [FromQuery(Name = "ProjectId")] long projectId,
                     [FromQuery(Name = "ClusterId")] long clusterId,
                     [FromForm] IFormFileCollection files,
@@ -218,11 +216,11 @@ public class DataStagingEndpoint : IApiRoute
                 ) =>
                 {
                     CheckClusterNotQScheduler(clusterId, logger);
-                    var model = new UploadJobScriptsToClusterProjectDirModel() { SessionCode = sessionCode };
+                    var model = new UploadJobScriptsToClusterProjectDirModel();
                     validator.ValidateAndThrow(model);
                     logger.LogDebug("""Endpoint: "FileTransfer" Method: "UploadJobScriptsToClusterProjectDir" Parameters: "{@model}" """, model);
 
-                    CheckValidatedUserForSessionCode(sessionCode, projectId, userOrgService, sshCertificateAuthorityService, httpContextKeys, logger, AdaptorUserRoleType.Manager, expirioService);
+                    CheckValidatedUser(projectId, userOrgService, sshCertificateAuthorityService, httpContextKeys, logger, AdaptorUserRoleType.Manager, expirioService);
 
                     var result = new List<JobUploadResultExt>();
                     foreach (var file in files)
@@ -235,7 +233,7 @@ public class DataStagingEndpoint : IApiRoute
                             using (var stream = file.OpenReadStream())
                             {
                                 var transferService = new FileTransferService(userOrgService, sshCertificateAuthorityService, httpContextKeys, expirioService, logger);
-                                dynamic tr = await transferService.UploadJobScriptToProjectDirAsync(stream, file.FileName, projectId, clusterId, sessionCode);
+                                dynamic tr = await transferService.UploadJobScriptToProjectDirAsync(stream, file.FileName, projectId, clusterId);
                                 if (tr != null)
                                 {
                                     item.Succeeded = tr["Succeeded"];
@@ -318,10 +316,10 @@ public class DataStagingEndpoint : IApiRoute
         }
     }
 
-    static void CheckValidatedUserForSessionCode(string sessionCode, long projectId, IUserOrgService userOrgService, ISshCertificateAuthorityService sshCertificateAuthorityService,
+    static void CheckValidatedUser(long projectId, IUserOrgService userOrgService, ISshCertificateAuthorityService sshCertificateAuthorityService,
         IHttpContextKeys httpContextKeys, ILogger logger, AdaptorUserRoleType requiredUserRole, IExpirioService expirioService)
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(logger);
-        UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, userOrgService, sshCertificateAuthorityService, httpContextKeys, logger, requiredUserRole, projectId, expirioService);
+        UserAndLimitationManagementService.GetValidatedUser(unitOfWork, userOrgService, sshCertificateAuthorityService, httpContextKeys, logger, requiredUserRole, projectId, expirioService);
     }
 }

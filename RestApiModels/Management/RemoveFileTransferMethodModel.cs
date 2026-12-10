@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveFileTransferMethodModel")]
 [Description("Remove file transfer method model")]
-public class RemoveFileTransferMethodModel : SessionCodeModel
+public class RemoveFileTransferMethodModel
 {
     /// <summary>
     /// Id

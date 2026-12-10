@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.JobManagement;
 /// </summary>
 [DataContract(Name = "ListJobsForCurrentUserModel")]
 [Description("Model for retrieving list of jobs for current user")]
-public class ListJobsForCurrentUserModel : SessionCodeModel
+public class ListJobsForCurrentUserModel
 {
     public override string ToString()
     {

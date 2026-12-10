@@ -14,12 +14,6 @@ namespace HEAppE.ExtModels.General.Models;
 [Description("Model for upload file to cluster")]
 public class UploadFileToProjectStorageDirModel
 {
-
-    /// <summary>
-    /// Session code
-    /// </summary>
-    [Description("Session code")]
-    public string SessionCode { get; set; }
     public override string ToString()
     {
         return $"UploadFileToProjectStorageDirModel({base.ToString()};)";
@@ -33,15 +27,9 @@ public class UploadFileToProjectStorageDirModel
 [Description("Model for upload file to cluster")]
 public class UploadJobScriptsToClusterProjectDirModel
 {
-
-    /// <summary>
-    /// Session code
-    /// </summary>
-    [Description("Session code")]
-    public string SessionCode { get; set; }
     public override string ToString()
     {
-        return $"UploadJobScriptsToClusterProjectDirModel(SessionCode={SessionCode};)";
+        return $"UploadJobScriptsToClusterProjectDirModel()";
     }
 }
 
@@ -49,11 +37,5 @@ public class UploadFileToProjectStorageDirModelValidator : AbstractValidator<Upl
 {
     public UploadFileToProjectStorageDirModelValidator()
     {
-        if (!JwtTokenIntrospectionConfiguration.IsEnabled &&
-            !JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IsEnabled &&
-            !LexisAuthenticationConfiguration.UseBearerAuth)
-        {
-            RuleFor(x => x.SessionCode).IsSessionCode();
-        }
     }
 }

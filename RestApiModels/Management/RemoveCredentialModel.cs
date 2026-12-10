@@ -20,13 +20,6 @@ public class RemoveCredentialModel
     public long ProjectId { get; set; }
 
     /// <summary>
-    /// Session code
-    /// </summary>
-    [DataMember(Name = "SessionCode", IsRequired = false)]
-    [Description("Session code")]
-    public string SessionCode { get; set; }
-
-    /// <summary>
     /// Adaptor user id (optional, for project managers acting on behalf of other users)
     /// </summary>
     [DataMember(Name = "AdaptorUserId", IsRequired = false)]

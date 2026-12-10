@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ComputeAccountingModel")]
 [Description("Compute accounting model")]
-public class ComputeAccountingModel : SessionCodeModel
+public class ComputeAccountingModel
 {
     /// <summary>
     /// Start time

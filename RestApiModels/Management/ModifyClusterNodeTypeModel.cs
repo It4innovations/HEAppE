@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifyClusterNodeTypeModel")]
 [Description("Modify cluster node type model")]
-public class ModifyClusterNodeTypeModel : SessionCodeModel
+public class ModifyClusterNodeTypeModel
 {
     /// <summary>
     /// Id

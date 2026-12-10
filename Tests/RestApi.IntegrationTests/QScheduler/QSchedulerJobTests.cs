@@ -41,10 +41,10 @@ public class QSchedulerJobTests : IntegrationTestBase
     [Fact]
     public async Task CreateAndSubmitJob_ValidModel_ResolvesNodeTypeAndCreatesJob()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var modelJson = System.Text.Json.JsonSerializer.Serialize(new
         {
-            SessionCode = sessionCode,
+            //SessionCode = sessionCode,
             JobSpecification = new
             {
                 Name = "IntegrationTestQuantumJob",

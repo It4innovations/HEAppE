@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveSecureShellKeyModel")]
 [Description("Remove secure shell key model")]
-public class RemoveSecureShellKeyModel : SessionCodeModel
+public class RemoveSecureShellKeyModel
 {
     /// <summary>
     /// User name

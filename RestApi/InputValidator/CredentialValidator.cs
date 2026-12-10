@@ -182,10 +182,6 @@ public class CredentialValidator : AbstractValidator
 
     private string ValidateCreateCredentialModel(CreateCredentialModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) 
-            _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
         if (ext.AdaptorUserId.HasValue)
             ValidateId(ext.AdaptorUserId.Value, "AdaptorUserId");
@@ -201,10 +197,6 @@ public class CredentialValidator : AbstractValidator
 
     private string ValidateGetCredentialsModel(GetCredentialsModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) 
-            _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
         if (ext.AdaptorUserId.HasValue)
             ValidateId(ext.AdaptorUserId.Value, "AdaptorUserId");
@@ -214,10 +206,6 @@ public class CredentialValidator : AbstractValidator
 
     private string ValidateModifyCredentialModel(ModifyCredentialModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) 
-            _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
         if (ext.AdaptorUserId.HasValue)
             ValidateId(ext.AdaptorUserId.Value, "AdaptorUserId");
@@ -232,10 +220,6 @@ public class CredentialValidator : AbstractValidator
 
     private string ValidateRemoveCredentialModel(RemoveCredentialModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) 
-            _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
         if (ext.AdaptorUserId.HasValue)
             ValidateId(ext.AdaptorUserId.Value, "AdaptorUserId");

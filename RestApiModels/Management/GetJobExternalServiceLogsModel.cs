@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "GetJobExternalServiceLogsModel")]
 [Description("Job external services telemetry request")]
-public class GetJobExternalServiceLogsModel : SessionCodeModel
+public class GetJobExternalServiceLogsModel
 {
     /// <summary>
     /// Identifier of the submitted job.

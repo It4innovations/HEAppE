@@ -16,13 +16,13 @@ public class DataTransferTests : IntegrationTestBase
     [Fact]
     public async Task RequestDataTransfer_InvalidTask_ReturnsError()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var response = await _client.PostJsonAsync<object>("/heappe/DataTransfer/RequestDataTransfer", new
         {
             IpAddress = "127.0.0.1",
             Port = 8080,
             SubmittedTaskInfoId = 999999L,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         });
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }
@@ -30,7 +30,7 @@ public class DataTransferTests : IntegrationTestBase
     [Fact]
     public async Task HttpGetToJobNode_InvalidTask_ReturnsError()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var response = await _client.PostJsonAsync<object>("/heappe/DataTransfer/HttpGetToJobNode", new
         {
             HttpRequest = "/status",
@@ -38,7 +38,7 @@ public class DataTransferTests : IntegrationTestBase
             SubmittedTaskInfoId = 999999L,
             NodeIPAddress = "127.0.0.1",
             NodePort = 8080,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         });
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }

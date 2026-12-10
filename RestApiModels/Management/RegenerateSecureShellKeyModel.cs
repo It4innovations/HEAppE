@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RegenerateSecureShellKeyModel")]
 [Description("Regenerate secure shell key model")]
-public class RegenerateSecureShellKeyModel : SessionCodeModel
+public class RegenerateSecureShellKeyModel
 {
     /// <summary>
     /// User name

@@ -28,16 +28,9 @@ public class FileTransferValidator : AbstractValidator
         return new ValidationResult(string.IsNullOrEmpty(message), message);
     }
 
-    private void ValidateSessionCode(string sessionCode)
-    {
-        var sessionCodeValidator = new SessionCodeValidator(sessionCode).Validate();
-        if (!sessionCodeValidator.IsValid) _messageBuilder.AppendLine(sessionCodeValidator.Message);
-    }
-
     private string ValidateDownloadFileFromClusterModel(DownloadFileFromClusterModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         var pathValidator = new PathValidator(model.RelativeFilePath).Validate();
         if (!pathValidator.IsValid) _messageBuilder.AppendLine(pathValidator.Message);
         return _messageBuilder.ToString();
@@ -46,14 +39,12 @@ public class FileTransferValidator : AbstractValidator
     private string ValidateListChangedFilesForJobModel(ListChangedFilesForJobModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
     private string ValidateDownloadPartsOfJobFilesFromClusterModel(DownloadPartsOfJobFilesFromClusterModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
 
         foreach (var taskFileOffset in model.TaskFileOffsets)
             _ = ValidateTaskFileOffset(taskFileOffset);
@@ -64,7 +55,6 @@ public class FileTransferValidator : AbstractValidator
     private string ValidateEndFileTransferModel(EndFileTransferModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         if (string.IsNullOrEmpty(model.PublicKey)) _messageBuilder.AppendLine("PublicKey must be set");
 
         return _messageBuilder.ToString();
@@ -73,7 +63,6 @@ public class FileTransferValidator : AbstractValidator
     private string ValidateGetFileTransferMethodModel(GetFileTransferMethodModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 

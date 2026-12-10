@@ -5,7 +5,7 @@ using HEAppE.RestApiModels.AbstractModels;
 namespace HEAppE.RestApiModels.JobManagement;
 
 [DataContract(Name = "CreateAndSubmitQSchedulerJobModel")]
-public class CreateAndSubmitQSchedulerJobModel : SessionCodeModel
+public class CreateAndSubmitQSchedulerJobModel
 {
     [DataMember(Name = "JobSpecification")]
     public QSchedulerJobSpecificationExt JobSpecification { get; set; }

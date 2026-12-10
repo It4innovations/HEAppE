@@ -16,12 +16,12 @@ public class JobListingTests : IntegrationTestBase
     [Fact]
     public async Task ListJobsForCurrentUser_WithValidSession_ReturnsJobsWithTasks()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/JobManagement/ListJobsForCurrentUser?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/JobManagement/ListJobsForCurrentUser");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var jobs = await _client.GetJsonAsync<System.Collections.Generic.List<HEAppE.ExtModels.JobManagement.Models.SubmittedJobInfoExt>>(
-            $"/heappe/JobManagement/ListJobsForCurrentUser?sessionCode={sessionCode}");
+            $"/heappe/JobManagement/ListJobsForCurrentUser");
         jobs.Should().NotBeNull();
 
         foreach (var job in jobs)

@@ -6,6 +6,7 @@ using HEAppE.BusinessLogicTier.AuthMiddleware;
 using HEAppE.Exceptions.External;
 using HEAppE.ExtModels.ClusterInformation.Models;
 using HEAppE.ExtModels.JobManagement.Models;
+using HEAppE.RestApi.Authentication;
 using HEAppE.RestApi.InputValidator;
 using HEAppE.RestApiModels.ClusterInformation;
 using HEAppE.RestApiModels.JobManagement;
@@ -13,6 +14,7 @@ using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
 using HEAppE.ServiceTier.ClusterInformation;
 using HEAppE.ServiceTier.JobManagement;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -58,6 +60,8 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// <param name="model">Session specification</param>
     /// <returns>Session ID</returns>
     [HttpPost("OpenSession")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(long), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> OpenSession([FromBody] OpenQSchedulerSessionModel model)
@@ -67,7 +71,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
             return BadRequest("Model is empty");
         }
 
-        var sessionId = await _jobService.OpenQSchedulerSessionAsync(model.ClusterId, model.ProjectId, model.MachineId, model.WalltimeLimit, model.SessionCode);
+        var sessionId = await _jobService.OpenQSchedulerSessionAsync(model.ClusterId, model.ProjectId, model.MachineId, model.WalltimeLimit);
         return Ok(sessionId);
     }
 
@@ -77,6 +81,8 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// <param name="model">Session identification</param>
     /// <returns>Status message</returns>
     [HttpDelete("CloseSession")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     public async Task<IActionResult> CloseSession([FromBody] CloseQSchedulerSessionModel model)
@@ -86,46 +92,48 @@ public class QSchedulerController : BaseController<QSchedulerController>
             return BadRequest("Model is empty");
         }
 
-        await _jobService.CloseQSchedulerSessionAsync(model.ClusterId, model.ProjectId, model.SessionId, model.SessionCode);
+        await _jobService.CloseQSchedulerSessionAsync(model.ClusterId, model.ProjectId, model.SessionId);
         return Ok("Session closed successfully.");
     }
 
     /// <summary>
     ///     Get QScheduler session info and state
     /// </summary>
-    /// <param name="sessionCode">HEAppE session code</param>
     /// <param name="sessionId">QScheduler session ID (returned by OpenSession)</param>
     /// <returns>Session info including current state, owner, timestamps</returns>
     [HttpGet("GetSessionInfo")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(QSchedulerSessionInfoExt), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetSessionInfo(string sessionCode, long sessionId)
+    public async Task<IActionResult> GetSessionInfo(long sessionId)
     {
         if (sessionId <= 0)
             return BadRequest("sessionId is required.");
 
-        var info = await _jobService.GetQSchedulerSessionInfoAsync(sessionId, sessionCode);
+        var info = await _jobService.GetQSchedulerSessionInfoAsync(sessionId);
         return Ok(info);
     }
 
     /// <summary>
     ///     List QScheduler sessions with optional state, cluster, and project filters.
     /// </summary>
-    /// <param name="sessionCode">HEAppE session code</param>
     /// <param name="state">Optional state filter ("Open" or "Closed")</param>
     /// <param name="clusterId">Optional cluster ID filter</param>
     /// <param name="projectId">Optional project ID filter</param>
     /// <returns>List of session specifications including their state history (created/closed timestamps)</returns>
     [HttpGet("ListSessions")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(IEnumerable<QSchedulerSessionInfoExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ListSessions(string sessionCode, string state = null, long? clusterId = null, long? projectId = null)
+    public async Task<IActionResult> ListSessions(string state = null, long? clusterId = null, long? projectId = null)
     {
-        var sessions = await _jobService.ListQSchedulerSessionsAsync(sessionCode, state, clusterId, projectId);
+        var sessions = await _jobService.ListQSchedulerSessionsAsync(state, clusterId, projectId);
         return Ok(sessions);
     }
 
@@ -140,7 +148,6 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// Sample JSON structure to enter into the 'model' form field:
     /// 
     ///     {
-    ///       "SessionCode": "your-heappe-session-code",
     ///       "JobSpecification": {
     ///         "Name": "QuantumJob",
     ///         "ClusterId": 1,
@@ -164,6 +171,8 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// <returns>Submitted job info</returns>
     [HttpPost("CreateAndSubmitJob")]
     [Consumes("multipart/form-data")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(2_200_000_000)]
     [RequestFormLimits(MultipartBodyLengthLimit = 2_200_000_000)]
     [ProducesResponseType(typeof(SubmittedJobInfoExt), StatusCodes.Status200OK)]
@@ -243,7 +252,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
             }
 
             // 3. Create the job database records (metadata only, no payload saved to DB)
-            createdJob = await _jobService.CreateAndSubmitQSchedulerJob(parsedModel.JobSpecification, parsedModel.SessionCode);
+            createdJob = await _jobService.CreateAndSubmitQSchedulerJob(parsedModel.JobSpecification);
 
             if (connectionProtocol == HEAppE.DomainObjects.ClusterInformation.ClusterConnectionProtocol.Ssh)
             {
@@ -266,7 +275,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
                         using (var stream = file.OpenReadStream())
                         {
                             var uploadResult = await fileTransferService.UploadFileToJobExecutionDir(
-                                stream, "payload.json", createdJob.Id.Value, createdTask.Id.Value, parsedModel.SessionCode);
+                                stream, "payload.json", createdJob.Id.Value, createdTask.Id.Value);
 
                             if (uploadResult == null || !uploadResult.ContainsKey("Succeeded") || uploadResult["Succeeded"] == false)
                             {
@@ -278,7 +287,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
             }
 
             // 4. Immediately submit the job to QScheduler (adapter will read from context or cluster path)
-            var submittedJob = await _jobService.SubmitJobAsync(createdJob.Id.Value, parsedModel.SessionCode);
+            var submittedJob = await _jobService.SubmitJobAsync(createdJob.Id.Value);
             return Ok(submittedJob);
         }
         catch (System.Exception submitEx)
@@ -289,7 +298,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
                 // Try to clean up created job if submission failed
                 try
                 {
-                    await _jobService.DeleteJob(createdJob.Id.Value, false, parsedModel.SessionCode);
+                    await _jobService.DeleteJob(createdJob.Id.Value, false);
                 }
                 catch (System.Exception cleanupEx)
                 {
@@ -315,37 +324,39 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// <summary>
     ///     Get QScheduler task result (IQM metadata, timeline, etc.)
     /// </summary>
-    /// <param name="sessionCode">HEAppE session code</param>
     /// <param name="submittedTaskId">HEAppE Task ID</param>
     [HttpGet("GetTaskResult")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetTaskResult(string sessionCode, long submittedTaskId)
+    public async Task<IActionResult> GetTaskResult(long submittedTaskId)
     {
-        var stream = await _jobService.GetQuantumTaskResultAsync(submittedTaskId, sessionCode);
+        var stream = await _jobService.GetQuantumTaskResultAsync(submittedTaskId);
         return File(stream, "application/json");
     }
 
     /// <summary>
     ///     Get QScheduler task artifact by name.
     /// </summary>
-    /// <param name="sessionCode">HEAppE session code</param>
     /// <param name="submittedTaskId">HEAppE Task ID</param>
     /// <param name="artifactName">Artifact name (e.g. measurements, measurement_counts, sweep_results)</param>
     [HttpGet("GetTaskArtifact")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(StatusCodes.Status200OK)]
     [ProducesResponseType(StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetTaskArtifact(string sessionCode, long submittedTaskId, string artifactName)
+    public async Task<IActionResult> GetTaskArtifact(long submittedTaskId, string artifactName)
     {
         if (string.IsNullOrEmpty(artifactName))
         {
             throw new Exceptions.External.InputValidationException("ArtifactNameMustBeSpecified", "artifactName");
         }
-        var stream = await _jobService.GetQuantumTaskArtifactAsync(submittedTaskId, artifactName, sessionCode);
+        var stream = await _jobService.GetQuantumTaskArtifactAsync(submittedTaskId, artifactName);
         return File(stream, "application/octet-stream");
     }
 
@@ -359,6 +370,8 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// <returns>JSON string with machine architecture topology</returns>
     [HttpGet("MachineArchitecture")]
     [HttpGet("/heappe/ClusterInformation/MachineArchitecture")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -374,7 +387,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
             throw new InputValidationException(validationResult.Message);
         }
 
-        var result = await _clusterService.GetMachineArchitecture(model.ClusterNodeTypeId, model.ProjectId, model.SessionCode);
+        var result = await _clusterService.GetMachineArchitecture(model.ClusterNodeTypeId, model.ProjectId);
         _logger.LogInformation($"MachineArchitecture API request completed. ClusterNodeTypeId: {model.ClusterNodeTypeId}");
         return Content(result, "application/json");
     }
@@ -385,6 +398,8 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// <returns>JSON string with machine calibration parameters</returns>
     [HttpGet("MachineCalibration")]
     [HttpGet("/heappe/ClusterInformation/MachineCalibration")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -400,7 +415,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
             throw new InputValidationException(validationResult.Message);
         }
 
-        var result = await _clusterService.GetMachineCalibration(model.ClusterNodeTypeId, model.CalibrationId, model.Endpoint, model.ProjectId, model.SessionCode);
+        var result = await _clusterService.GetMachineCalibration(model.ClusterNodeTypeId, model.CalibrationId, model.Endpoint, model.ProjectId);
         _logger.LogInformation($"MachineCalibration API request completed. ClusterNodeTypeId: {model.ClusterNodeTypeId}");
         return Content(result, "application/json");
     }
@@ -411,6 +426,8 @@ public class QSchedulerController : BaseController<QSchedulerController>
     /// <returns>JSON string with machine info</returns>
     [HttpGet("MachineInfo")]
     [HttpGet("/heappe/ClusterInformation/MachineInfo")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -426,7 +443,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
             throw new InputValidationException(validationResult.Message);
         }
 
-        var result = await _clusterService.GetMachineInfo(model.ClusterNodeTypeId, model.ProjectId, model.SessionCode);
+        var result = await _clusterService.GetMachineInfo(model.ClusterNodeTypeId, model.ProjectId);
         _logger.LogInformation($"MachineInfo API request completed. ClusterNodeTypeId: {model.ClusterNodeTypeId}");
         return Content(result, "application/json");
     }

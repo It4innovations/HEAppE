@@ -13,7 +13,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "CreateProjectModel")]
 [Description("Create project model")]
-public class CreateProjectModel : SessionCodeModel
+public class CreateProjectModel
 {
     /// <summary>
     /// Name

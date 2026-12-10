@@ -16,6 +16,7 @@ using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using SshCaAPI;
 using HEAppE.RestApi.Logging;
+using HEAppE.RestApi.Authentication;
 
 namespace HEAppE.RestApi.Controllers;
 
@@ -63,6 +64,8 @@ public class DataTransferController : BaseController<DataTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("RequestDataTransfer")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(170)]
     [ProducesResponseType(typeof(DataTransferMethodExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -76,7 +79,7 @@ public class DataTransferController : BaseController<DataTransferController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         return Ok(
-            await _service.RequestDataTransfer(model.IpAddress, model.Port, model.SubmittedTaskInfoId, model.SessionCode));
+            await _service.RequestDataTransfer(model.IpAddress, model.Port, model.SubmittedTaskInfoId));
     }
 
     /// <summary>
@@ -85,6 +88,8 @@ public class DataTransferController : BaseController<DataTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("CloseDataTransfer")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(220)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -97,7 +102,7 @@ public class DataTransferController : BaseController<DataTransferController>
         var validationResult = new DataTransferValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        await _service.CloseDataTransfer(model.UsedTransferMethod, model.SessionCode);
+        await _service.CloseDataTransfer(model.UsedTransferMethod);
         return Ok("CloseDataTransfer");
     }
 
@@ -107,6 +112,8 @@ public class DataTransferController : BaseController<DataTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("HttpGetToJobNode")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(50000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -120,7 +127,7 @@ public class DataTransferController : BaseController<DataTransferController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var nodeResponse = await _service.HttpGetToJobNodeAsync(model.HttpRequest, model.HttpHeaders, model.SubmittedTaskInfoId,
-            model.NodeIPAddress, model.NodePort, model.SessionCode);
+            model.NodeIPAddress, model.NodePort);
 
         var contentType = !string.IsNullOrWhiteSpace(nodeResponse.ContentType) ? nodeResponse.ContentType : "application/json; charset=utf-8";
         return new ContentResult
@@ -137,6 +144,8 @@ public class DataTransferController : BaseController<DataTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("HttpPostToJobNode")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(5000000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -150,7 +159,7 @@ public class DataTransferController : BaseController<DataTransferController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var nodeResponse = await _service.HttpPostToJobNodeAsync(model.HttpRequest, model.HttpHeaders, model.HttpPayload,
-            model.SubmittedTaskInfoId, model.NodeIPAddress, model.NodePort, model.SessionCode);
+            model.SubmittedTaskInfoId, model.NodeIPAddress, model.NodePort);
 
         var contentType = !string.IsNullOrWhiteSpace(nodeResponse.ContentType) ? nodeResponse.ContentType : "application/json; charset=utf-8";
         return new ContentResult
@@ -166,6 +175,8 @@ public class DataTransferController : BaseController<DataTransferController>
     /// </summary>
     /// <param name="model"></param>
     [HttpPost("HttpPostToJobNodeStream")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(5000000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -205,7 +216,6 @@ public class DataTransferController : BaseController<DataTransferController>
                 model.SubmittedTaskInfoId,
                 model.NodeIPAddress,
                 model.NodePort,
-                model.SessionCode,
                 Response.Body,
                 HttpContext.RequestAborted);
         }

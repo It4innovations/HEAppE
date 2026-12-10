@@ -10,6 +10,6 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ListAdaptorUsersModel")]
 [Description("List adaptor users model")]
-public class ListAdaptorUsersModel : SessionCodeModel
+public class ListAdaptorUsersModel
 {
 }

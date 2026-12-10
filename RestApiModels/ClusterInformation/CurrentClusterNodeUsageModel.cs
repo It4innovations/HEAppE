@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.ClusterInformation;
 /// </summary>
 [DataContract(Name = "CurrentClusterNodeUsageModel")]
 [Description("Model for retrieving current cluster node usage")]
-public class CurrentClusterNodeUsageModel : SessionCodeModel
+public class CurrentClusterNodeUsageModel
 {
     /// <summary>
     /// Cluster node id

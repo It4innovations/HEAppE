@@ -16,24 +16,24 @@ public class JobReportingTests : IntegrationTestBase
     [Fact]
     public async Task ListAdaptorUserGroups_WithValidSession_ReturnsOk()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/JobReporting/ListAdaptorUserGroups?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/JobReporting/ListAdaptorUserGroups");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task JobsDetailedReport_WithValidSession_ReturnsOk()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/JobReporting/JobsDetailedReport?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/JobReporting/JobsDetailedReport");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task UserResourceUsageReport_WithValidSession_ReturnsOk()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/JobReporting/UserResourceUsageReport?sessionCode={sessionCode}&userId=1");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/JobReporting/UserResourceUsageReport?userId=1");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 }

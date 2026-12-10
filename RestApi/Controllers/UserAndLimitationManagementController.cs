@@ -5,6 +5,7 @@ using HEAppE.BusinessLogicTier.AuthMiddleware;
 using HEAppE.Exceptions.External;
 using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.ExtModels.UserAndLimitationManagement.Models;
+using HEAppE.RestApi.Authentication;
 using HEAppE.RestApi.InputValidator;
 using HEAppE.RestApiModels.UserAndLimitationManagement;
 using HEAppE.Services.Expirio;
@@ -169,9 +170,10 @@ public class UserAndLimitationManagementController : BaseController<UserAndLimit
     /// <summary>
     ///     Get current resource usage
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <returns></returns>
     [HttpGet("CurrentUsageAndLimitationsForCurrentUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(60)]
     [ProducesResponseType(typeof(IEnumerable<ProjectResourceUsageExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -179,20 +181,18 @@ public class UserAndLimitationManagementController : BaseController<UserAndLimit
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> CurrentUsageAndLimitationsForCurrentUser(string sessionCode)
+    public async Task<IActionResult> CurrentUsageAndLimitationsForCurrentUser()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(await Task.Run(() => _service.CurrentUsageAndLimitationsForCurrentUserByProject(sessionCode)));
+        return Ok(await Task.Run(() => _service.CurrentUsageAndLimitationsForCurrentUserByProject()));
     }
 
     /// <summary>
     ///     Get projects for current user
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ProjectsForCurrentUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(60)]
     [ProducesResponseType(typeof(IEnumerable<ProjectReferenceExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -200,20 +200,18 @@ public class UserAndLimitationManagementController : BaseController<UserAndLimit
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ProjectsForCurrentUser(string sessionCode)
+    public async Task<IActionResult> ProjectsForCurrentUser()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(await Task.Run(() => _service.ProjectsForCurrentUser(sessionCode)));
+        return Ok(await Task.Run(() => _service.ProjectsForCurrentUser()));
     }
 
     /// <summary>
     ///     Get current user info
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <returns></returns>
     [HttpGet("CurrentUserInfo")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(60)]
     [ProducesResponseType(typeof(AdaptorUserExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -221,12 +219,9 @@ public class UserAndLimitationManagementController : BaseController<UserAndLimit
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetCurrentUserInfo(string sessionCode)
+    public async Task<IActionResult> GetCurrentUserInfo()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(await Task.Run(() => _service.GetCurrentUserInfo(sessionCode)));
+        return Ok(await Task.Run(() => _service.GetCurrentUserInfo()));
     }
 
     #endregion

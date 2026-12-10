@@ -12,7 +12,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "GetJobsMonitoringModel")]
 [Description("Admin job monitoring request with keyset pagination")]
-public class GetJobsMonitoringModel : SessionCodeModel
+public class GetJobsMonitoringModel
 {
     /// <summary>
     /// Number of jobs to return per page. Must be between 1 and 200. Defaults to 50.

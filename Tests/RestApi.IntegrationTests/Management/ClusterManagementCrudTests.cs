@@ -24,7 +24,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task Cluster_NodeType_And_Proxy_FullCrudLifecycle_Succeeds()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
         var clusterName = $"Clust-{uniqueSuffix}";
         var masterNodeName = $"node-{uniqueSuffix}.ci";
@@ -42,7 +42,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
             UpdateJobStateByServiceAccount = true,
             DomainName = $"{uniqueSuffix}.ci",
             ProxyConnectionId = null,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
 
         var createdCluster = await _client.PostJsonAsync<CreateClusterModel, ClusterExt>(
@@ -58,14 +58,14 @@ public class ClusterManagementCrudTests : ManagementTestBase
         {
             // 2. READ Cluster
             var fetchedCluster = await _client.GetJsonAsync<ClusterExt>(
-                $"/heappe/Management/Cluster?id={clusterId}&sessionCode={sessionCode}");
+                $"/heappe/Management/Cluster?id={clusterId}");
             fetchedCluster.Should().NotBeNull();
             fetchedCluster.Id.Should().Be(clusterId);
             fetchedCluster.Name.Should().Be(clusterName);
 
             // 3. LIST Clusters
             var allClusters = await _client.GetJsonAsync<List<ClusterExt>>(
-                $"/heappe/Management/Clusters?sessionCode={sessionCode}");
+                $"/heappe/Management/Clusters");
             allClusters.Should().NotBeNull();
             allClusters.Should().Contain(c => c.Id == clusterId);
 
@@ -84,7 +84,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
                 UpdateJobStateByServiceAccount = true,
                 DomainName = $"{uniqueSuffix}.ci",
                 ProxyConnectionId = null,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var modifiedCluster = await _client.PutJsonAsync<ModifyClusterModel, ClusterExt>(
@@ -104,7 +104,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
                 QualityOfService = "normal",
                 MaxWalltime = 3600,
                 ClusterId = clusterId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var createdNodeType = await _client.PostJsonAsync<CreateClusterNodeTypeModel, ClusterNodeTypeExt>(
@@ -118,13 +118,13 @@ public class ClusterManagementCrudTests : ManagementTestBase
 
             // 6. READ ClusterNodeType
             var fetchedNodeType = await _client.GetJsonAsync<ClusterNodeTypeExt>(
-                $"/heappe/Management/ClusterNodeType?id={nodeTypeId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterNodeType?id={nodeTypeId}");
             fetchedNodeType.Should().NotBeNull();
             fetchedNodeType.Id.Should().Be(nodeTypeId);
 
             // 7. LIST ClusterNodeTypes
             var allNodeTypes = await _client.GetJsonAsync<List<ClusterNodeTypeExt>>(
-                $"/heappe/Management/ClusterNodeTypes?sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterNodeTypes");
             allNodeTypes.Should().NotBeNull();
             allNodeTypes.Should().Contain(n => n.Id == nodeTypeId);
 
@@ -141,7 +141,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
                 QualityOfService = "high",
                 MaxWalltime = 7200,
                 ClusterId = clusterId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var modifiedNodeType = await _client.PutJsonAsync<ModifyClusterNodeTypeModel, ClusterNodeTypeExt>(
@@ -153,7 +153,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
             var removeNodeTypeModel = new RemoveClusterNodeTypeModel
             {
                 Id = nodeTypeId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteNodeTypeResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/ClusterNodeType", removeNodeTypeModel);
@@ -168,7 +168,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
                 Username = "proxyuser",
                 Password = proxyPassword,
                 Type = ProxyType.Socks5,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var createdProxy = await _client.PostJsonAsync<CreateClusterProxyConnectionModel, ClusterProxyConnectionExt>(
@@ -180,13 +180,13 @@ public class ClusterManagementCrudTests : ManagementTestBase
 
             // Read Proxy
             var fetchedProxy = await _client.GetJsonAsync<ClusterProxyConnectionExt>(
-                $"/heappe/Management/ClusterProxyConnection?id={proxyId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterProxyConnection?id={proxyId}");
             fetchedProxy.Should().NotBeNull();
             fetchedProxy.Id.Should().Be(proxyId);
 
             // List Proxies
             var allProxies = await _client.GetJsonAsync<List<ClusterProxyConnectionExt>>(
-                $"/heappe/Management/ClusterProxyConnections?sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterProxyConnections");
             allProxies.Should().NotBeNull();
             allProxies.Should().Contain(p => p.Id == proxyId);
 
@@ -199,7 +199,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
                 Username = "proxyuser",
                 Password = proxyPassword,
                 Type = ProxyType.Socks5,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var modifiedProxy = await _client.PutJsonAsync<ModifyClusterProxyConnectionModel, ClusterProxyConnectionExt>(
                 "/heappe/Management/ClusterProxyConnection", modifyProxyModel);
@@ -210,7 +210,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
             var removeProxyModel = new RemoveClusterProxyConnectionModel
             {
                 Id = proxyId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteProxyResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/ClusterProxyConnection", removeProxyModel);
@@ -218,12 +218,12 @@ public class ClusterManagementCrudTests : ManagementTestBase
 
             // 11. FILE TRANSFER METHODS (Read seeded)
             var ftmList = await _client.GetJsonAsync<List<FileTransferMethodExt>>(
-                $"/heappe/Management/FileTransferMethods?sessionCode={sessionCode}");
+                $"/heappe/Management/FileTransferMethods");
             ftmList.Should().NotBeNull();
             if (ftmList.Count > 0)
             {
                 var singleFtm = await _client.GetJsonAsync<FileTransferMethodExt>(
-                    $"/heappe/Management/FileTransferMethod?id={ftmList[0].Id}&sessionCode={sessionCode}");
+                    $"/heappe/Management/FileTransferMethod?id={ftmList[0].Id}");
                 singleFtm.Should().NotBeNull();
                 singleFtm.Id.Should().Be(ftmList[0].Id);
             }
@@ -235,7 +235,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
                 Protocol = FileTransferProtocol.SftpScp,
                 ClusterId = clusterId,
                 Port = 22,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var createdFtm = await _client.PostJsonAsync<CreateFileTransferMethodModel, FileTransferMethodNoCredentialsExt>(
                 "/heappe/Management/FileTransferMethod", createFtmModel);
@@ -250,7 +250,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
                 Protocol = FileTransferProtocol.SftpScp,
                 ClusterId = clusterId,
                 Port = 2222,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var modifiedFtm = await _client.PutJsonAsync<ModifyFileTransferMethodModel, FileTransferMethodNoCredentialsExt>(
                 "/heappe/Management/FileTransferMethod", modifyFtmModel);
@@ -260,7 +260,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
             var removeFtmModel = new RemoveFileTransferMethodModel
             {
                 Id = ftmId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteFtmResp = await _client.DeleteJsonAsync("/heappe/Management/FileTransferMethod", removeFtmModel);
             deleteFtmResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -271,13 +271,13 @@ public class ClusterManagementCrudTests : ManagementTestBase
             var removeClusterModel = new RemoveClusterModel
             {
                 Id = clusterId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteClusterResp = await _client.DeleteJsonAsync("/heappe/Management/Cluster", removeClusterModel);
             deleteClusterResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
             // Verify deleted
-            var getDeletedResp = await _client.GetAsync($"/heappe/Management/Cluster?id={clusterId}&sessionCode={sessionCode}");
+            var getDeletedResp = await _client.GetAsync($"/heappe/Management/Cluster?id={clusterId}");
             getDeletedResp.StatusCode.Should().Match(sc => sc == HttpStatusCode.NotFound || sc == HttpStatusCode.BadRequest);
         }
     }
@@ -285,18 +285,18 @@ public class ClusterManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task Clusters_WithDetailLevel_ReturnsExpectedHierarchy()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
 
         // 1. Default (Full)
         var fullClusters = await _client.GetJsonAsync<List<ExtendedClusterExt>>(
-            $"/heappe/Management/Clusters?sessionCode={sessionCode}");
+            $"/heappe/Management/Clusters");
         fullClusters.Should().NotBeNullOrEmpty();
         var clusterWithNodes = fullClusters.Find(c => c.NodeTypes != null && c.NodeTypes.Length > 0);
         clusterWithNodes.Should().NotBeNull();
 
         // 2. ClustersOnly
         var clustersOnly = await _client.GetJsonAsync<List<ExtendedClusterExt>>(
-            $"/heappe/Management/Clusters?sessionCode={sessionCode}&detailLevel=ClustersOnly");
+            $"/heappe/Management/Clusters?detailLevel=ClustersOnly");
         clustersOnly.Should().NotBeNullOrEmpty();
         foreach (var cluster in clustersOnly)
         {
@@ -305,7 +305,7 @@ public class ClusterManagementCrudTests : ManagementTestBase
 
         // 3. NodeTypes
         var nodeTypesLevel = await _client.GetJsonAsync<List<ExtendedClusterExt>>(
-            $"/heappe/Management/Clusters?sessionCode={sessionCode}&detailLevel=NodeTypes");
+            $"/heappe/Management/Clusters?detailLevel=NodeTypes");
         nodeTypesLevel.Should().NotBeNullOrEmpty();
         foreach (var cluster in nodeTypesLevel)
         {
@@ -322,12 +322,12 @@ public class ClusterManagementCrudTests : ManagementTestBase
         if (clusterWithNodes?.Id != null)
         {
             var singleClusterOnly = await _client.GetJsonAsync<ExtendedClusterExt>(
-                $"/heappe/Management/Cluster?id={clusterWithNodes.Id}&sessionCode={sessionCode}&detailLevel=ClustersOnly");
+                $"/heappe/Management/Cluster?id={clusterWithNodes.Id}&detailLevel=ClustersOnly");
             singleClusterOnly.Should().NotBeNull();
             singleClusterOnly.NodeTypes.Should().BeNull();
 
             var singleNodeTypeLevel = await _client.GetJsonAsync<ExtendedClusterExt>(
-                $"/heappe/Management/Cluster?id={clusterWithNodes.Id}&sessionCode={sessionCode}&detailLevel=NodeTypes");
+                $"/heappe/Management/Cluster?id={clusterWithNodes.Id}&detailLevel=NodeTypes");
             singleNodeTypeLevel.Should().NotBeNull();
             if (singleNodeTypeLevel.NodeTypes != null)
             {

@@ -24,7 +24,6 @@ using HEAppE.ServiceTier.UserAndLimitationManagement;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
-using HEAppE.ExtModels.JobManagement.Models;
 using HEAppE.DataAccessTier.Vault;
 using SshCaAPI;
 using HEAppE.HpcConnectionFramework.SchedulerAdapters;
@@ -70,7 +69,7 @@ public class JobManagementService : IJobManagementService
 
     #region Methods
 
-    public async Task<SubmittedJobInfoExt> CreateJob(JobSpecificationExt specification, string sessionCode)
+    public async Task<SubmittedJobInfoExt> CreateJob(JobSpecificationExt specification)
     {
         SubmittedJobInfo jobInfo;
         JobSpecification js;
@@ -79,7 +78,7 @@ public class JobManagementService : IJobManagementService
 
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, specification.ProjectId, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             SubProject subProject = null;
@@ -133,7 +132,7 @@ public class JobManagementService : IJobManagementService
         return jobInfo.ConvertIntToExt();
     }
 
-    public async Task<SubmittedJobInfoExt> SubmitJobAsync(long createdJobInfoId, string sessionCode)
+    public async Task<SubmittedJobInfoExt> SubmitJobAsync(long createdJobInfoId)
     {
         SubmittedJobInfo jobInfo;
         AdaptorUser loggedUser;
@@ -143,7 +142,7 @@ public class JobManagementService : IJobManagementService
         {
             var job = await unitOfWork.SubmittedJobInfoRepository.GetByIdWithProjectAsync(createdJobInfoId) ??
                       throw new InputValidationException("NotExistingJob", createdJobInfoId);
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             (jobInfo, isWaiting) = await jobLogic.PrepareJobForSubmitAsync(createdJobInfoId, loggedUser);
@@ -168,7 +167,7 @@ public class JobManagementService : IJobManagementService
         }
     }
 
-    public async Task<SubmittedJobInfoExt> GetActualTasksInfo(long submittedJobInfoId, string sessionCode)
+    public async Task<SubmittedJobInfoExt> GetActualTasksInfo(long submittedJobInfoId)
     {
         SubmittedJobInfo jobInfo;
         ClusterAuthenticationCredentials credentials;
@@ -178,7 +177,7 @@ public class JobManagementService : IJobManagementService
         {
             var job = await unitOfWork.SubmittedJobInfoRepository.GetByIdWithTasksAsync(submittedJobInfoId) ??
                       throw new InputValidationException("NotExistingJob", submittedJobInfoId);
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             (jobInfo, credentials) = await jobLogic.PrepareGetActualTasksInfoAsync(submittedJobInfoId, loggedUser);
@@ -199,7 +198,7 @@ public class JobManagementService : IJobManagementService
         }
     }
 
-    public async Task<SubmittedJobInfoExt> CancelJob(long submittedJobInfoId, string sessionCode)
+    public async Task<SubmittedJobInfoExt> CancelJob(long submittedJobInfoId)
     {
         SubmittedJobInfo jobInfo;
         ClusterAuthenticationCredentials credentials;
@@ -210,7 +209,7 @@ public class JobManagementService : IJobManagementService
         {
             var job = await unitOfWork.SubmittedJobInfoRepository.GetByIdWithTasksAsync(submittedJobInfoId) ??
                       throw new InputValidationException("NotExistingJob", submittedJobInfoId);
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             (jobInfo, credentials, cancelledLocally) = await jobLogic.PrepareCancelJobAsync(submittedJobInfoId, loggedUser);
@@ -241,7 +240,7 @@ public class JobManagementService : IJobManagementService
         }
     }
 
-    public async Task<bool> DeleteJob(long submittedJobInfoId, bool archiveLogs, string sessionCode)
+    public async Task<bool> DeleteJob(long submittedJobInfoId, bool archiveLogs)
     {
         SubmittedJobInfo jobInfo;
         ClusterProject clusterProject;
@@ -252,7 +251,7 @@ public class JobManagementService : IJobManagementService
         {
             var job = await unitOfWork.SubmittedJobInfoRepository.GetByIdWithTasksAsync(submittedJobInfoId) ??
                       throw new InputValidationException("NotExistingJob", submittedJobInfoId);
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
 
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
@@ -293,7 +292,6 @@ public class JobManagementService : IJobManagementService
     }
 
     public async Task<SubmittedJobInfoExt[]> ListJobsForCurrentUser(
-        string sessionCode,
         string jobStates = null,
         int? limit = null,
         int? offset = null,
@@ -304,8 +302,8 @@ public class JobManagementService : IJobManagementService
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
 
-        var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(
-            sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Submitter, _expirioService);
+        var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUser(
+            unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Submitter, _expirioService);
 
         var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(
             unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
@@ -393,7 +391,6 @@ public class JobManagementService : IJobManagementService
     }
 
     public async Task<AdminJobPagedResultExt> ListDetailedJobsForAdmin(
-        string sessionCode,
         string jobStates = null,
         int? limit = null,
         int? offset = null,
@@ -405,8 +402,8 @@ public class JobManagementService : IJobManagementService
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
 
-        var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(
-            sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Submitter, _expirioService);
+        var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUser(
+            unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Submitter, _expirioService);
 
         var adminProjectIds = loggedUser.AdaptorUserUserGroupRoles
             .Where(r => !r.IsDeleted &&
@@ -537,12 +534,12 @@ public class JobManagementService : IJobManagementService
         };
     }
 
-    public async Task<SubmittedJobInfoExt> CurrentInfoForJob(long submittedJobInfoId, string sessionCode)
+    public async Task<SubmittedJobInfoExt> CurrentInfoForJob(long submittedJobInfoId)
     {
-        return await CurrentInfoForJob(submittedJobInfoId, sessionCode, forceDirectQuery: false);
+        return await CurrentInfoForJob(submittedJobInfoId, forceDirectQuery: false);
     }
 
-    public async Task<SubmittedJobInfoExt> CurrentInfoForJob(long submittedJobInfoId, string sessionCode, bool forceDirectQuery = false)
+    public async Task<SubmittedJobInfoExt> CurrentInfoForJob(long submittedJobInfoId, bool forceDirectQuery = false)
     {
         // Serialize concurrent requests for the same job to avoid N parallel DB/SSH calls
         using (await _jobLocks.LockAsync(submittedJobInfoId))
@@ -556,7 +553,7 @@ public class JobManagementService : IJobManagementService
             {
                 job = await unitOfWork.SubmittedJobInfoRepository.GetByIdWithProjectAsync(submittedJobInfoId) ??
                           throw new InputValidationException("NotExistingJob", submittedJobInfoId);
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
 
                 long projectId = job.Project?.Id ?? 0;
@@ -575,11 +572,11 @@ public class JobManagementService : IJobManagementService
 
                 if (isCallbackMode)
                 {
-                    return await ExecuteCallbackCurrentInfoForJobAsync(unitOfWork, job, loggedUser, isAdmin, submittedJobInfoId, sessionCode, forceDirectQuery, cacheKey);
+                    return await ExecuteCallbackCurrentInfoForJobAsync(unitOfWork, job, loggedUser, isAdmin, submittedJobInfoId, forceDirectQuery, cacheKey);
                 }
                 else
                 {
-                    return await ExecuteLegacyCurrentInfoForJobAsync(unitOfWork, job, loggedUser, isAdmin, isJobOwner, submittedJobInfoId, sessionCode, cacheKey);
+                    return await ExecuteLegacyCurrentInfoForJobAsync(unitOfWork, job, loggedUser, isAdmin, isJobOwner, submittedJobInfoId, cacheKey);
                 }
             }
         }
@@ -610,7 +607,6 @@ public class JobManagementService : IJobManagementService
         AdaptorUser loggedUser,
         bool isAdmin,
         long submittedJobInfoId,
-        string sessionCode,
         bool forceDirectQuery,
         string cacheKey)
     {
@@ -647,7 +643,7 @@ public class JobManagementService : IJobManagementService
         try
         {
             // Execute physical scheduler query; GetActualTasksInfo updates DB and marks StateSource = UserVerified
-            var directQueryResult = await GetActualTasksInfo(submittedJobInfoId, sessionCode);
+            var directQueryResult = await GetActualTasksInfo(submittedJobInfoId);
             return directQueryResult;
         }
         catch (Exception ex)
@@ -666,7 +662,6 @@ public class JobManagementService : IJobManagementService
         bool isAdmin,
         bool isJobOwner,
         long submittedJobInfoId,
-        string sessionCode,
         string cacheKey)
     {
         if (_cache.TryGetValue(cacheKey, out SubmittedJobInfoExt cachedJobInfo))
@@ -719,11 +714,15 @@ public class JobManagementService : IJobManagementService
             return result;
         }
 
-        var sshResult = await GetActualTasksInfo(submittedJobInfoId, sessionCode);
+        var sshResult = await GetActualTasksInfo(submittedJobInfoId);
         return sshResult;
     }
+    private string GetCopyJobDataHash(string projectId, string userId)
+    {
+        return $"{projectId}_{userId}";
+    }
 
-    public async Task CopyJobDataToTempAsync(long createdJobInfoId, string sessionCode, string path)
+    public async Task CopyJobDataToTempAsync(long createdJobInfoId, string path)
     {
         SubmittedJobInfo jobInfo;
         ClusterProject clusterProject;
@@ -733,18 +732,20 @@ public class JobManagementService : IJobManagementService
         {
             var job = unitOfWork.SubmittedJobInfoRepository.GetByIdWithProject(createdJobInfoId) ??
                       throw new InputValidationException("NotExistingJob", createdJobInfoId);
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             (jobInfo, clusterProject) = await jobLogic.PrepareCopyJobDataToTempAsync(createdJobInfoId, loggedUser);
         } // unitOfWork is disposed here!
 
+        //TODO: make sure this works
+        string hash = GetCopyJobDataHash(clusterProject.ProjectId.ToString(), loggedUser.Id.ToString());
         await SchedulerFactory.GetInstance(jobInfo.Specification.Cluster.SchedulerType)
             .CreateScheduler(jobInfo.Specification.Cluster, jobInfo.Project, _sshCertificateAuthorityService, adaptorUserId: loggedUser.Id, _expirioService, _expirioToken, _logger)
-            .CopyJobDataToTempAsync(jobInfo, clusterProject.ScratchStoragePath, sessionCode, path, _httpContextKeys.Context.SshCaToken, _expirioToken);
+            .CopyJobDataToTempAsync(jobInfo, clusterProject.ScratchStoragePath, hash, path, _httpContextKeys.Context.SshCaToken, _expirioToken);
     }
 
-    public async Task CopyJobDataFromTempAsync(long createdJobInfoId, string sessionCode, string tempSessionCode)
+    public async Task CopyJobDataFromTempAsync(long createdJobInfoId)
     {
         SubmittedJobInfo jobInfo;
         ClusterProject clusterProject;
@@ -754,18 +755,20 @@ public class JobManagementService : IJobManagementService
         {
             var job = unitOfWork.SubmittedJobInfoRepository.GetByIdWithProject(createdJobInfoId) ??
                       throw new InputValidationException("NotExistingJob", createdJobInfoId);
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             (jobInfo, clusterProject) = await jobLogic.PrepareCopyJobDataFromTempAsync(createdJobInfoId, loggedUser);
         } // unitOfWork is disposed here!
 
+        //TODO: make sure this works
+        string hash = GetCopyJobDataHash(clusterProject.ProjectId.ToString(), loggedUser.Id.ToString());
         await SchedulerFactory.GetInstance(jobInfo.Specification.Cluster.SchedulerType)
             .CreateScheduler(jobInfo.Specification.Cluster, jobInfo.Project, _sshCertificateAuthorityService, adaptorUserId: loggedUser.Id, _expirioService, _expirioToken, _logger)
-            .CopyJobDataFromTempAsync(jobInfo, clusterProject.ScratchStoragePath, tempSessionCode, _httpContextKeys.Context.SshCaToken, _expirioToken);
+            .CopyJobDataFromTempAsync(jobInfo, clusterProject.ScratchStoragePath, hash, _httpContextKeys.Context.SshCaToken, _expirioToken);
     }
 
-    public async Task<IEnumerable<string>> AllocatedNodesIPsAsync(long submittedTaskInfoId, string sessionCode)
+    public async Task<IEnumerable<string>> AllocatedNodesIPsAsync(long submittedTaskInfoId)
     {
         SubmittedTaskInfo taskInfo;
         AdaptorUser loggedUser;
@@ -774,7 +777,7 @@ public class JobManagementService : IJobManagementService
         {
             var task = unitOfWork.SubmittedTaskInfoRepository.GetByIdWithProject(submittedTaskInfoId);
             if (task is null) throw new InputValidationException("NotExistingTask", submittedTaskInfoId);
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, task.Project.Id, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             taskInfo = await jobLogic.PrepareGetAllocatedNodesIPsAsync(submittedTaskInfoId, loggedUser);
@@ -790,7 +793,7 @@ public class JobManagementService : IJobManagementService
 
     public async Task<DryRunJobInfoExt> DryRunJob(long modelProjectId, long modelClusterNodeTypeId, long modelNodes,
         long modelTasksPerNode,
-        long modelWallTimeInMinutes, string modelSessionCode)
+        long modelWallTimeInMinutes)
     {
         DryRunJobSpecification dryRunJobSpecification;
         Cluster cluster;
@@ -799,7 +802,7 @@ public class JobManagementService : IJobManagementService
 
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, modelProjectId, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             (dryRunJobSpecification, cluster, project) = await jobLogic.PrepareDryRunJobAsync(modelProjectId, modelClusterNodeTypeId, modelNodes,
@@ -828,33 +831,33 @@ public class JobManagementService : IJobManagementService
         HEAppE.BusinessLogicTier.Logic.JobManagement.JobCacheManager.InvalidateJobCache(jobId);
     }
 
-    public async Task<long> OpenQSchedulerSessionAsync(long clusterId, long projectId, string machineId, int walltimeLimitSecs, string sessionCode)
+    public async Task<long> OpenQSchedulerSessionAsync(long clusterId, long projectId, string machineId, int walltimeLimitSecs)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return await jobLogic.OpenQSchedulerSessionAsync(clusterId, projectId, machineId, walltimeLimitSecs, loggedUser);
         }
     }
 
-    public async Task CloseQSchedulerSessionAsync(long clusterId, long projectId, long sessionId, string sessionCode)
+    public async Task CloseQSchedulerSessionAsync(long clusterId, long projectId, long sessionId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             await jobLogic.CloseQSchedulerSessionAsync(clusterId, projectId, sessionId, loggedUser);
         }
     }
 
-    public async Task<QSchedulerSessionInfoExt> GetQSchedulerSessionInfoAsync(long sessionId, string sessionCode)
+    public async Task<QSchedulerSessionInfoExt> GetQSchedulerSessionInfoAsync(long sessionId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -871,11 +874,11 @@ public class JobManagementService : IJobManagementService
         }
     }
 
-    public async Task<SubmittedJobInfoExt> CreateAndSubmitQSchedulerJob(QSchedulerJobSpecificationExt specification, string sessionCode)
+    public async Task<SubmittedJobInfoExt> CreateAndSubmitQSchedulerJob(QSchedulerJobSpecificationExt specification)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, specification.ProjectId, _expirioService);
 
             // Auto-resolve NodeType for the specified cluster
@@ -943,15 +946,15 @@ public class JobManagementService : IJobManagementService
             };
 
             // Call existing CreateJob implementation
-            return await CreateJob(jobSpec, sessionCode);
+            return await CreateJob(jobSpec);
         }
     }
 
-    public async Task<IEnumerable<QSchedulerSessionInfoExt>> ListQSchedulerSessionsAsync(string sessionCode, string state = null, long? clusterId = null, long? projectId = null)
+    public async Task<IEnumerable<QSchedulerSessionInfoExt>> ListQSchedulerSessionsAsync(string state = null, long? clusterId = null, long? projectId = null)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, _expirioService);
 
             QSchedulerSessionState? parsedState = null;
@@ -982,22 +985,22 @@ public class JobManagementService : IJobManagementService
         }
     }
 
-    public async Task<System.IO.Stream> GetQuantumTaskResultAsync(long submittedTaskId, string sessionCode)
+    public async Task<System.IO.Stream> GetQuantumTaskResultAsync(long submittedTaskId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return await jobLogic.GetQuantumTaskResultAsync(submittedTaskId, loggedUser);
         }
     }
 
-    public async Task<System.IO.Stream> GetQuantumTaskArtifactAsync(long submittedTaskId, string artifactName, string sessionCode)
+    public async Task<System.IO.Stream> GetQuantumTaskArtifactAsync(long submittedTaskId, string artifactName)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var (loggedUser, _) = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, _expirioService);
             var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return await jobLogic.GetQuantumTaskArtifactAsync(submittedTaskId, artifactName, loggedUser);

@@ -7,7 +7,7 @@ namespace HEAppE.RestApiModels.Management;
 /// <summary>
 /// List adaptor users in project model
 /// </summary>
-public class ListAdaptorUsersInProjectModel : SessionCodeModel
+public class ListAdaptorUsersInProjectModel
 {
     /// <summary>
     /// Project Id

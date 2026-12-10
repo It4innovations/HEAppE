@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveProjectAssignmentToClusterModel")]
 [Description("Remove project assignment to cluster model")]
-public class RemoveProjectAssignmentToClusterModel : SessionCodeModel
+public class RemoveProjectAssignmentToClusterModel
 {
     /// <summary>
     /// Project id

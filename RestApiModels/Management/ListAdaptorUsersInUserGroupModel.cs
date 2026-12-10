@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ListAdaptorUsersInUserGroupModel")]
 [Description("List adaptor users in user group model")]
-public class ListAdaptorUsersInUserGroupModel : SessionCodeModel
+public class ListAdaptorUsersInUserGroupModel
 {
     /// <summary>
     /// UserGroup Id

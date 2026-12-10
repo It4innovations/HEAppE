@@ -6,7 +6,7 @@ namespace HEAppE.RestApiModels.Management;
 
 [DataContract(Name = "RemoveSecureShellKeyModel")]
 [Obsolete]
-public class RemoveSecureShellKeyModelObsolete : SessionCodeModel
+public class RemoveSecureShellKeyModelObsolete
 {
     [DataMember(Name = "ProjectId", IsRequired = true)]
     public long ProjectId { get; set; }

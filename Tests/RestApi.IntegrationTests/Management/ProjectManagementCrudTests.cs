@@ -23,7 +23,7 @@ public class ProjectManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task Project_And_SubProject_FullCrudLifecycle_Succeeds()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
         var accountingString = $"acc-{uniqueSuffix}";
         var projectName = $"Proj-{uniqueSuffix}";
@@ -40,7 +40,7 @@ public class ProjectManagementCrudTests : ManagementTestBase
             UseAccountingStringForScheduler = true,
             PIEmail = "pi@test.ci",
             IsOneToOneMapping = false,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
 
         var createdProject = await _client.PostJsonAsync<CreateProjectModel, ProjectExt>(
@@ -57,21 +57,21 @@ public class ProjectManagementCrudTests : ManagementTestBase
         try
         {
             // 2. READ Project by Id
-            var getResponse = await _client.GetAsync($"/heappe/Management/Project?id={projectId}&sessionCode={sessionCode}");
+            var getResponse = await _client.GetAsync($"/heappe/Management/Project?id={projectId}");
             getResponse.StatusCode.Should().Be(HttpStatusCode.OK);
-            var fetchedProject = await _client.GetJsonAsync<ProjectExt>($"/heappe/Management/Project?id={projectId}&sessionCode={sessionCode}");
+            var fetchedProject = await _client.GetJsonAsync<ProjectExt>($"/heappe/Management/Project?id={projectId}");
             fetchedProject.Should().NotBeNull();
             fetchedProject.Id.Should().Be(projectId);
             fetchedProject.Name.Should().Be(projectName);
 
             // 3. LIST Projects
-            var allProjects = await _client.GetJsonAsync<List<ProjectExt>>($"/heappe/Management/Projects?sessionCode={sessionCode}");
+            var allProjects = await _client.GetJsonAsync<List<ProjectExt>>($"/heappe/Management/Projects");
             allProjects.Should().NotBeNull();
             allProjects.Should().Contain(p => p.Id == projectId);
 
             // 4. GET ProjectsByAccountingStrings
             var byAccStrings = await _client.GetJsonAsync<List<ProjectExt>>(
-                $"/heappe/Management/ProjectsByAccountingStrings?accountingString={accountingString}&sessionCode={sessionCode}");
+                $"/heappe/Management/ProjectsByAccountingStrings?accountingString={accountingString}");
             byAccStrings.Should().NotBeNull();
             byAccStrings.Should().Contain(p => p.Id == projectId);
 
@@ -87,7 +87,7 @@ public class ProjectManagementCrudTests : ManagementTestBase
                 UsageType = UsageTypeExt.NodeHours,
                 UseAccountingStringForScheduler = true,
                 IsOneToOneMapping = false,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var modifiedProject = await _client.PutJsonAsync<ModifyProjectModel, ProjectExt>(
@@ -104,7 +104,7 @@ public class ProjectManagementCrudTests : ManagementTestBase
                 StartDate = DateTime.UtcNow.Date,
                 EndDate = DateTime.UtcNow.Date.AddMonths(6),
                 ProjectId = projectId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var createdSub = await _client.PostJsonAsync<CreateSubProjectModel, SubProjectExt>(
@@ -117,13 +117,13 @@ public class ProjectManagementCrudTests : ManagementTestBase
 
             // Read SubProject
             var fetchedSub = await _client.GetJsonAsync<SubProjectExt>(
-                $"/heappe/Management/SubProject?subProjectId={subId}&sessionCode={sessionCode}");
+                $"/heappe/Management/SubProject?subProjectId={subId}");
             fetchedSub.Should().NotBeNull();
             fetchedSub.Id.Should().Be(subId);
 
             // List SubProjects in Project
             var projectSubs = await _client.GetJsonAsync<List<SubProjectExt>>(
-                $"/heappe/Management/SubProjects?projectId={projectId}&sessionCode={sessionCode}");
+                $"/heappe/Management/SubProjects?projectId={projectId}");
             projectSubs.Should().NotBeNull();
             projectSubs.Should().Contain(s => s.Id == subId);
 
@@ -136,7 +136,7 @@ public class ProjectManagementCrudTests : ManagementTestBase
                 Description = "Updated subproject",
                 StartDate = DateTime.UtcNow.Date,
                 EndDate = DateTime.UtcNow.Date.AddMonths(12),
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var modifiedSub = await _client.PutJsonAsync<ModifySubProjectModel, SubProjectExt>(
@@ -148,7 +148,7 @@ public class ProjectManagementCrudTests : ManagementTestBase
             var removeSubModel = new RemoveSubProjectModel
             {
                 Id = subId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteSubResp = await _client.DeleteJsonAsync("/heappe/Management/SubProject", removeSubModel);
             deleteSubResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -159,7 +159,7 @@ public class ProjectManagementCrudTests : ManagementTestBase
                 ProjectId = projectId,
                 StartTime = DateTime.UtcNow.AddDays(-1),
                 EndTime = DateTime.UtcNow,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var computeResp = await _client.PostJsonAsync("/heappe/Management/ComputeAccounting", accountingModel);
             computeResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -170,13 +170,13 @@ public class ProjectManagementCrudTests : ManagementTestBase
             var removeProjectModel = new RemoveProjectModel
             {
                 Id = projectId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteResp = await _client.DeleteJsonAsync("/heappe/Management/Project", removeProjectModel);
             deleteResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
             // 9. VERIFY DELETED
-            var getDeletedResp = await _client.GetAsync($"/heappe/Management/Project?id={projectId}&sessionCode={sessionCode}");
+            var getDeletedResp = await _client.GetAsync($"/heappe/Management/Project?id={projectId}");
             getDeletedResp.StatusCode.Should().Match(sc => sc == HttpStatusCode.NotFound || sc == HttpStatusCode.BadRequest);
         }
     }

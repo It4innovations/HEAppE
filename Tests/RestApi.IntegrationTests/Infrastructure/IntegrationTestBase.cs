@@ -18,6 +18,7 @@ public abstract class IntegrationTestBase : IClassFixture<HEAppEWebApplicationFa
         _client.SetApiKey("admin");
     }
 
+/*
     protected async Task<string> GetAdminSessionCodeAsync()
     {
         var authModel = new AuthenticateUserPasswordModel
@@ -34,4 +35,5 @@ public abstract class IntegrationTestBase : IClassFixture<HEAppEWebApplicationFa
         var sessionCode = (await response.Content.ReadAsStringAsync()).Trim('"');
         return sessionCode;
     }
+*/
 }

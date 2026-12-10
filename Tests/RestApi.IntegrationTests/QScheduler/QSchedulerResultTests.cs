@@ -16,24 +16,24 @@ public class QSchedulerResultTests : IntegrationTestBase
     [Fact]
     public async Task GetTaskArtifact_NonExistentTask_ReturnsNotFoundOrBadRequest()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/QScheduler/GetTaskArtifact?submittedTaskId=999999&artifactName=result.json&sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/QScheduler/GetTaskArtifact?submittedTaskId=999999&artifactName=result.json");
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task GetTaskResult_NonExistentTask_ReturnsNotFoundOrBadRequest()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/QScheduler/GetTaskResult?submittedTaskId=999999&sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/QScheduler/GetTaskResult?submittedTaskId=999999");
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }
 
     [Fact]
     public async Task MachineArchitecture_MissingNodeType_ReturnsBadRequestOrValidationException()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/QScheduler/MachineArchitecture?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/QScheduler/MachineArchitecture");
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }
 }

@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveSystemRoleFromUserModel")]
 [Description("Remove system role from user model")]
-public class RemoveSystemRoleFromUserModel : SessionCodeModel
+public class RemoveSystemRoleFromUserModel
 {
     /// <summary>
     /// Username

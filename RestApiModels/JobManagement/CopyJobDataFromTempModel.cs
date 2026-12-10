@@ -12,16 +12,8 @@ namespace HEAppE.RestApiModels.JobManagement;
 [Description("Model to copy job data from temp")]
 public class CopyJobDataFromTempModel : CreatedJobInfoModel
 {
-    /// <summary>
-    /// Temp session code
-    /// </summary>
-    [DataMember(Name = "TempSessionCode")]
-    [StringLength(50)]
-    [Description("Temp session code")]
-    public string TempSessionCode { get; set; }
-
     public override string ToString()
     {
-        return $"CopyJobDataFromTempModel({base.ToString()}; TempSessionCode: {TempSessionCode})";
+        return $"CopyJobDataFromTempModel({base.ToString()};)";
     }
 }

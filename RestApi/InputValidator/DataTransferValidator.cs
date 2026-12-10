@@ -42,9 +42,6 @@ public class DataTransferValidator : AbstractValidator
             _messageBuilder.AppendLine(
                 "Ip address has unknown format. If using ipv6, please try to specify 'full address' without shortening.");
 
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         return _messageBuilder.ToString();
     }
 
@@ -69,18 +66,12 @@ public class DataTransferValidator : AbstractValidator
         ValidatePort(validationObj.NodePort);
         ValidateId(validationObj.SubmittedTaskInfoId, nameof(validationObj.SubmittedTaskInfoId));
 
-        var sessionCodeValidation = new SessionCodeValidator(validationObj.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         return _messageBuilder.ToString();
     }
 
     private string ValidateEndDataTransferModel(EndDataTransferModel validationObj)
     {
         ValidateDataTransferMethodExt(validationObj.UsedTransferMethod);
-
-        var sessionCodeValidation = new SessionCodeValidator(validationObj.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         return _messageBuilder.ToString();
     }
@@ -96,9 +87,6 @@ public class DataTransferValidator : AbstractValidator
         ValidatePort(validationObj.Port);
 
         ValidateId(validationObj.SubmittedTaskInfoId, nameof(validationObj.SubmittedTaskInfoId));
-
-        var sessionCodeValidation = new SessionCodeValidator(validationObj.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         return _messageBuilder.ToString();
     }

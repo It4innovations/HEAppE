@@ -19,11 +19,11 @@ public class ManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task ListProjects_AdminUser_ReturnsOk()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/Management/Projects?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/Management/Projects");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var projects = await _client.GetJsonAsync<List<ProjectExt>>($"/heappe/Management/Projects?sessionCode={sessionCode}");
+        var projects = await _client.GetJsonAsync<List<ProjectExt>>($"/heappe/Management/Projects");
         projects.Should().NotBeNull();
         projects.Should().NotBeEmpty();
     }

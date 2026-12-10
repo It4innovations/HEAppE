@@ -19,12 +19,12 @@ public class SystemAndInfoManagementTests : ManagementTestBase
     [Fact]
     public async Task InstanceInformation_AdminUser_ReturnsInstanceDetails()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/Management/InstanceInformation?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/Management/InstanceInformation");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var info = await _client.GetJsonAsync<InstanceInformationExt>(
-            $"/heappe/Management/InstanceInformation?sessionCode={sessionCode}");
+            $"/heappe/Management/InstanceInformation");
         info.Should().NotBeNull();
         info.Projects.Should().NotBeNull();
     }
@@ -32,28 +32,28 @@ public class SystemAndInfoManagementTests : ManagementTestBase
     [Fact]
     public async Task VersionInformation_Authenticated_ReturnsVersion()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/Management/VersionInformation?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/Management/VersionInformation");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
         var version = await _client.GetJsonAsync<VersionInformationExt>(
-            $"/heappe/Management/VersionInformation?sessionCode={sessionCode}");
+            $"/heappe/Management/VersionInformation");
         version.Should().NotBeNull();
     }
 
     [Fact]
     public async Task SecureShellKeys_Project1_ReturnsKeysList()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/Management/SecureShellKeys?projectId=1&sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/Management/SecureShellKeys?projectId=1");
         response.StatusCode.Should().Match(sc => sc == HttpStatusCode.OK || sc == HttpStatusCode.NotFound || sc == HttpStatusCode.BadRequest);
     }
 
     [Fact]
     public async Task Status_Project1_ReturnsStatus()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.PostAsync($"/heappe/Management/Status?projectId=1&sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.PostAsync($"/heappe/Management/Status?projectId=1");
         response.StatusCode.Should().Match(sc => sc == HttpStatusCode.OK || sc == HttpStatusCode.NotFound || sc == HttpStatusCode.BadRequest);
     }
 }

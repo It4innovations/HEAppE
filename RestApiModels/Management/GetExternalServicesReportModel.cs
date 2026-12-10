@@ -13,7 +13,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "GetExternalServicesReportModel")]
 [Description("Admin external services report request")]
-public class GetExternalServicesReportModel : SessionCodeModel
+public class GetExternalServicesReportModel
 {
     /// <summary>
     /// Start of the time window for historical statistics (UTC).

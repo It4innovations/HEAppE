@@ -18,20 +18,20 @@ public class CredentialsTests : IntegrationTestBase
     [Fact]
     public async Task GetCredentials_AdminSession_ReturnsCredentialsList()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/Credentials/GetCredentials?projectId=1&sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/Credentials/GetCredentials?projectId=1");
         
         response.StatusCode.Should().Be(HttpStatusCode.OK);
         var credentials = await _client.GetJsonAsync<List<CredentialResponseExt>>(
-            $"/heappe/Credentials/GetCredentials?projectId=1&sessionCode={sessionCode}");
+            $"/heappe/Credentials/GetCredentials?projectId=1");
         credentials.Should().NotBeNull();
     }
 
     [Fact]
     public async Task GetCredentials_InvalidProject_ReturnsNotFoundOrEmpty()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/Credentials/GetCredentials?projectId=999999&sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/Credentials/GetCredentials?projectId=999999");
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }
 }

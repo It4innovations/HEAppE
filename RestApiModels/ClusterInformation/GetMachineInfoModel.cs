@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.ClusterInformation;
 /// </summary>
 [DataContract(Name = "GetMachineInfoModel")]
 [Description("Model for retrieving QScheduler machine info")]
-public class GetMachineInfoModel : SessionCodeModel
+public class GetMachineInfoModel
 {
     /// <summary>
     /// Cluster node type id

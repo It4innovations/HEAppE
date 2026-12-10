@@ -68,7 +68,6 @@ public interface IUnitOfWork : IDisposable
     IAdaptorUserRepository AdaptorUserRepository { get; }
     IAdaptorUserGroupRepository AdaptorUserGroupRepository { get; }
     IAdaptorUserRoleRepository AdaptorUserRoleRepository { get; }
-    ISessionCodeRepository SessionCodeRepository { get; }
     IOpenStackSessionRepository OpenStackSessionRepository { get; }
     IQSchedulerSessionRepository QSchedulerSessionRepository { get; }
     IDatabaseBackupService DatabaseBackupService { get; }

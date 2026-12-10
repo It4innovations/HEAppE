@@ -375,12 +375,6 @@
   <data name="SchedulerException_NotValidType" xml:space="preserve">
     <value>Scheduler factory with type '{0}' does not exist.</value>
   </data>
-  <data name="SessionCodeNotValidException_Expired" xml:space="preserve">
-    <value>Session code '{0}' already expired at '{1}'.</value>
-  </data>
-  <data name="SessionCodeNotValidException_NotPresent" xml:space="preserve">
-    <value>Session code '{0}' is not present in the HEAppE.</value>
-  </data>
   <data name="SftpClientArgumentException_FactoryManagerTypeNotExists" xml:space="preserve">
     <value>File system manager factory with type '{0}' does not exist.</value>
   </data>

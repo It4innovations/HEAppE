@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "CreateClusterNodeTypeAggregationModel")]
 [Description("Create cluster node type aggregation accounting model")]
-public class CreateClusterNodeTypeAggregationAccountingModel : SessionCodeModel
+public class CreateClusterNodeTypeAggregationAccountingModel
 {
     /// <summary>
     /// Cluster node type aggregation id

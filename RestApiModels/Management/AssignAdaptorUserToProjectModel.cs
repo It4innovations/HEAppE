@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "AssignAdaptorUserToProjectModel")]
 [Description("Assign adaptor user to project model")]
-public class AssignAdaptorUserToProjectModel : SessionCodeModel
+public class AssignAdaptorUserToProjectModel
 {
     /// <summary>
     /// Username

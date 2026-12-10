@@ -17,9 +17,10 @@ public class UserAndLimitationManagementValidator : AbstractValidator
             AuthenticateUserOpenIdModel model => ValidateAuthenticateUserOpenIdModel(model),
             AuthenticateUserPasswordModel model => ValidateAuthenticateUserPasswordModel(model),
             AuthenticateUserDigitalSignatureModel model => ValidateAuthenticateUserDigitalSignatureModel(model),
-            GetCurrentUsageAndLimitationsForCurrentUserModel model =>
-                ValidateCurrentUsageAndLimitationsForCurrentUserModel(model),
-            GetProjectsForCurrentUserModel model => ValidateGetProjectsForCurrentUserModel(model),
+            //TODO: remove if not needed
+            //GetCurrentUsageAndLimitationsForCurrentUserModel model =>
+            //    ValidateCurrentUsageAndLimitationsForCurrentUserModel(model),
+            //GetProjectsForCurrentUserModel model => ValidateGetProjectsForCurrentUserModel(model),
             AuthenticateLexisTokenModel model => ValidateAuthenticateLexisAuthModel(model),
             _ => string.Empty
         };
@@ -27,18 +28,20 @@ public class UserAndLimitationManagementValidator : AbstractValidator
         return new ValidationResult(string.IsNullOrEmpty(message), message);
     }
 
+    //TODO: remove if not needed
     private string ValidateGetProjectsForCurrentUserModel(GetProjectsForCurrentUserModel model)
     {
-        var validationResult = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
+        //var validationResult = new SessionCodeValidator(model.SessionCode).Validate();
+        //if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
         return _messageBuilder.ToString();
     }
 
+    //TODO: remove if not needed
     private string ValidateCurrentUsageAndLimitationsForCurrentUserModel(
         GetCurrentUsageAndLimitationsForCurrentUserModel validationObj)
     {
-        var validationResult = new SessionCodeValidator(validationObj.SessionCode).Validate();
-        if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
+        //var validationResult = new SessionCodeValidator(validationObj.SessionCode).Validate();
+        //if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
         return _messageBuilder.ToString();
     }
 

@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifyClusterAuthenticationCredentialModel")]
 [Description("Create secure shell key model")]
-public class ModifyClusterAuthenticationCredentialModel : SessionCodeModel
+public class ModifyClusterAuthenticationCredentialModel
 {
     /// <summary>
     /// Project ID

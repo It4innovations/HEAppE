@@ -51,12 +51,12 @@ public class JobReportingService : IJobReportingService
 
     #endregion
 
-    public IEnumerable<UserGroupListReportExt> ListAdaptorUserGroups(string sessionCode)
+    public IEnumerable<UserGroupListReportExt> ListAdaptorUserGroups()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.GroupReporter, _expirioService, overrideProjectValidityCheck: true);
             var jobReportingLogic = LogicFactory.GetLogicFactory().CreateJobReportingLogic(unitOfWork, _logger);
             return jobReportingLogic.UserGroupListReport(projects, loggedUser.Id)
@@ -66,7 +66,7 @@ public class JobReportingService : IJobReportingService
     }
 
     public IEnumerable<ProjectReportExt> UserResourceUsageReport(long userId, DateTime startTime, DateTime endTime,
-        string[] subProjects, string sessionCode, int? limit = null, int? offset = null, long? clusterId = null)
+        string[] subProjects, int? limit = null, int? offset = null, long? clusterId = null)
     {
         if (startTime == DateTime.MinValue)
         {
@@ -84,7 +84,7 @@ public class JobReportingService : IJobReportingService
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.GroupReporter, _expirioService, overrideProjectValidityCheck: true); 
             var jobReportingLogic = LogicFactory.GetLogicFactory().CreateJobReportingLogic(unitOfWork, _logger);
             var projectIds = projects.Select(p => p.Id).ToList();
@@ -100,7 +100,7 @@ public class JobReportingService : IJobReportingService
     }
 
     public ProjectReportExt UserGroupResourceUsageReport(long groupId, DateTime startTime, DateTime endTime,
-        string[] subProjects, string sessionCode, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
+        string[] subProjects, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
     {
         if (startTime == DateTime.MinValue)
         {
@@ -118,7 +118,7 @@ public class JobReportingService : IJobReportingService
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Reporter, _expirioService, overrideProjectValidityCheck: true);
             var group = loggedUser.Groups.FirstOrDefault(val => val.Id == groupId);
             if (group == null) throw new NotAllowedException("NotAllowedToRequestReport");
@@ -131,7 +131,7 @@ public class JobReportingService : IJobReportingService
     }
 
     public IEnumerable<ProjectAggregatedReportExt> AggregatedUserGroupResourceUsageReport(DateTime startTime,
-        DateTime endTime, string sessionCode, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
+        DateTime endTime, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
     {
         if (startTime == DateTime.MinValue)
         {
@@ -149,7 +149,7 @@ public class JobReportingService : IJobReportingService
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Reporter, _expirioService, overrideProjectValidityCheck: true);
 
             var jobReportingLogic = LogicFactory.GetLogicFactory().CreateJobReportingLogic(unitOfWork, _logger);
@@ -172,12 +172,12 @@ public class JobReportingService : IJobReportingService
         }
     }
 
-    public ProjectExtendedReportExt ResourceUsageReportForJob(long jobId, string sessionCode)
+    public ProjectExtendedReportExt ResourceUsageReportForJob(long jobId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Reporter, _expirioService, overrideProjectValidityCheck: true);
             var jobReportingLogic = LogicFactory.GetLogicFactory().CreateJobReportingLogic(unitOfWork, _logger);
             var projectIds = projects.Select(p => p.Id).ToList();
@@ -189,19 +189,19 @@ public class JobReportingService : IJobReportingService
         }
     }
 
-    public IEnumerable<JobStateAggregationReportExt> GetJobsStateAgregationReport(string sessionCode)
+    public IEnumerable<JobStateAggregationReportExt> GetJobsStateAgregationReport()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.GroupReporter, _expirioService, overrideProjectValidityCheck: true);
             var reportingLogic = LogicFactory.GetLogicFactory().CreateJobReportingLogic(unitOfWork, _logger);
             return reportingLogic.AggregatedJobsByStateReport(projects).Select(s => s.ConvertIntToExt());
         }
     }
 
-    public IEnumerable<ProjectDetailedReportExt> JobsDetailedReport(string[] subProjects, DateTime? timeFrom, DateTime? timeTo, string sessionCode,
+    public IEnumerable<ProjectDetailedReportExt> JobsDetailedReport(string[] subProjects, DateTime? timeFrom, DateTime? timeTo,
         int? limit = null, int? offset = null, long? clusterId = null, long? userId = null)
     {
         var end = timeTo ?? DateTime.UtcNow;
@@ -218,7 +218,7 @@ public class JobReportingService : IJobReportingService
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.GroupReporter, _expirioService, overrideProjectValidityCheck: true);
 
             var reportingLogic = LogicFactory.GetLogicFactory().CreateJobReportingLogic(unitOfWork, _logger);

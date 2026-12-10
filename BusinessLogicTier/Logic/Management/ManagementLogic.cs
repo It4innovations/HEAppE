@@ -2551,7 +2551,6 @@ public class ManagementLogic : IManagementLogic
     ///     Remove FileTransferMethod
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <exception cref="RequestedObjectDoesNotExistException"></exception>
     public void RemoveFileTransferMethod(long id)
     {
@@ -2585,7 +2584,6 @@ public class ManagementLogic : IManagementLogic
     ///     Get ClusterNodeTypeAggregation by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="RequestedObjectDoesNotExistException"></exception>
     public ClusterNodeTypeAggregation GetClusterNodeTypeAggregationById(long id)
@@ -2965,7 +2963,6 @@ public class ManagementLogic : IManagementLogic
     /// <param name="projectId"></param>
     /// <param name="clusterNodeTypeAggregationId"></param>
     /// <param name="allocationAmount"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     public ProjectClusterNodeTypeAggregation ModifyProjectClusterNodeTypeAggregation(long projectId,
         long clusterNodeTypeAggregationId, long allocationAmount)

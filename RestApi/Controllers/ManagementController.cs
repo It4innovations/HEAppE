@@ -40,6 +40,7 @@ using HEAppE.Utils;
 using HEAppE.HpcConnectionFramework.SchedulerAdapters;
 using HEAppE.BusinessLogicTier.Logic.ClusterInformation;
 using SshCaAPI;
+using HEAppE.RestApi.Authentication;
 
 
 namespace HEAppE.RestApi.Controllers;
@@ -70,7 +71,7 @@ public class ManagementController : BaseController<ManagementController>
 
     #region Private Methods
 
-    private void ClearListAvailableClusterMethodCache(string sessionCode, ILogger logger, long? projectId = null)
+    private void ClearListAvailableClusterMethodCache(ILogger logger, long? projectId = null)
     {
         CacheUtils.InvalidateClusterCache(logger, _cacheProvider);
         if (projectId.HasValue)
@@ -103,9 +104,10 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     Get HEAppE Information
     /// </summary>
-    /// <param name="sessionCode">SessionCode</param>
     /// <returns></returns>
     [HttpGet("InstanceInformation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(InstanceInformationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -113,14 +115,11 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> InstanceInformation(string sessionCode)
+    public async Task<IActionResult> InstanceInformation()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
         return await Task.Run(() =>
         {
-            _userAndManagementService.ValidateUserPermissions(sessionCode, AdaptorUserRoleType.Administrator);
+            _userAndManagementService.ValidateUserPermissions(AdaptorUserRoleType.Administrator);
             List<ExtendedProjectInfoExt> activeProjectsExtendedInfo = new();
             using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
             {
@@ -148,9 +147,10 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     Get HEAppE Version Information
     /// </summary>
-    /// <param name="sessionCode">SessionCode</param>
     /// <returns></returns>
     [HttpGet("VersionInformation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(VersionInformationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -158,14 +158,11 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> VersionInformation(string sessionCode)
+    public async Task<IActionResult> VersionInformation()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
         return await Task.Run(() =>
         {
-            _userAndManagementService.ValidateUserPermissions(sessionCode, AdaptorUserRoleType.Submitter);
+            _userAndManagementService.ValidateUserPermissions(AdaptorUserRoleType.Submitter);
             return Ok(new VersionInformationExt
             {
                 Name = DeploymentInformationsConfiguration.Name,
@@ -182,11 +179,12 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     List Command Template
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <param name="id"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("CommandTemplate")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -194,27 +192,27 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ListCommandTemplate(string sessionCode, long id)
+    public async Task<IActionResult> ListCommandTemplate(long id)
     {
         var model = new ListCommandTemplateModel
         {
-            SessionCode = sessionCode,
             Id = id
         };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(await Task.Run(() => _managementService.ListCommandTemplate(id, sessionCode)));
+        return Ok(await Task.Run(() => _managementService.ListCommandTemplate(id)));
     }
 
     /// <summary>
     ///     List Command Templates
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <param name="projectId"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("CommandTemplates")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ExtendedCommandTemplateExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -222,17 +220,13 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ListCommandTemplates(string sessionCode, long projectId)
+    public async Task<IActionResult> ListCommandTemplates(long projectId)
     {
-        var listCommandTemplatesModel = new ListCommandTemplatesModel
-        {
-            SessionCode = sessionCode,
-            ProjectId = projectId
-        };
+        var listCommandTemplatesModel = new ListCommandTemplatesModel{ ProjectId = projectId };
         var validationResult = new ManagementValidator(listCommandTemplatesModel).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(await Task.Run(() => _managementService.ListCommandTemplates(projectId, sessionCode)));
+        return Ok(await Task.Run(() => _managementService.ListCommandTemplates(projectId)));
     }
 
     /// <summary>
@@ -241,6 +235,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">CreateCommandTemplateModel</param>
     /// <returns></returns>
     [HttpPost("CommandTemplate")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -254,18 +250,18 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
         var commandTemplate = _managementService.CreateCommandTemplateModel(model.Name, model.Description,
             model.ExtendedAllocationCommand, model.ExecutableFile, model.PreparationScript, model.ProjectId,
-            model.ClusterNodeTypeId, model.SessionCode);
+            model.ClusterNodeTypeId);
         List<ExtendedCommandTemplateParameterExt> templateParameters = new();
         foreach (var templateParameter in model.TemplateParameters)
         {
             var createdTemplateParameter = _managementService.CreateCommandTemplateParameter(
                 templateParameter.Identifier, templateParameter.Query,
-                templateParameter.Description, commandTemplate.Id.Value, model.SessionCode);
+                templateParameter.Description, commandTemplate.Id.Value);
             templateParameters.Add(createdTemplateParameter);
         }
 
         commandTemplate.TemplateParameters = templateParameters.ToArray();
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplate);
     }
     
@@ -277,6 +273,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("GenericCommandTemplate")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -290,23 +288,23 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
         var commandTemplate = _managementService.CreateGenericCommandTemplate(model.Name, model.Description,
             model.ExtendedAllocationCommand, model.PreparationScript, model.ProjectId,
-            model.ClusterNodeTypeId, model.SessionCode);
+            model.ClusterNodeTypeId);
         
         List<ExtendedCommandTemplateParameterExt> templateParameters = new();
         //userScriptPath parameter
         var createdUserScriptPathParameter = _managementService.CreateCommandTemplateParameter(
             "userScriptPath", string.Empty,
-            "Path to the user script file", commandTemplate.Id.Value, model.SessionCode, true);
+            "Path to the user script file", commandTemplate.Id.Value, true);
         templateParameters.Add(createdUserScriptPathParameter);
         
         //userScriptParametres
         var createdUserScriptParametersParameter = _managementService.CreateCommandTemplateParameter(
             "userScriptParameters", string.Empty,
-            "Parameters for the user script", commandTemplate.Id.Value, model.SessionCode, false);
+            "Parameters for the user script", commandTemplate.Id.Value, false);
         templateParameters.Add(createdUserScriptParametersParameter);
         
         commandTemplate.TemplateParameters = templateParameters.ToArray();
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplate);
     }
 
@@ -316,6 +314,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="fromGenericModel">CreateCommandTemplateFromGenericModel</param>
     /// <returns></returns>
     [HttpPost("CommandTemplateFromGeneric")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(CommandTemplateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -330,8 +330,8 @@ public class ManagementController : BaseController<ManagementController>
         var commandTemplate = await _managementService.CreateCommandTemplateFromGeneric(
             fromGenericModel.GenericCommandTemplateId, fromGenericModel.Name, fromGenericModel.ProjectId,
             fromGenericModel.Description, fromGenericModel.ExtendedAllocationCommand, fromGenericModel.ExecutableFile,
-            fromGenericModel.PreparationScript, fromGenericModel.SessionCode);
-        ClearListAvailableClusterMethodCache(fromGenericModel.SessionCode, _logger);
+            fromGenericModel.PreparationScript);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplate);
     }
 
@@ -341,6 +341,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">ModifyCommandTemplateModel</param>
     /// <returns></returns>
     [HttpPut("CommandTemplate")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -354,8 +356,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
         var commandTemplate = _managementService.ModifyCommandTemplateModel(model.Id, model.Name, model.Description,
             model.ExtendedAllocationCommand, model.ExecutableFile, model.PreparationScript, model.ClusterNodeTypeId,
-            model.IsEnabled, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.IsEnabled);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplate);
     }
     
@@ -366,6 +368,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPut("GenericCommandTemplate")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -379,8 +383,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
         var commandTemplate = _managementService.ModifyGenericCommandTemplate(model.Id, model.Name, model.Description,
             model.ExtendedAllocationCommand, model.PreparationScript, model.ClusterNodeTypeId,
-            model.IsEnabled, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.IsEnabled);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplate);
     }
 
@@ -390,6 +394,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="fromGenericModel">ModifyCommandTemplateFromGenericModel</param>
     /// <returns></returns>
     [HttpPut("CommandTemplateFromGeneric")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1520)]
     [ProducesResponseType(typeof(CommandTemplateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -404,8 +410,8 @@ public class ManagementController : BaseController<ManagementController>
         var commandTemplate = await _managementService.ModifyCommandTemplateFromGeneric(fromGenericModel.CommandTemplateId,
             fromGenericModel.Name, fromGenericModel.ProjectId, fromGenericModel.Description,
             fromGenericModel.ExtendedAllocationCommand,
-            fromGenericModel.ExecutableFile, fromGenericModel.PreparationScript, fromGenericModel.SessionCode);
-        ClearListAvailableClusterMethodCache(fromGenericModel.SessionCode, _logger);
+            fromGenericModel.ExecutableFile, fromGenericModel.PreparationScript);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplate);
     }
 
@@ -415,6 +421,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">RemoveCommandTemplateModel</param>
     /// <returns></returns>
     [HttpDelete("RemoveCommandTemplate")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -427,8 +435,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
         
-        _managementService.RemoveCommandTemplate(model.CommandTemplateId, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveCommandTemplate(model.CommandTemplateId);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("CommandTemplate was deleted.");
     }
 
@@ -440,18 +448,19 @@ public class ManagementController : BaseController<ManagementController>
     ///     Get Command Template Parameter by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("CommandTemplateParameter")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateParameterExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetCommandTemplateParameterById(long id, string sessionCode)
+    public IActionResult GetCommandTemplateParameterById(long id)
     {
-        var commandTemplateParameter = _managementService.GetCommandTemplateParameterById(id, sessionCode);
+        var commandTemplateParameter = _managementService.GetCommandTemplateParameterById(id);
         return Ok(commandTemplateParameter);
     }
 
@@ -461,6 +470,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">CreateCommandTemplateModel</param>
     /// <returns></returns>
     [HttpPost("CommandTemplateParameter")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(500)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateParameterExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -473,8 +484,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
         var commandTemplateParameter = _managementService.CreateCommandTemplateParameter(model.Identifier, model.Query,
-            model.Description, model.CommandTemplateId, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.Description, model.CommandTemplateId);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplateParameter);
     }
 
@@ -484,6 +495,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">ModifyCommandTemplateParameterModel</param>
     /// <returns></returns>
     [HttpPut("CommandTemplateParameter")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(500)]
     [ProducesResponseType(typeof(ExtendedCommandTemplateParameterExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -496,8 +509,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
         var commandTemplateParameter = _managementService.ModifyCommandTemplateParameter(model.Id, model.Identifier,
-            model.Query, model.Description, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.Query, model.Description);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(commandTemplateParameter);
     }
 
@@ -508,6 +521,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">RemoveCommandTemplateParameterModel</param>
     /// <returns></returns>
     [HttpDelete("CommandTemplateParameter")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -520,8 +535,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        var message = _managementService.RemoveCommandTemplateParameter(model.Id, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var message = _managementService.RemoveCommandTemplateParameter(model.Id);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(message);
     }
 
@@ -534,27 +549,24 @@ public class ManagementController : BaseController<ManagementController>
     /// Get Adaptor User by Username
     /// </summary>
     /// <param name="username"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("AdaptorUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetAdaptorUserByUsername(string username, string sessionCode)
+    public IActionResult GetAdaptorUserByUsername(string username)
     {
         _logger.LogInformation("Endpoint: \"Management\" Method: \"GetAdaptorUserByUsername\"");
-        var model = new CreateAdaptorUserModel
-        {
-            Username = username,
-            SessionCode = sessionCode
-        };
+        var model = new CreateAdaptorUserModel{ Username = username };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var adaptorUser = _managementService.GetAdaptorUserByUsername(username, sessionCode);
+        var adaptorUser = _managementService.GetAdaptorUserByUsername(username);
         return Ok(adaptorUser);
     }
     
@@ -565,6 +577,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("AdaptorUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserCreatedExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -576,8 +590,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"CreateAdaptorUser\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var adaptorUser = _managementService.CreateAdaptorUser(model.Username, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var adaptorUser = _managementService.CreateAdaptorUser(model.Username);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(adaptorUser);
     }
     
@@ -588,6 +602,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPut("AdaptorUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserCreatedExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -600,8 +616,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"ModifyAdaptorUser\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var adaptorUser = _managementService.ModifyAdaptorUser(model.OldUsername, model.NewUsername, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var adaptorUser = _managementService.ModifyAdaptorUser(model.OldUsername, model.NewUsername);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(adaptorUser);
     }
 
@@ -612,6 +628,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("SetAdaptorUserBlockStatus")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserCreatedExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -623,8 +641,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"SetAdaptorUserBlockStatus\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var adaptorUser = _managementService.SetAdaptorUserBlockStatus(model.Username, model.IsBlocked, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var adaptorUser = _managementService.SetAdaptorUserBlockStatus(model.Username, model.IsBlocked);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(adaptorUser);
     }
     
@@ -635,6 +653,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpDelete("AdaptorUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -646,34 +666,32 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"DeleteAdaptorUser\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var message = _managementService.DeleteAdaptorUser(model.Username, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var message = _managementService.DeleteAdaptorUser(model.Username);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(message);
     }
     
     /// <summary>
     /// List Adaptor Users
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("AdaptorUsers")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(List<AdaptorUserExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListAdaptorUsers(string sessionCode)
+    public IActionResult ListAdaptorUsers()
     {
         _logger.LogInformation("Endpoint: \"Management\" Method: \"ListAdaptorUsers\"");
-        var model = new ListAdaptorUsersModel
-        {
-            SessionCode = sessionCode
-        };
+        var model = new ListAdaptorUsersModel();
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var adaptorUsers = _managementService.ListAdaptorUsers(sessionCode);
+        var adaptorUsers = _managementService.ListAdaptorUsers();
         return Ok(adaptorUsers);
     }
     
@@ -685,27 +703,24 @@ public class ManagementController : BaseController<ManagementController>
     /// List Adaptor Users in Project
     /// </summary>
     /// <param name="projectId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("AdaptorUsersInProject")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(List<AdaptorUserExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListAdaptorUsersInProject(long projectId, string sessionCode)
+    public IActionResult ListAdaptorUsersInProject(long projectId)
     {
         _logger.LogInformation("Endpoint: \"Management\" Method: \"ListAdaptorUsersInProject\"");
-        var model = new ListAdaptorUsersInProjectModel
-        {
-            ProjectId = projectId,
-            SessionCode = sessionCode
-        };
+        var model = new ListAdaptorUsersInProjectModel{ ProjectId = projectId };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var adaptorUsers = _managementService.ListAdaptorUsersInProject(projectId, sessionCode);
+        var adaptorUsers = _managementService.ListAdaptorUsersInProject(projectId);
         return Ok(adaptorUsers);
     }
     
@@ -716,6 +731,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("AssignAdaptorUserToProject")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -727,8 +744,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"AssignAdaptorUserToProject\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var user = _managementService.AssignAdaptorUserToProject(model.Username, model.ProjectId, model.Role, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger, model.ProjectId);
+        var user = _managementService.AssignAdaptorUserToProject(model.Username, model.ProjectId, model.Role);
+        ClearListAvailableClusterMethodCache(_logger, model.ProjectId);
         return Ok(user);
     }
     
@@ -739,6 +756,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpDelete("RemoveAdaptorUserFromProject")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -750,8 +769,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"RemoveAdaptorUserFromProject\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var user = _managementService.RemoveAdaptorUserFromProject(model.Username, model.ProjectId, model.Role, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger, model.ProjectId);
+        var user = _managementService.RemoveAdaptorUserFromProject(model.Username, model.ProjectId, model.Role);
+        ClearListAvailableClusterMethodCache(_logger, model.ProjectId);
         return Ok(user);
     }
     
@@ -759,27 +778,24 @@ public class ManagementController : BaseController<ManagementController>
     /// List Adaptor Users in User Group
     /// </summary>
     /// <param name="userGroupId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("AdaptorUsersInUserGroup")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(List<AdaptorUserExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListAdaptorUsersInUserGroup(long userGroupId, string sessionCode)
+    public IActionResult ListAdaptorUsersInUserGroup(long userGroupId)
     {
         _logger.LogInformation("Endpoint: \"Management\" Method: \"ListAdaptorUsersInUserGroup\"");
-        var model = new ListAdaptorUsersInUserGroupModel
-        {
-            UserGroupId = userGroupId,
-            SessionCode = sessionCode
-        };
+        var model = new ListAdaptorUsersInUserGroupModel{ UserGroupId = userGroupId };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var adaptorUsers = _managementService.ListAdaptorUsersInUserGroup(userGroupId, sessionCode);
+        var adaptorUsers = _managementService.ListAdaptorUsersInUserGroup(userGroupId);
         return Ok(adaptorUsers);
     }
     
@@ -790,6 +806,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("AssignAdaptorUserToUserGroup")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -801,8 +819,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"AssignAdaptorUserToUserGroup\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var user = _managementService.AssignAdaptorUserToUserGroup(model.Username, model.UserGroupId, model.Role, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var user = _managementService.AssignAdaptorUserToUserGroup(model.Username, model.UserGroupId, model.Role);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(user);
     }
     
@@ -813,6 +831,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("RemoveAdaptorUserFromUserGroup")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(AdaptorUserExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -824,8 +844,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"RemoveAdaptorUserFromUserGroup\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var user = _managementService.RemoveAdaptorUserFromUserGroup(model.Username, model.UserGroupId, model.Role, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var user = _managementService.RemoveAdaptorUserFromUserGroup(model.Username, model.UserGroupId, model.Role);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(user);
     }
     
@@ -836,6 +856,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("AssignSystemRoleToUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(SystemRoleAssignmentExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -847,8 +869,8 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"AssignSystemRoleToUser\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var assignment = _managementService.AssignSystemRoleToUser(model.Username, model.Role, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var assignment = _managementService.AssignSystemRoleToUser(model.Username, model.Role);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(assignment);
     }
 
@@ -859,6 +881,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("RemoveSystemRoleFromUser")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(SystemRoleAssignmentExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -870,30 +894,29 @@ public class ManagementController : BaseController<ManagementController>
         _logger.LogInformation("Endpoint: \"Management\" Method: \"RemoveSystemRoleFromUser\"");
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var assignment = _managementService.RemoveSystemRoleFromUser(model.Username, model.Role, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var assignment = _managementService.RemoveSystemRoleFromUser(model.Username, model.Role);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(assignment);
     }
 
     /// <summary>
     /// List all System Role Assignments
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("SystemRoleAssignments")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(List<SystemRoleAssignmentExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListSystemRoleAssignments(string sessionCode)
+    public IActionResult ListSystemRoleAssignments()
     {
         _logger.LogInformation("Endpoint: \"Management\" Method: \"ListSystemRoleAssignments\"");
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        var assignments = _managementService.ListSystemRoleAssignments(sessionCode);
+        var assignments = _managementService.ListSystemRoleAssignments();
         return Ok(assignments);
     }
     
@@ -905,9 +928,10 @@ public class ManagementController : BaseController<ManagementController>
     ///     Get project by accounting string
     /// </summary>
     /// <param name="accountingString"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ProjectsByAccountingStrings")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(3000)]
     [ProducesResponseType(typeof(List<ProjectExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -916,11 +940,8 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetProjectsByAccountingStrings([FromQuery] string[] accountingString, string sessionCode)
+    public IActionResult GetProjectsByAccountingStrings([FromQuery] string[] accountingString)
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
         if (accountingString == null || accountingString.Length == 0)
         {
             return Ok(new List<ProjectExt>());
@@ -930,7 +951,7 @@ public class ManagementController : BaseController<ManagementController>
         foreach (var element in accountingString)
             try
             {
-                var project = _managementService.GetProjectByAccountingString(element, sessionCode);
+                var project = _managementService.GetProjectByAccountingString(element);
                 projects.Add(project);
                 _logger.LogDebug($"Project with accounting string \"{element}\" found.");
             }
@@ -945,10 +966,12 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     List Projects
     /// </summary>
-    /// <param name="sessionCode"></param>
+
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("Projects")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ProjectExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -956,30 +979,28 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListProjects(string sessionCode)
+    public IActionResult ListProjects()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_managementService.ListProjects(sessionCode));
+        return Ok(_managementService.ListProjects());
     }
 
     /// <summary>
     ///     Get Project by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("Project")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetProjectById(long id, string sessionCode)
+    public IActionResult GetProjectById(long id)
     {
-        var project = _managementService.GetProjectById(id, sessionCode);
+        var project = _managementService.GetProjectById(id);
         return Ok(project);
     }
 
@@ -989,6 +1010,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("Project")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(600)]
     [ProducesResponseType(typeof(ProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1005,9 +1028,8 @@ public class ManagementController : BaseController<ManagementController>
             model.UsageType.HasValue ? model.UsageType.ConvertExtToInt() : UsageType.NodeHours,
             model.Name, model.Description,
             model.StartDate, model.EndDate, model.UseAccountingStringForScheduler,
-            model.PIEmail, model.IsOneToOneMapping ?? false,
-            model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.PIEmail, model.IsOneToOneMapping ?? false);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(project);
     }
 
@@ -1017,6 +1039,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("Project")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(600)]
     [ProducesResponseType(typeof(ProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1031,8 +1055,8 @@ public class ManagementController : BaseController<ManagementController>
 
         var project = _managementService.ModifyProject(model.Id, model.UsageType.ConvertExtToInt(), model.Name,
             model.Description, model.StartDate, model.EndDate, model.UseAccountingStringForScheduler,
-            model.IsOneToOneMapping ?? false, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger, model.Id);
+            model.IsOneToOneMapping ?? false);
+        ClearListAvailableClusterMethodCache(_logger, model.Id);
         return Ok(project);
     }
 
@@ -1042,6 +1066,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("Project")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(600)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1054,8 +1080,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger, model.Id);
-        _managementService.RemoveProject(model.Id, model.SessionCode);
+        ClearListAvailableClusterMethodCache(_logger, model.Id);
+        _managementService.RemoveProject(model.Id);
         return Ok("Project was deleted.");
     }
 
@@ -1068,18 +1094,19 @@ public class ManagementController : BaseController<ManagementController>
     /// </summary>
     /// <param name="projectId"></param>
     /// <param name="clusterId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ProjectAssignmentToCluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ClusterProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetProjectAssignmentToClusterById(long projectId, long clusterId, string sessionCode)
+    public IActionResult GetProjectAssignmentToClusterById(long projectId, long clusterId)
     {
-        var clusterProject = _managementService.GetProjectAssignmentToClusterById(projectId, clusterId, sessionCode);
+        var clusterProject = _managementService.GetProjectAssignmentToClusterById(projectId, clusterId);
         return Ok(clusterProject);
     }
 
@@ -1089,6 +1116,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("ProjectAssignmentToCluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ClusterProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1102,8 +1131,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var clusterProject = _managementService.CreateProjectAssignmentToCluster(model.ProjectId, model.ClusterId,
-            model.ScratchStoragePath, model.ProjectStoragePath, model.PreferredAuthType, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger, model.ProjectId);
+            model.ScratchStoragePath, model.ProjectStoragePath, model.PreferredAuthType);
+        ClearListAvailableClusterMethodCache(_logger, model.ProjectId);
         return Ok(clusterProject);
     }
 
@@ -1113,6 +1142,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("ProjectAssignmentToCluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ClusterProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1126,8 +1157,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var clusterProject = _managementService.ModifyProjectAssignmentToCluster(model.ProjectId, model.ClusterId,
-            model.ScratchStoragePath, model.ProjectStoragePath, model.PreferredAuthType, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger, model.ProjectId);
+            model.ScratchStoragePath, model.ProjectStoragePath, model.PreferredAuthType);
+        ClearListAvailableClusterMethodCache(_logger, model.ProjectId);
         return Ok(clusterProject);
     }
 
@@ -1137,6 +1168,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("ProjectAssignmentToCluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1149,21 +1182,23 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveProjectAssignmentToCluster(model.ProjectId, model.ClusterId, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger, model.ProjectId);
+        _managementService.RemoveProjectAssignmentToCluster(model.ProjectId, model.ClusterId);
+        ClearListAvailableClusterMethodCache(_logger, model.ProjectId);
         return Ok("Removed assignment of the Project to the Cluster.");
     }
     
     [HttpGet("ProjectAssignmentToClusters")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ClusterProjectExt[]), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetProjectAssignmentToClusters(long projectId, string sessionCode)
+    public IActionResult GetProjectAssignmentToClusters(long projectId)
     {
-        var clusterProject = _managementService.GetProjectAssignmentToClusters(projectId, sessionCode);
+        var clusterProject = _managementService.GetProjectAssignmentToClusters(projectId);
         return Ok(clusterProject);
     }
 
@@ -1175,19 +1210,20 @@ public class ManagementController : BaseController<ManagementController>
     ///     Get Cluster by id
     /// </summary>
     /// <param name="id">Cluster identifier</param>
-    /// <param name="sessionCode">User session code</param>
     /// <param name="detailLevel">Level of detail/nesting returned for cluster information (Full = 0, ClustersOnly = 1, NodeTypes = 2, Projects = 3). Default is Full.</param>
     /// <returns></returns>
     [HttpGet("Cluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ExtendedClusterExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetClusterById(long id, string sessionCode, ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
+    public IActionResult GetClusterById(long id, ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
     {
-        var cluster = _managementService.GetClusterById(id, sessionCode, detailLevel);
+        var cluster = _managementService.GetClusterById(id, detailLevel);
         return Ok(cluster);
     }
 
@@ -1197,6 +1233,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("Cluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ExtendedClusterExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1212,8 +1250,8 @@ public class ManagementController : BaseController<ManagementController>
         var cluster = await _managementService.CreateCluster(model.Name, model.Description, model.MasterNodeName,
             model.SchedulerType.ConvertExtToInt(), model.ConnectionProtocol.ConvertExtToInt(),
             model.TimeZone, model.Port, model.UpdateJobStateByServiceAccount, model.DomainName, model.ProxyConnectionId,
-            model.CustomConfiguration, model.CustomConfigurationVaultToggles, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.CustomConfiguration, model.CustomConfigurationVaultToggles);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(cluster);
     }
 
@@ -1223,6 +1261,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("Cluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(10000)]
     [ProducesResponseType(typeof(ExtendedClusterExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1238,8 +1278,8 @@ public class ManagementController : BaseController<ManagementController>
         var cluster = await _managementService.ModifyCluster(model.Id, model.Name, model.Description, model.MasterNodeName,
             model.SchedulerType.ConvertExtToInt(), model.ConnectionProtocol.ConvertExtToInt(),
             model.TimeZone, model.Port, model.UpdateJobStateByServiceAccount, model.DomainName, model.ProxyConnectionId,
-            model.CustomConfiguration, model.CustomConfigurationVaultToggles, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.CustomConfiguration, model.CustomConfigurationVaultToggles);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(cluster);
     }
 
@@ -1249,6 +1289,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("Cluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1261,27 +1303,28 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveCluster(model.Id, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveCluster(model.Id);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("Cluster was deleted.");
     }
     
     /// <summary>
     ///     Get all clusters
     /// </summary>
-    /// <param name="sessionCode">User session code</param>
     /// <param name="detailLevel">Level of detail/nesting returned for cluster information (Full = 0, ClustersOnly = 1, NodeTypes = 2, Projects = 3). Default is Full.</param>
     /// <returns></returns>
     [HttpGet("Clusters")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ExtendedClusterExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetAllClusters(string sessionCode, ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
+    public IActionResult GetAllClusters(ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
     {
-        var clusters = _managementService.GetClusters(sessionCode, detailLevel);
+        var clusters = _managementService.GetClusters(detailLevel);
         return Ok(clusters);
     }
 
@@ -1292,10 +1335,11 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     List ClusterNodeTypes
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("ClusterNodeTypes")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ClusterNodeTypeExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1303,30 +1347,28 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListClusterNodeTypes(string sessionCode)
+    public IActionResult ListClusterNodeTypes()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_managementService.ListClusterNodeTypes(sessionCode));
+        return Ok(_managementService.ListClusterNodeTypes());
     }
 
     /// <summary>
     ///     Get ClusterNodeType by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ClusterNodeType")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ClusterNodeTypeExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetClusterNodeTypeById(long id, string sessionCode)
+    public IActionResult GetClusterNodeTypeById(long id)
     {
-        var clusterNodeType = _managementService.GetClusterNodeTypeById(id, sessionCode);
+        var clusterNodeType = _managementService.GetClusterNodeTypeById(id);
         return Ok(clusterNodeType);
     }
 
@@ -1336,6 +1378,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("ClusterNodeType")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(600)]
     [ProducesResponseType(typeof(ClusterNodeTypeExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1351,8 +1395,8 @@ public class ManagementController : BaseController<ManagementController>
         var clusterNodeType = _managementService.CreateClusterNodeType(model.Name, model.Description,
             model.NumberOfNodes, model.CoresPerNode, model.Queue, model.QualityOfService,
             model.MaxWalltime, model.ClusterAllocationName, model.ClusterId, model.FileTransferMethodId,
-            model.ClusterNodeTypeAggregationId, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.ClusterNodeTypeAggregationId);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(clusterNodeType);
     }
 
@@ -1362,6 +1406,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("ClusterNodeType")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(600)]
     [ProducesResponseType(typeof(ClusterNodeTypeExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1377,9 +1423,8 @@ public class ManagementController : BaseController<ManagementController>
         var clusterNodeType = _managementService.ModifyClusterNodeType(model.Id, model.Name, model.Description,
             model.NumberOfNodes, model.CoresPerNode, model.Queue,
             model.QualityOfService, model.MaxWalltime, model.ClusterAllocationName, model.ClusterId,
-            model.FileTransferMethodId, model.ClusterNodeTypeAggregationId,
-            model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.FileTransferMethodId, model.ClusterNodeTypeAggregationId);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(clusterNodeType);
     }
 
@@ -1389,6 +1434,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("ClusterNodeType")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1401,8 +1448,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveClusterNodeType(model.Id, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveClusterNodeType(model.Id);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("ClusterNodeType was deleted.");
     }
 
@@ -1414,18 +1461,19 @@ public class ManagementController : BaseController<ManagementController>
     ///     Get ClusterProxyConnection by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ClusterProxyConnection")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ClusterProxyConnectionExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetClusterProxyConnectionById(long id, string sessionCode)
+    public IActionResult GetClusterProxyConnectionById(long id)
     {
-        var clusterProxyConnection = _managementService.GetClusterProxyConnectionById(id, sessionCode);
+        var clusterProxyConnection = _managementService.GetClusterProxyConnectionById(id);
         return Ok(clusterProxyConnection);
     }
 
@@ -1435,6 +1483,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("ClusterProxyConnection")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(4096)]
     [ProducesResponseType(typeof(ClusterProxyConnectionExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1448,8 +1498,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var clusterProxyConnection = _managementService.CreateClusterProxyConnection(model.Host, model.Port,
-            model.Username, model.Password, model.Type, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.Username, model.Password, model.Type);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(clusterProxyConnection);
     }
 
@@ -1459,6 +1509,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("ClusterProxyConnection")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(4096)]
     [ProducesResponseType(typeof(ClusterProxyConnectionExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1472,8 +1524,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var clusterProxyConnection = _managementService.ModifyClusterProxyConnection(model.Id, model.Host, model.Port,
-            model.Username, model.Password, model.Type, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.Username, model.Password, model.Type);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(clusterProxyConnection);
     }
 
@@ -1483,6 +1535,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("ClusterProxyConnection")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1495,26 +1549,27 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveClusterProxyConnection(model.Id, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveClusterProxyConnection(model.Id);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("ClusterProxyConnection was deleted.");
     }
     
     /// <summary>
     ///     Get ClusterProxyConnections 
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ClusterProxyConnections")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ClusterProxyConnectionExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetClusterProxyConnections(string sessionCode)
+    public IActionResult GetClusterProxyConnections()
     {
-        var clusterProxyConnection = _managementService.GetClusterProxyConnections(sessionCode);
+        var clusterProxyConnection = _managementService.GetClusterProxyConnections();
         return Ok(clusterProxyConnection);
     }
 
@@ -1525,10 +1580,11 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     List FileTransferMethods
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("FileTransferMethods")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<FileTransferMethodNoCredentialsExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1536,30 +1592,28 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListFileTransferMethods(string sessionCode)
+    public IActionResult ListFileTransferMethods()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_managementService.ListFileTransferMethods(sessionCode));
+        return Ok(_managementService.ListFileTransferMethods());
     }
 
     /// <summary>
     ///     Get FileTransferMethod by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("FileTransferMethod")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(FileTransferMethodNoCredentialsExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetFileTransferMethodById(long id, string sessionCode)
+    public IActionResult GetFileTransferMethodById(long id)
     {
-        var fileTransferMethod = _managementService.GetFileTransferMethodById(id, sessionCode);
+        var fileTransferMethod = _managementService.GetFileTransferMethodById(id);
         return Ok(fileTransferMethod);
     }
 
@@ -1569,6 +1623,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("FileTransferMethod")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(FileTransferMethodNoCredentialsExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1582,8 +1638,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var fileTransferMethod = _managementService.CreateFileTransferMethod(model.ServerHostname, model.Protocol,
-            model.ClusterId, model.Port, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.ClusterId, model.Port);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(fileTransferMethod);
     }
 
@@ -1593,6 +1649,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("FileTransferMethod")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(FileTransferMethodNoCredentialsExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1606,8 +1664,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var fileTransferMethod = _managementService.ModifyFileTransferMethod(model.Id, model.ServerHostname,
-            model.Protocol, model.ClusterId, model.Port, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.Protocol, model.ClusterId, model.Port);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(fileTransferMethod);
     }
 
@@ -1617,6 +1675,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("FileTransferMethod")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1629,8 +1689,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveFileTransferMethod(model.Id, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveFileTransferMethod(model.Id);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("FileTransferMethod was deleted.");
     }
 
@@ -1642,36 +1702,38 @@ public class ManagementController : BaseController<ManagementController>
     ///     Get ClusterNodeTypeAggregation by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ClusterNodeTypeAggregationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetClusterNodeTypeAggregationById(long id, string sessionCode)
+    public IActionResult GetClusterNodeTypeAggregationById(long id)
     {
-        var clusterNodeTypeAggregation = _managementService.GetClusterNodeTypeAggregationById(id, sessionCode);
+        var clusterNodeTypeAggregation = _managementService.GetClusterNodeTypeAggregationById(id);
         return Ok(clusterNodeTypeAggregation);
     }
 
     /// <summary>
     ///     Get all ClusterNodeTypeAggregations
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ClusterNodeTypeAggregations")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ClusterNodeTypeAggregationExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetClusterNodeTypeAggregations(string sessionCode)
+    public IActionResult GetClusterNodeTypeAggregations()
     {
-        var clusterNodeTypeAggregations = _managementService.GetClusterNodeTypeAggregations(sessionCode);
+        var clusterNodeTypeAggregations = _managementService.GetClusterNodeTypeAggregations();
         return Ok(clusterNodeTypeAggregations);
     }
 
@@ -1681,6 +1743,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("ClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(ClusterNodeTypeAggregationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1695,8 +1759,8 @@ public class ManagementController : BaseController<ManagementController>
 
         var clusterNodeTypeAggregation = _managementService.CreateClusterNodeTypeAggregation(model.Name,
             model.Description, model.AllocationType, model.ValidityFrom,
-            model.ValidityTo, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.ValidityTo);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(clusterNodeTypeAggregation);
     }
 
@@ -1706,6 +1770,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("ClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(ClusterNodeTypeAggregationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1720,8 +1786,8 @@ public class ManagementController : BaseController<ManagementController>
 
         var clusterNodeTypeAggregation = _managementService.ModifyClusterNodeTypeAggregation(model.Id, model.Name,
             model.Description, model.AllocationType, model.ValidityFrom,
-            model.ValidityTo, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.ValidityTo);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(clusterNodeTypeAggregation);
     }
 
@@ -1731,6 +1797,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("ClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(90)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1743,8 +1811,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveClusterNodeTypeAggregation(model.Id, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveClusterNodeTypeAggregation(model.Id);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("ClusterNodeTypeAggregation was deleted.");
     }
 
@@ -1755,10 +1823,11 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     List ClusterNodeTypeAggregationAccountings
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("ClusterNodeTypeAggregationAccountings")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ClusterNodeTypeAggregationAccountingExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1766,12 +1835,9 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListClusterNodeTypeAggregationAccountings(string sessionCode)
+    public IActionResult ListClusterNodeTypeAggregationAccountings()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_managementService.ListClusterNodeTypeAggregationAccountings(sessionCode));
+        return Ok(_managementService.ListClusterNodeTypeAggregationAccountings());
     }
 
     /// <summary>
@@ -1779,9 +1845,10 @@ public class ManagementController : BaseController<ManagementController>
     /// </summary>
     /// <param name="clusterNodeTypeAggregationId"></param>
     /// <param name="accountingId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ClusterNodeTypeAggregationAccounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(120)]
     [ProducesResponseType(typeof(ClusterNodeTypeAggregationAccountingExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1789,11 +1856,10 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public IActionResult GetClusterNodeTypeAggregationAccountingById(long clusterNodeTypeAggregationId,
-        long accountingId, string sessionCode)
+        long accountingId)
     {
         var clusterNodeTypeAggregationAccounting =
-            _managementService.GetClusterNodeTypeAggregationAccountingById(clusterNodeTypeAggregationId, accountingId,
-                sessionCode);
+            _managementService.GetClusterNodeTypeAggregationAccountingById(clusterNodeTypeAggregationId, accountingId);
         return Ok(clusterNodeTypeAggregationAccounting);
     }
 
@@ -1803,6 +1869,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("ClusterNodeTypeAggregationAccounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(ClusterNodeTypeAggregationAccountingExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1818,8 +1886,8 @@ public class ManagementController : BaseController<ManagementController>
 
         var clusterNodeTypeAggregationAccounting =
             _managementService.CreateClusterNodeTypeAggregationAccounting(model.ClusterNodeTypeAggregationId,
-                model.AccountingId, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+                model.AccountingId);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(clusterNodeTypeAggregationAccounting);
     }
 
@@ -1829,6 +1897,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("ClusterNodeTypeAggregationAccounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(120)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1843,8 +1913,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         _managementService.RemoveClusterNodeTypeAggregationAccounting(model.ClusterNodeTypeAggregationId,
-            model.AccountingId, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.AccountingId);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("ClusterNodeTypeAggregationAccounting was deleted.");
     }
 
@@ -1855,10 +1925,11 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     List Accountings
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("Accountings")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<AccountingExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1866,30 +1937,28 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListAccountings(string sessionCode)
+    public IActionResult ListAccountings()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        return Ok(_managementService.ListAccountings(sessionCode));
+        return Ok(_managementService.ListAccountings());
     }
 
     /// <summary>
     ///     Get Accounting by id
     /// </summary>
     /// <param name="id"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("Accounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(AccountingExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetAccountingById(long id, string sessionCode)
+    public IActionResult GetAccountingById(long id)
     {
-        var accounting = _managementService.GetAccountingById(id, sessionCode);
+        var accounting = _managementService.GetAccountingById(id);
         return Ok(accounting);
     }
 
@@ -1899,6 +1968,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("Accounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(AccountingExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1911,8 +1982,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        var accounting = _managementService.CreateAccounting(model.Formula, model.ValidityFrom, model.ValidityTo, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        var accounting = _managementService.CreateAccounting(model.Formula, model.ValidityFrom, model.ValidityTo);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(accounting);
     }
 
@@ -1922,6 +1993,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("Accounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(AccountingExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1935,8 +2008,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var accounting = _managementService.ModifyAccounting(model.Id, model.Formula, model.ValidityFrom,
-            model.ValidityTo, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.ValidityTo);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(accounting);
     }
 
@@ -1946,6 +2019,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("Accounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -1958,8 +2033,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveAccounting(model.Id, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveAccounting(model.Id);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("Accounting was deleted.");
     }
 
@@ -1972,21 +2047,20 @@ public class ManagementController : BaseController<ManagementController>
     /// </summary>
     /// <param name="projectId"></param>
     /// <param name="clusterNodeTypeAggregationId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ProjectClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(ProjectClusterNodeTypeAggregationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetProjectClusterNodeTypeAggregationById(long projectId, long clusterNodeTypeAggregationId,
-        string sessionCode)
+    public IActionResult GetProjectClusterNodeTypeAggregationById(long projectId, long clusterNodeTypeAggregationId)
     {
         var projectClusterNodeTypeAggregation =
-            _managementService.GetProjectClusterNodeTypeAggregationById(projectId, clusterNodeTypeAggregationId,
-                sessionCode);
+            _managementService.GetProjectClusterNodeTypeAggregationById(projectId, clusterNodeTypeAggregationId);
         return Ok(projectClusterNodeTypeAggregation);
     }
 
@@ -1994,27 +2068,28 @@ public class ManagementController : BaseController<ManagementController>
     /// Get ProjectClusterNodeTypeAggregations by ProjectId
     /// </summary>
     /// <param name="projectId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ProjectClusterNodeTypeAggregations")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<ProjectClusterNodeTypeAggregationExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult GetProjectClusterNodeTypeAggregations(long? projectId, string sessionCode)
+    public IActionResult GetProjectClusterNodeTypeAggregations(long? projectId)
     {
         if (projectId.HasValue)
         {
             var projectClusterNodeTypeAggregations =
-                _managementService.GetProjectClusterNodeTypeAggregationsByProjectId(projectId.Value, sessionCode);
+                _managementService.GetProjectClusterNodeTypeAggregationsByProjectId(projectId.Value);
             return Ok(projectClusterNodeTypeAggregations);
         }
         else
         {
             var projectClusterNodeTypeAggregations =
-                _managementService.GetProjectClusterNodeTypeAggregations(sessionCode);
+                _managementService.GetProjectClusterNodeTypeAggregations();
             return Ok(projectClusterNodeTypeAggregations);
         }
            
@@ -2028,6 +2103,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("ProjectClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(ProjectClusterNodeTypeAggregationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2041,8 +2118,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var projectClusterNodeTypeAggregation = _managementService.CreateProjectClusterNodeTypeAggregation(
-            model.ProjectId, model.ClusterNodeTypeAggregationId, model.AllocationAmount, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.ProjectId, model.ClusterNodeTypeAggregationId, model.AllocationAmount);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(projectClusterNodeTypeAggregation);
     }
 
@@ -2052,6 +2129,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("ProjectClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(300)]
     [ProducesResponseType(typeof(ProjectClusterNodeTypeAggregationExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2065,8 +2144,8 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var projectClusterNodeTypeAggregation = _managementService.ModifyProjectClusterNodeTypeAggregation(
-            model.ProjectId, model.ClusterNodeTypeAggregationId, model.AllocationAmount, model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+            model.ProjectId, model.ClusterNodeTypeAggregationId, model.AllocationAmount);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok(projectClusterNodeTypeAggregation);
     }
 
@@ -2076,6 +2155,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("ProjectClusterNodeTypeAggregation")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(120)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2088,9 +2169,8 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveProjectClusterNodeTypeAggregation(model.ProjectId, model.ClusterNodeTypeAggregationId,
-            model.SessionCode);
-        ClearListAvailableClusterMethodCache(model.SessionCode, _logger);
+        _managementService.RemoveProjectClusterNodeTypeAggregation(model.ProjectId, model.ClusterNodeTypeAggregationId);
+        ClearListAvailableClusterMethodCache(_logger);
         return Ok("ProjectClusterNodeTypeAggregation was deleted.");
     }
 
@@ -2102,10 +2182,11 @@ public class ManagementController : BaseController<ManagementController>
     ///     List SubProjects
     /// </summary>
     /// <param name="projectId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("SubProjects")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(List<SubProjectExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2113,27 +2194,27 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListSubProjects(long projectId, string sessionCode)
+    public IActionResult ListSubProjects(long projectId)
     {
         var model = new ListSubProjectsModel
         {
-            Id = projectId,
-            SessionCode = sessionCode
+            Id = projectId
         };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(_managementService.ListSubProjects(projectId, sessionCode));
+        return Ok(_managementService.ListSubProjects(projectId));
     }
 
     /// <summary>
     ///     List SubProject
     /// </summary>
     /// <param name="subProjectId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("SubProject")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(SubProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2141,17 +2222,16 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListSubProject(long subProjectId, string sessionCode)
+    public IActionResult ListSubProject(long subProjectId)
     {
         var model = new ListSubProjectModel
         {
-            Id = subProjectId,
-            SessionCode = sessionCode
+            Id = subProjectId
         };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(_managementService.ListSubProject(subProjectId, sessionCode));
+        return Ok(_managementService.ListSubProject(subProjectId));
     }
 
     /// <summary>
@@ -2161,6 +2241,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("SubProject")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(SubProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2174,7 +2256,7 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var subProject = _managementService.CreateSubProject(model.ProjectId, model.Identifier, model.Description,
-            model.StartDate, model.EndDate, model.SessionCode);
+            model.StartDate, model.EndDate);
         return Ok(subProject);
     }
 
@@ -2185,6 +2267,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPut("SubProject")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(SubProjectExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2198,7 +2282,7 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         var subProject = _managementService.ModifySubProject(model.Id, model.Identifier, model.Description,
-            model.StartDate, model.EndDate, model.SessionCode);
+            model.StartDate, model.EndDate);
         return Ok(subProject);
     }
 
@@ -2209,6 +2293,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpDelete("SubProject")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(100)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2221,7 +2307,7 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RemoveSubProject(model.Id, model.SessionCode);
+        _managementService.RemoveSubProject(model.Id);
         return Ok("SubProject was deleted.");
     }
 
@@ -2233,9 +2319,10 @@ public class ManagementController : BaseController<ManagementController>
     ///     Get SSH keys for project
     /// </summary>
     /// <param name="projectId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("SecureShellKeys")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(List<PublicKeyExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2243,17 +2330,13 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetSecureShellKeys(long projectId, string sessionCode)
+    public async Task<IActionResult> GetSecureShellKeys(long projectId)
     {
-        GetSecureShellKeysModel model = new()
-        {
-            ProjectId = projectId,
-            SessionCode = sessionCode
-        };
+        GetSecureShellKeysModel model = new(){ ProjectId = projectId };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(await _managementService.GetSecureShellKeys(model.ProjectId, model.SessionCode));
+        return Ok(await _managementService.GetSecureShellKeys(model.ProjectId));
     }
 
     /// <summary>
@@ -2262,6 +2345,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("GenerateSecureShellKey")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(List<PublicKeyExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2276,7 +2361,7 @@ public class ManagementController : BaseController<ManagementController>
 
         List<(string, string)> credentials =
             model.Credentials.Select(credential => (credential.Username, credential.Password)).ToList();
-        return Ok(await _managementService.CreateSecureShellKey(credentials, model.ProjectId, model.SessionCode));
+        return Ok(await _managementService.CreateSecureShellKey(credentials, model.ProjectId));
     }
     
     /// <summary>
@@ -2286,6 +2371,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPut("ModifyClusterAuthenticationCredential")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(List<PublicKeyExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2297,7 +2384,7 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        var result = await _managementService.ModifyClusterAuthenticationCredential(model.OldUsername, model.NewUsername, model.NewPassword, model.ProjectId, model.SessionCode);
+        var result = await _managementService.ModifyClusterAuthenticationCredential(model.OldUsername, model.NewUsername, model.NewPassword, model.ProjectId);
         return Ok(result);
     }
 
@@ -2307,6 +2394,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPut("RegenerateSecureShellKey")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(PublicKeyExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2320,7 +2409,7 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         return Ok(await _managementService.RegenerateSecureShellKey(model.Username, model.Password, string.Empty,
-            model.ProjectId, model.SessionCode));
+            model.ProjectId));
     }
 
     /// <summary>
@@ -2329,6 +2418,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpDelete("RemoveSecureShellKey")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2341,7 +2432,7 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        await _managementService.RemoveSecureShellKey(model.Username, null, model.ProjectId, model.SessionCode);
+        await _managementService.RemoveSecureShellKey(model.Username, null, model.ProjectId);
         return Ok("SecureShellKey revoked");
     }
 
@@ -2353,6 +2444,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("InitializeClusterScriptDirectory")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(List<ClusterInitReportExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2366,7 +2459,7 @@ public class ManagementController : BaseController<ManagementController>
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         List<ClusterInitReportExt> report = await _managementService.InitializeClusterScriptDirectory(model.ProjectId,
-            model.OverwriteExistingProjectRootDirectory, model.SessionCode, model.Username);
+            model.OverwriteExistingProjectRootDirectory, model.Username);
         
         if(report.Any(x=> !x.IsClusterInitialized))
             return BadRequest(report);
@@ -2378,9 +2471,10 @@ public class ManagementController : BaseController<ManagementController>
     /// </summary>
     /// <param name="username"></param>
     /// <param name="projectId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("TestClusterAccessForAccount")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(List<ClusterAccessReportExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2388,17 +2482,16 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> TestClusterAccessForAccount(string username, long projectId, string sessionCode)
+    public async Task<IActionResult> TestClusterAccessForAccount(string username, long projectId)
     {
         var validationResult = new ManagementValidator(new TestClusterAccessForAccountModel
         {
             ProjectId = projectId,
-            SessionCode = sessionCode,
             Username = username
         }).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        List<ClusterAccessReportExt> report = await _managementService.TestClusterAccessForAccount(projectId, sessionCode, username);
+        List<ClusterAccessReportExt> report = await _managementService.TestClusterAccessForAccount(projectId, username);
         
         if(report.Any(x=> !x.IsClusterAccessible))
             return BadRequest(report);
@@ -2410,9 +2503,10 @@ public class ManagementController : BaseController<ManagementController>
     /// </summary>
     /// <param name="username"></param>
     /// <param name="projectId"></param>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpGet("ClusterAccountStatus")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(List<ClusterAccountStatusExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2420,17 +2514,16 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ClusterAccountStatus(string username, long projectId, string sessionCode)
+    public async Task<IActionResult> ClusterAccountStatus(string username, long projectId)
     {
         var validationResult = new ManagementValidator(new TestClusterAccessForAccountModel
         {
             ProjectId = projectId,
-            SessionCode = sessionCode,
             Username = username
         }).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        List<ClusterAccountStatusExt> report = await _managementService.ClusterAccountStatus(projectId, sessionCode, username);
+        List<ClusterAccountStatusExt> report = await _managementService.ClusterAccountStatus(projectId, username);
         
         return Ok(report);
     }
@@ -2442,6 +2535,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("ComputeAccounting")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(500)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2454,12 +2549,14 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.ComputeAccounting(model.StartTime, model.EndTime, model.ProjectId, model.SessionCode);
+        _managementService.ComputeAccounting(model.StartTime, model.EndTime, model.ProjectId);
         return Ok($"Accounting triggered for project {model.ProjectId}.");
     }
 
 
     [HttpPost("AccountingState")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(200)]
     [ProducesResponseType(typeof(AccountingStateExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2467,21 +2564,19 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult ListAccountingStates(long projectId, string sessionCode)
+    public IActionResult ListAccountingStates(long projectId)
     {
-        var model = new AccountingStateModel
-        {
-            ProjectId = projectId,
-            SessionCode = sessionCode
-        };
+        var model = new AccountingStateModel{ ProjectId = projectId };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        return Ok(_managementService.ListAccountingStates(projectId, sessionCode));
+        return Ok(_managementService.ListAccountingStates(projectId));
     }
     
 
     #region Status
     [HttpPost("Status")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(500)]
     [ProducesResponseType(typeof(StatusExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2489,19 +2584,17 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> Status(long projectId, DateTime? timeFrom, DateTime? timeTo, string sessionCode)
+    public async Task<IActionResult> Status(long projectId, DateTime? timeFrom, DateTime? timeTo)
     {
-        var model = new StatusModel
-        {
-            ProjectId = projectId,
-            SessionCode = sessionCode
-        };
+        var model = new StatusModel{ ProjectId = projectId };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        return Ok(await _managementService.Status(projectId, timeFrom, timeTo, sessionCode));
+        return Ok(await _managementService.Status(projectId, timeFrom, timeTo));
     }
 
     [HttpPost("StatusErrorLogs")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(500)]
     [ProducesResponseType(typeof(StatusCheckLogsExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2509,16 +2602,12 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult StatusErrorLogs(long projectId, DateTime? timeFrom, DateTime? timeTo, string sessionCode)
+    public IActionResult StatusErrorLogs(long projectId, DateTime? timeFrom, DateTime? timeTo)
     {
-        var model = new StatusModel
-        {
-            ProjectId = projectId,
-            SessionCode = sessionCode
-        };
+        var model = new StatusModel{ ProjectId = projectId };
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        return Ok(_managementService.StatusErrorLogs(projectId, timeFrom, timeTo, sessionCode));
+        return Ok(_managementService.StatusErrorLogs(projectId, timeFrom, timeTo));
     }
 
     /// <summary>
@@ -2528,6 +2617,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpGet("Backups")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(List<DatabaseBackupExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2540,7 +2631,7 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        List<DatabaseBackupExt> report = _managementService.ListDatabaseBackups(model.FromDateTime, model.ToDateTime, model.Type, model.SessionCode);
+        List<DatabaseBackupExt> report = _managementService.ListDatabaseBackups(model.FromDateTime, model.ToDateTime, model.Type);
 
         return Ok(report);
     }
@@ -2548,9 +2639,10 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     Full backup database
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpPost("BackupDatabase")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2558,12 +2650,9 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> BackupDatabase(string sessionCode)
+    public async Task<IActionResult> BackupDatabase()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        var backupFilePath = await _managementService.BackupDatabase(sessionCode);
+        var backupFilePath = await _managementService.BackupDatabase();
 
         return Ok($"Full backup database was created successfully at '{backupFilePath}'.");
     }
@@ -2571,9 +2660,10 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     Backup database transaction logs
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <returns></returns>
     [HttpPost("BackupDatabaseTransactionLogs")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2581,12 +2671,9 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public IActionResult BackupDatabaseTransactionLogs(string sessionCode)
+    public IActionResult BackupDatabaseTransactionLogs()
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        var backupFilePath = _managementService.BackupDatabaseTransactionLogs(sessionCode);
+        var backupFilePath = _managementService.BackupDatabaseTransactionLogs();
 
         return Ok($"Database transaction logs backup was created successfully at '{backupFilePath}'.");
     }
@@ -2598,6 +2685,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <returns></returns>
     /// <exception cref="InputValidationException"></exception>
     [HttpPost("RestoreDatabase")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2610,7 +2699,7 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        _managementService.RestoreDatabase(model.BackupFileName, model.IncludeLogs, model.SessionCode);
+        _managementService.RestoreDatabase(model.BackupFileName, model.IncludeLogs);
 
         return Ok($"Database was restored successfully from backup '{model.BackupFileName}'.");
     }
@@ -2618,10 +2707,11 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     Export migration package containing database and vault secrets (encrypted).
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <param name="passphrase">Optional passphrase for encryption</param>
     /// <returns>Encrypted binary package file</returns>
     [HttpPost("ExportMigrationPackage")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [LogBehavior(LoggingBehavior.HeadersOnly)]
     [RequestSizeLimit(1000)]
     [ProducesResponseType(typeof(FileResult), StatusCodes.Status200OK)]
@@ -2630,12 +2720,9 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ExportMigrationPackage(string sessionCode, string? passphrase = null)
+    public async Task<IActionResult> ExportMigrationPackage(string? passphrase = null)
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        var fileBytes = await _managementService.ExportMigrationPackage(passphrase, sessionCode);
+        var fileBytes = await _managementService.ExportMigrationPackage(passphrase);
         var fileName = $"heappe_migration_{DateTime.Now:yyyyMMddHHmmss}.enc";
 
         return File(fileBytes, "application/octet-stream", fileName);
@@ -2644,11 +2731,12 @@ public class ManagementController : BaseController<ManagementController>
     /// <summary>
     ///     Import migration package, decrypting and restoring database and vault secrets.
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <param name="passphrase">Optional passphrase for decryption</param>
     /// <param name="file">Encrypted migration package file (.enc)</param>
     /// <returns>Success message</returns>
     [HttpPost("ImportMigrationPackage")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [LogBehavior(LoggingBehavior.HeadersOnly)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -2657,13 +2745,9 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> ImportMigrationPackage(
-        [FromQuery(Name = "SessionCode")] string sessionCode,
         [FromQuery(Name = "Passphrase")] string? passphrase,
         IFormFile file)
     {
-        var validationResult = new SessionCodeValidator(sessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
         if (file == null || file.Length == 0)
         {
             throw new InputValidationException("MigrationPackageFileMissing");
@@ -2671,7 +2755,7 @@ public class ManagementController : BaseController<ManagementController>
 
         using (var stream = file.OpenReadStream())
         {
-            await _managementService.ImportMigrationPackage(stream, passphrase, sessionCode);
+            await _managementService.ImportMigrationPackage(stream, passphrase);
         }
 
         return Ok("Migration package imported successfully. Database and Vault secrets restored.");
@@ -2683,6 +2767,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">Request parameters containing page size and cursor</param>
     /// <returns>Job monitoring page containing job details and next cursor ID</returns>
     [HttpPost("GetJobsMonitoring")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(JobMonitoringPageExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -2694,7 +2780,7 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        var result = await _managementService.GetJobsMonitoring(model.PageSize, model.LastJobId, model.SessionCode);
+        var result = await _managementService.GetJobsMonitoring(model.PageSize, model.LastJobId);
         return Ok(result);
     }
 
@@ -2704,6 +2790,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">Request parameters containing optional time window</param>
     /// <returns>Report containing live health status and historical statistics</returns>
     [HttpPost("GetExternalServicesReport")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(ExternalServicesReportExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -2715,16 +2803,18 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        var result = await _managementService.GetExternalServicesReport(model.From, model.To, model.SessionCode);
+        var result = await _managementService.GetExternalServicesReport(model.From, model.To);
         return Ok(result);
     }
 
     /// <summary>
     ///     Get external service and database telemetry logs for a specific job.
     /// </summary>
-    /// <param name="model">Request parameters containing job ID and session code</param>
+    /// <param name="model">Request parameters containing job ID</param>
     /// <returns>List of telemetry records for the specified job</returns>
     [HttpPost("GetJobExternalServiceLogs")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(List<JobExternalServiceLogExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -2736,7 +2826,7 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        var result = await _managementService.GetJobExternalServiceLogs(model.SubmittedJobInfoId, model.SessionCode);
+        var result = await _managementService.GetJobExternalServiceLogs(model.SubmittedJobInfoId);
         return Ok(result);
     }
 
@@ -2746,6 +2836,8 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="model">Request parameters containing time window and optional filters</param>
     /// <returns>List of aggregated statistics including avg, min, max, P95, total and failed counts</returns>
     [HttpPost("GetExternalServicesStatistics")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(List<ExternalServiceStatisticsExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -2757,16 +2849,18 @@ public class ManagementController : BaseController<ManagementController>
         var validationResult = new ManagementValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        var result = await _managementService.GetExternalServicesStatistics(model.From, model.To, model.ServiceName, model.ClusterId, model.SessionCode);
+        var result = await _managementService.GetExternalServicesStatistics(model.From, model.To, model.ServiceName, model.ClusterId);
         return Ok(result);
     }
 
     /// <summary>
     ///     Get live availability and latency status for all registered external services (admin only).
     /// </summary>
-    /// <param name="model">Request parameters containing session code</param>
+    /// <param name="model">Request parameters</param>
     /// <returns>List of live status probes for all external services</returns>
     [HttpPost("GetExternalServicesLiveStatus")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [ProducesResponseType(typeof(List<ExternalServiceLiveStatusExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status404NotFound)]
@@ -2775,10 +2869,7 @@ public class ManagementController : BaseController<ManagementController>
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> GetExternalServicesLiveStatus([FromBody] ExternalServicesLiveStatusModel model)
     {
-        var validationResult = new SessionCodeValidator(model?.SessionCode).Validate();
-        if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-
-        var result = await _managementService.GetExternalServicesLiveStatus(model.SessionCode);
+        var result = await _managementService.GetExternalServicesLiveStatus();
         return Ok(result);
     }
 

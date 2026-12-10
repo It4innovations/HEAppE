@@ -23,11 +23,11 @@ public class JobLifecycleTests : IntegrationTestBase
     [Fact]
     public async Task SubmitJob_InvalidJobId_ReturnsBadRequestOrNotFound()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var response = await _client.PostJsonAsync<object>("/heappe/JobManagement/SubmitJob", new
         {
             CreatedJobInfoId = 999999L,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         });
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }
@@ -35,7 +35,7 @@ public class JobLifecycleTests : IntegrationTestBase
     [Fact]
     public async Task DryRunJob_NonExistentProject_ReturnsNotFoundOrBadRequest()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var response = await _client.PostJsonAsync<object>("/heappe/JobManagement/DryRunJob", new
         {
             ProjectId = 999999L,
@@ -43,7 +43,7 @@ public class JobLifecycleTests : IntegrationTestBase
             Nodes = 1,
             TasksPerNode = 1,
             WallTimeInMinutes = 10,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         });
         response.StatusCode.Should().NotBe(HttpStatusCode.OK);
     }

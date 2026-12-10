@@ -27,10 +27,8 @@ public class QSchedulerSessionTests : IntegrationTestBase
     [Fact]
     public async Task OpenSession_ValidModel_LoadsNavigationPropertiesSuccessfully()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
         var model = new HEAppE.RestApiModels.JobManagement.OpenQSchedulerSessionModel
         {
-            SessionCode = sessionCode,
             ClusterId = 3, // QSchedulerTestCluster
             ProjectId = 2, // QuantumProject (linked to Cluster 3 in seed.ci.njson)
             MachineId = "TestMachine",
@@ -64,19 +62,21 @@ public class QSchedulerSessionTests : IntegrationTestBase
     [Fact]
     public async Task GetSessionInfo_NonExistingSession_ReturnsNotFound()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/QScheduler/GetSessionInfo?sessionId=999999&sessionCode={sessionCode}");
+        //TODO: replace sessioncode
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/QScheduler/GetSessionInfo");
         response.StatusCode.Should().Be(HttpStatusCode.NotFound);
     }
 
     [Fact]
     public async Task ListSessions_Authenticated_ReturnsOkList()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/QScheduler/ListSessions?sessionCode={sessionCode}");
+        //TODO: replace sessioncode
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/QScheduler/ListSessions");
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var sessions = await _client.GetJsonAsync<List<QSchedulerSessionInfoExt>>($"/heappe/QScheduler/ListSessions?sessionCode={sessionCode}");
+        var sessions = await _client.GetJsonAsync<List<QSchedulerSessionInfoExt>>($"/heappe/QScheduler/ListSessions");
         sessions.Should().NotBeNull();
     }
 }

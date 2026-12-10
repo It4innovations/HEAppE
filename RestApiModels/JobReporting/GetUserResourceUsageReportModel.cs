@@ -12,7 +12,7 @@ namespace HEAppE.RestApiModels.JobReporting;
 /// </summary>
 [DataContract(Name = "UserResourceUsageReportModel")]
 [Description("Model for retrieving usage report for user")]
-public class UserResourceUsageReportModel : SessionCodeModel
+public class UserResourceUsageReportModel
 {
     /// <summary>
     /// User id

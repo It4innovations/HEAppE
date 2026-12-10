@@ -19,17 +19,17 @@ public class EventsTests : IntegrationTestBase
     [Fact]
     public async Task EventsEndpoint_WithoutWebSocketHeaders_ReturnsBadRequest()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
-        var response = await _client.GetAsync($"/heappe/Events?sessionCode={sessionCode}");
+        //var sessionCode = await GetAdminSessionCodeAsync();
+        var response = await _client.GetAsync($"/heappe/Events");
         response.StatusCode.Should().Be(HttpStatusCode.BadRequest);
     }
 
     [Fact]
     public async Task EventsEndpoint_WithWebSocketClient_ConnectsSuccessfully()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var wsClient = _factory.Server.CreateWebSocketClient();
-        var wsUri = new Uri(_factory.Server.BaseAddress, $"/heappe/Events?sessionCode={sessionCode}");
+        var wsUri = new Uri(_factory.Server.BaseAddress, $"/heappe/Events");
 
         using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         using var webSocket = await wsClient.ConnectAsync(wsUri, cts.Token);

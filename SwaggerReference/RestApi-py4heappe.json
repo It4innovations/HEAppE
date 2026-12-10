@@ -13,14 +13,6 @@
         "summary": "Get available clusters",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "ClusterName",
             "in": "query",
             "description": "",
@@ -228,14 +220,6 @@
         ],
         "summary": "Get actual cluster node usage",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "ClusterNodeId",
             "in": "query",
@@ -481,13 +465,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
             }
           },
           {
@@ -1969,16 +1946,6 @@
           "Events"
         ],
         "summary": "Establish a WebSocket connection for real-time CloudEvents (v1.0) streaming.",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Optional session code for authentication via query parameter.",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "101": {
             "description": "Switching Protocols - WebSocket connection established for streaming CloudEvents.",
@@ -2314,14 +2281,6 @@
         "summary": "Get all changes files during job execution",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "SubmittedJobInfoId",
             "in": "query",
             "description": "SubmittedJobInfo ID",
@@ -2498,14 +2457,6 @@
         ],
         "summary": "Upload job to file to job execution dir",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "sessionCode",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "JobId",
             "in": "query",
@@ -3003,14 +2954,6 @@
         "summary": "Get all jobs for user",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "JobStates",
             "in": "query",
             "description": "Job states separated by coma; eg.: \"1,2,8,16,32\"",
@@ -3147,14 +3090,6 @@
         ],
         "summary": "List detailed jobs for project admin or manager with pagination and filters",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "JobStates",
             "in": "query",
@@ -3297,14 +3232,6 @@
         ],
         "summary": "Get current info for job",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "SubmittedJobInfoId",
             "in": "query",
@@ -3575,14 +3502,6 @@
         "summary": "Get Allocated Nodes IPs",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "SubmittedTaskInfoId",
             "in": "query",
             "description": "SubmittedTaskInfo ID",
@@ -3815,16 +3734,6 @@
           "JobReporting"
         ],
         "summary": "Get user groups",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -3933,14 +3842,6 @@
               "items": {
                 "type": "string"
               }
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "SessionCode",
-            "schema": {
-              "type": "string"
             }
           },
           {
@@ -4082,14 +3983,6 @@
             }
           },
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "SessionCode",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "Limit",
             "in": "query",
             "schema": {
@@ -4194,14 +4087,6 @@
         "summary": "Get resource usage for executed job",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "JobId",
             "in": "query",
             "description": "Job ID",
@@ -4282,16 +4167,6 @@
           "JobReporting"
         ],
         "summary": "Get job state aggregation report",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4382,14 +4257,6 @@
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           },
           {
@@ -4529,14 +4396,6 @@
             }
           },
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "Limit",
             "in": "query",
             "schema": {
@@ -4642,16 +4501,6 @@
           "Management"
         ],
         "summary": "Get HEAppE Information",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "SessionCode",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4722,16 +4571,6 @@
           "Management"
         ],
         "summary": "Get HEAppE Version Information",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "SessionCode",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -4803,14 +4642,6 @@
         ],
         "summary": "List Command Template",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "Id",
             "in": "query",
@@ -5068,14 +4899,6 @@
         ],
         "summary": "List Command Templates",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "ProjectId",
             "in": "query",
@@ -5614,14 +5437,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -5951,14 +5766,6 @@
         "parameters": [
           {
             "name": "Username",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
-            "name": "SessionCode",
             "in": "query",
             "description": "",
             "schema": {
@@ -6340,16 +6147,6 @@
           "Management"
         ],
         "summary": "List Adaptor Users",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -6421,14 +6218,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -6663,14 +6452,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -7057,16 +6838,6 @@
           "Management"
         ],
         "summary": "List all System Role Assignments",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -7140,14 +6911,6 @@
               "items": {
                 "type": "string"
               }
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -7234,16 +6997,6 @@
           "Management"
         ],
         "summary": "List Projects",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -7325,14 +7078,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -7678,14 +7423,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -8019,13 +7756,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -8099,14 +7829,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "User session code",
-            "schema": {
-              "type": "string"
             }
           },
           {
@@ -8444,14 +8166,6 @@
         "summary": "Get all clusters",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "User session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "DetailLevel",
             "in": "query",
             "description": "Level of detail/nesting returned for cluster information (Full = 0, ClustersOnly = 1, NodeTypes = 2, Projects = 3). Default is Full.",
@@ -8523,16 +8237,6 @@
           "Management"
         ],
         "summary": "List ClusterNodeTypes",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -8614,14 +8318,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -8958,14 +8654,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -9292,16 +8980,6 @@
           "Management"
         ],
         "summary": "Get ClusterProxyConnections",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -9365,16 +9043,6 @@
           "Management"
         ],
         "summary": "List FileTransferMethods",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -9456,14 +9124,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -9800,14 +9460,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -10134,16 +9786,6 @@
           "Management"
         ],
         "summary": "Get all ClusterNodeTypeAggregations",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -10207,16 +9849,6 @@
           "Management"
         ],
         "summary": "List ClusterNodeTypeAggregationAccountings",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -10307,14 +9939,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -10554,16 +10178,6 @@
           "Management"
         ],
         "summary": "List Accountings",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -10645,14 +10259,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -10998,14 +10604,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -11341,14 +10939,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -11422,14 +11012,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -11514,14 +11096,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -11867,14 +11441,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -12417,14 +11983,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -12516,14 +12074,6 @@
             "schema": {
               "type": "integer",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -12697,13 +12247,6 @@
               "type": "integer",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -12799,13 +12342,6 @@
               "type": "string",
               "format": "date-time"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
           }
         ],
         "responses": {
@@ -12900,13 +12436,6 @@
             "schema": {
               "type": "string",
               "format": "date-time"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
             }
           }
         ],
@@ -13007,17 +12536,6 @@
             "schema": {
               "$ref": "#/components/schemas/DatabaseBackupTypeExt"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "maxLength": 50,
-              "minLength": 0,
-              "type": "string",
-              "description": "Session code"
-            }
           }
         ],
         "responses": {
@@ -13093,16 +12611,6 @@
           "Management"
         ],
         "summary": "Full backup database",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -13173,16 +12681,6 @@
           "Management"
         ],
         "summary": "Backup database transaction logs",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -13345,14 +12843,6 @@
         "summary": "Export migration package containing database and vault secrets (encrypted).",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "Passphrase",
             "in": "query",
             "description": "Optional passphrase for encryption",
@@ -13433,14 +12923,6 @@
         ],
         "summary": "Import migration package, decrypting and restoring database and vault secrets.",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "Passphrase",
             "in": "query",
@@ -13722,7 +13204,7 @@
         ],
         "summary": "Get external service and database telemetry logs for a specific job.",
         "requestBody": {
-          "description": "Request parameters containing job ID and session code",
+          "description": "Request parameters containing job ID",
           "content": {
             "application/json": {
               "schema": {
@@ -13908,7 +13390,7 @@
         ],
         "summary": "Get live availability and latency status for all registered external services (admin only).",
         "requestBody": {
-          "description": "Request parameters containing session code",
+          "description": "Request parameters",
           "content": {
             "application/json": {
               "schema": {
@@ -14096,14 +13578,6 @@
         "summary": "Get QScheduler session info and state",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "HEAppE session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "SessionId",
             "in": "query",
             "description": "QScheduler session ID (returned by OpenSession)",
@@ -14164,14 +13638,6 @@
         ],
         "summary": "List QScheduler sessions with optional state, cluster, and project filters.",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "HEAppE session code",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "State",
             "in": "query",
@@ -14252,7 +13718,7 @@
           "QScheduler"
         ],
         "summary": "Create a QScheduler job with simplified specification and optional multipart payload upload per task, and submit it immediately.",
-        "description": "Sample JSON structure to enter into the 'model' form field:\n\n    {\n      \"SessionCode\": \"your-heappe-session-code\",\n      \"JobSpecification\": {\n        \"Name\": \"QuantumJob\",\n        \"ClusterId\": 1,\n        \"ProjectId\": 1,\n        \"Tasks\": [\n          {\n            \"Name\": \"GroverTask\",\n            \"MachineId\": \"iqm_simulator\",\n            \"WalltimeLimitSecs\": 3600,\n            \"PayloadPartName\": \"circuit1\",\n            \"UseSessions\": false\n          }\n        ]\n      }\n    }\n\nNote: Attach your circuit payload file in the multipart/form-data request using the key name specified in 'PayloadPartName' (e.g. 'circuit1').",
+        "description": "Sample JSON structure to enter into the 'model' form field:\n\n    {\n      \"JobSpecification\": {\n        \"Name\": \"QuantumJob\",\n        \"ClusterId\": 1,\n        \"ProjectId\": 1,\n        \"Tasks\": [\n          {\n            \"Name\": \"GroverTask\",\n            \"MachineId\": \"iqm_simulator\",\n            \"WalltimeLimitSecs\": 3600,\n            \"PayloadPartName\": \"circuit1\",\n            \"UseSessions\": false\n          }\n        ]\n      }\n    }\n\nNote: Attach your circuit payload file in the multipart/form-data request using the key name specified in 'PayloadPartName' (e.g. 'circuit1').",
         "requestBody": {
           "content": {
             "multipart/form-data": {
@@ -14325,14 +13791,6 @@
         "summary": "Get QScheduler task result (IQM metadata, timeline, etc.)",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "HEAppE session code",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "SubmittedTaskId",
             "in": "query",
             "description": "HEAppE Task ID",
@@ -14386,14 +13844,6 @@
         ],
         "summary": "Get QScheduler task artifact by name.",
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "HEAppE session code",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "SubmittedTaskId",
             "in": "query",
@@ -14474,17 +13924,6 @@
               "type": "integer",
               "description": "Project id",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "maxLength": 50,
-              "minLength": 0,
-              "type": "string",
-              "description": "Session code"
             }
           }
         ],
@@ -14567,17 +14006,6 @@
               "type": "integer",
               "description": "Project id",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "maxLength": 50,
-              "minLength": 0,
-              "type": "string",
-              "description": "Session code"
             }
           }
         ],
@@ -14679,17 +14107,6 @@
               "description": "Project id",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "maxLength": 50,
-              "minLength": 0,
-              "type": "string",
-              "description": "Session code"
-            }
           }
         ],
         "responses": {
@@ -14790,17 +14207,6 @@
               "description": "Project id",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "maxLength": 50,
-              "minLength": 0,
-              "type": "string",
-              "description": "Session code"
-            }
           }
         ],
         "responses": {
@@ -14883,17 +14289,6 @@
               "description": "Project id",
               "format": "int64"
             }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "maxLength": 50,
-              "minLength": 0,
-              "type": "string",
-              "description": "Session code"
-            }
           }
         ],
         "responses": {
@@ -14975,17 +14370,6 @@
               "type": "integer",
               "description": "Project id",
               "format": "int64"
-            }
-          },
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "maxLength": 50,
-              "minLength": 0,
-              "type": "string",
-              "description": "Session code"
             }
           }
         ],
@@ -15519,16 +14903,6 @@
           "UserAndLimitationManagement"
         ],
         "summary": "Get current resource usage",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -15602,16 +14976,6 @@
           "UserAndLimitationManagement"
         ],
         "summary": "Get projects for current user",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -15685,16 +15049,6 @@
           "UserAndLimitationManagement"
         ],
         "summary": "Get current user info",
-        "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "description": "Session code",
-            "schema": {
-              "type": "string"
-            }
-          }
-        ],
         "responses": {
           "200": {
             "description": "OK",
@@ -16362,13 +15716,6 @@
       "AssignAdaptorUserToProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 100,
             "minLength": 0,
@@ -16390,13 +15737,6 @@
       "AssignAdaptorUserToUserGroupModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 100,
             "minLength": 0,
@@ -16418,13 +15758,6 @@
       "AssignSystemRoleToUserModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 100,
             "minLength": 0,
@@ -16518,13 +15851,6 @@
       "CancelJobModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -16598,13 +15924,6 @@
       "CloseQSchedulerSessionModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ClusterId": {
             "type": "integer",
             "description": "Cluster ID",
@@ -17622,13 +16941,6 @@
       "ComputeAccountingModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "StartTime": {
             "type": "string",
             "description": "Start time",
@@ -17650,24 +16962,10 @@
       "CopyJobDataFromTempModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "CreatedJobInfoId": {
             "type": "integer",
             "description": "Created job info id",
             "format": "int64"
-          },
-          "TempSessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Temp session code",
-            "nullable": true
           }
         },
         "additionalProperties": false
@@ -17675,13 +16973,6 @@
       "CopyJobDataToTempModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "CreatedJobInfoId": {
             "type": "integer",
             "description": "Created job info id",
@@ -17700,13 +16991,6 @@
       "CreateAccountingModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Formula": {
             "maxLength": 200,
             "minLength": 0,
@@ -17731,13 +17015,6 @@
       "CreateAdaptorUserModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 100,
             "minLength": 0,
@@ -17751,13 +17028,6 @@
       "CreateClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Name": {
             "maxLength": 250,
             "minLength": 0,
@@ -17838,13 +17108,6 @@
       "CreateClusterNodeTypeAggregationAccountingModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ClusterNodeTypeAggregationId": {
             "type": "integer",
             "description": "Cluster node type aggregation id",
@@ -17861,13 +17124,6 @@
       "CreateClusterNodeTypeAggregationModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Name": {
             "maxLength": 50,
             "minLength": 0,
@@ -17904,13 +17160,6 @@
       "CreateClusterNodeTypeModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Name": {
             "maxLength": 50,
             "minLength": 0,
@@ -17987,13 +17236,6 @@
       "CreateClusterProxyConnectionModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Host": {
             "maxLength": 40,
             "minLength": 0,
@@ -18056,13 +17298,6 @@
       "CreateCommandTemplateFromGenericModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "GenericCommandTemplateId": {
             "type": "integer",
             "description": "Generic command template id",
@@ -18114,13 +17349,6 @@
       "CreateCommandTemplateModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Name": {
             "maxLength": 1000,
             "minLength": 0,
@@ -18180,13 +17408,6 @@
       "CreateCommandTemplateParameterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Identifier": {
             "maxLength": 20,
             "minLength": 0,
@@ -18223,11 +17444,6 @@
             "type": "integer",
             "description": "Project id",
             "format": "int64"
-          },
-          "SessionCode": {
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
           },
           "AdaptorUserId": {
             "type": "integer",
@@ -18269,13 +17485,6 @@
       "CreateFileTransferMethodModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ServerHostname": {
             "maxLength": 50,
             "minLength": 0,
@@ -18303,13 +17512,6 @@
       "CreateGenericCommandTemplateModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Name": {
             "maxLength": 10000,
             "minLength": 0,
@@ -18354,13 +17556,6 @@
       "CreateJobByProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "JobSpecification": {
             "$ref": "#/components/schemas/JobSpecificationExt"
           }
@@ -18370,13 +17565,6 @@
       "CreateProjectAssignmentToClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project id",
@@ -18410,13 +17598,6 @@
       "CreateProjectClusterNodeTypeAggregationModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project id",
@@ -18438,13 +17619,6 @@
       "CreateProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Name": {
             "maxLength": 50,
             "minLength": 0,
@@ -18501,13 +17675,6 @@
       "CreateSecureShellKeyModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Credentials": {
             "type": "array",
             "items": {
@@ -18527,13 +17694,6 @@
       "CreateSubProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Identifier": {
             "maxLength": 50,
             "minLength": 0,
@@ -18686,13 +17846,6 @@
       "DeleteAdaptorUserModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 100,
             "minLength": 0,
@@ -18706,13 +17859,6 @@
       "DeleteJobModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -18808,13 +17954,6 @@
       "DownloadFileFromClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -18833,13 +17972,6 @@
       "DownloadPartsOfJobFilesFromClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -18912,13 +18044,6 @@
         ],
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "ProjectId",
@@ -18950,13 +18075,6 @@
       "EndDataTransferModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "UsedTransferMethod": {
             "$ref": "#/components/schemas/DataTransferMethodExt"
           }
@@ -18966,13 +18084,6 @@
       "EndFileTransferModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -19347,15 +18458,6 @@
       },
       "ExternalServicesLiveStatusModel": {
         "type": "object",
-        "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          }
-        },
         "additionalProperties": false
       },
       "ExternalServicesReportExt": {
@@ -19571,13 +18673,6 @@
       "GetCommandTemplateParametersNameModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "CommandTemplateId": {
             "type": "integer",
             "description": "Command template id",
@@ -19601,13 +18696,6 @@
       "GetDataTransferMethodModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedTaskInfoId": {
             "type": "integer",
             "description": "Submitted task info id",
@@ -19631,13 +18719,6 @@
       "GetExternalServicesReportModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "From": {
             "type": "string",
             "description": "Start of the statistics time window (UTC)",
@@ -19656,13 +18737,6 @@
       "GetExternalServicesStatisticsModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "From": {
             "type": "string",
             "description": "Start of the statistics time window (UTC)",
@@ -19692,13 +18766,6 @@
       "GetFileTransferMethodModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -19713,13 +18780,6 @@
         ],
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Submitted job info identifier",
@@ -19731,13 +18791,6 @@
       "GetJobsMonitoringModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "PageSize": {
             "maximum": 200,
             "minimum": 1,
@@ -19820,13 +18873,6 @@
         ],
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedTaskInfoId": {
             "type": "integer",
             "description": "Submitted task info id",
@@ -19866,13 +18912,6 @@
         ],
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedTaskInfoId": {
             "type": "integer",
             "description": "Submitted task info id",
@@ -19914,13 +18953,6 @@
       "InitializeClusterScriptDirectoryModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project id",
@@ -20649,13 +19681,6 @@
       "ModifyAccountingModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -20685,13 +19710,6 @@
       "ModifyAdaptorUserModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "OldUsername": {
             "maxLength": 100,
             "minLength": 0,
@@ -20712,13 +19730,6 @@
       "ModifyClusterAuthenticationCredentialModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project ID",
@@ -20745,13 +19756,6 @@
       "ModifyClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -20837,13 +19841,6 @@
       "ModifyClusterNodeTypeAggregationModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -20885,13 +19882,6 @@
       "ModifyClusterNodeTypeModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -20973,13 +19963,6 @@
       "ModifyClusterProxyConnectionModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -21020,13 +20003,6 @@
       "ModifyCommandTemplateFromGenericModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "CommandTemplateId": {
             "type": "integer",
             "description": "Command template id",
@@ -21078,13 +20054,6 @@
       "ModifyCommandTemplateModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -21140,13 +20109,6 @@
       "ModifyCommandTemplateParameterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -21184,11 +20146,6 @@
             "description": "Project id",
             "format": "int64"
           },
-          "SessionCode": {
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "AdaptorUserId": {
             "type": "integer",
             "description": "Adaptor user id",
@@ -21216,13 +20173,6 @@
       "ModifyFileTransferMethodModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -21255,13 +20205,6 @@
       "ModifyGenericCommandTemplateModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -21310,13 +20253,6 @@
       "ModifyProjectAssignmentToClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project id",
@@ -21350,13 +20286,6 @@
       "ModifyProjectClusterNodeTypeAggregationModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project id",
@@ -21378,13 +20307,6 @@
       "ModifyProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -21433,13 +20355,6 @@
       "ModifySubProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -21508,13 +20423,6 @@
       "OpenQSchedulerSessionModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ClusterId": {
             "type": "integer",
             "description": "Cluster ID",
@@ -22077,13 +20985,6 @@
       "RegenerateSecureShellKeyModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 50,
             "minLength": 0,
@@ -22109,13 +21010,6 @@
       "RemoveAccountingModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22127,13 +21021,6 @@
       "RemoveClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22145,13 +21032,6 @@
       "RemoveClusterNodeTypeAggregationAccountingModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ClusterNodeTypeAggregationId": {
             "type": "integer",
             "description": "Cluster node type aggregation id",
@@ -22168,13 +21048,6 @@
       "RemoveClusterNodeTypeAggregationModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22186,13 +21059,6 @@
       "RemoveClusterNodeTypeModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22204,13 +21070,6 @@
       "RemoveClusterProxyConnectionModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22222,13 +21081,6 @@
       "RemoveCommandTemplateModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "CommandTemplateId": {
             "type": "integer",
             "description": "Command template id",
@@ -22240,13 +21092,6 @@
       "RemoveCommandTemplateParameterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22262,11 +21107,6 @@
             "type": "integer",
             "description": "Project id",
             "format": "int64"
-          },
-          "SessionCode": {
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
           },
           "AdaptorUserId": {
             "type": "integer",
@@ -22285,13 +21125,6 @@
       "RemoveFileTransferMethodModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22303,13 +21136,6 @@
       "RemoveProjectAssignmentToClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project id",
@@ -22326,13 +21152,6 @@
       "RemoveProjectClusterNodeTypeAggregationModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "ProjectId": {
             "type": "integer",
             "description": "Project id",
@@ -22349,13 +21168,6 @@
       "RemoveProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22367,13 +21179,6 @@
       "RemoveSecureShellKeyModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "type": "string",
             "description": "User name",
@@ -22390,13 +21195,6 @@
       "RemoveSubProjectModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Id": {
             "type": "integer",
             "description": "Id",
@@ -22408,13 +21206,6 @@
       "RemoveSystemRoleFromUserModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 100,
             "minLength": 0,
@@ -22440,13 +21231,6 @@
       "RestoreDatabaseModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "BackupFileName": {
             "type": "string",
             "description": "Backup file name",
@@ -22474,13 +21258,6 @@
       "SetAdaptorUserBlockStatusModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "Username": {
             "maxLength": 100,
             "minLength": 0,
@@ -22653,13 +21430,6 @@
       "SubmitJobModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "CreatedJobInfoId": {
             "type": "integer",
             "description": "Created job info id",

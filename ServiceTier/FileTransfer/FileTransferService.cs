@@ -40,7 +40,7 @@ public class FileTransferService : IFileTransferService
         _logger = logger;
     }
 
-    public async Task<FileTransferMethodExt> TrustfulRequestFileTransfer(long submittedJobInfoId, string sessionCode)
+    public async Task<FileTransferMethodExt> TrustfulRequestFileTransfer(long submittedJobInfoId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -48,7 +48,7 @@ public class FileTransferService : IFileTransferService
                                    throw new InputValidationException("NotExistingSubmittedJobInfo",
                                        submittedJobInfoId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, submittedJobInfo.Project.Id, _expirioService);
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var fileTransferMethod = await fileTransferLogic.TrustfulRequestFileTransfer(submittedJobInfoId, loggedUser);
@@ -56,7 +56,7 @@ public class FileTransferService : IFileTransferService
         }
     }
 
-    public async Task<FileTransferMethodExt> RequestFileTransfer(long submittedJobInfoId, string sessionCode)
+    public async Task<FileTransferMethodExt> RequestFileTransfer(long submittedJobInfoId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -64,7 +64,7 @@ public class FileTransferService : IFileTransferService
                                    throw new InputValidationException("NotExistingSubmittedJobInfo",
                                        submittedJobInfoId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, submittedJobInfo.Project.Id, _expirioService);
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var fileTransferMethod = await fileTransferLogic.GetFileTransferMethod(submittedJobInfoId, loggedUser);
@@ -72,7 +72,7 @@ public class FileTransferService : IFileTransferService
         }
     }
 
-    public async Task CloseFileTransferAsync(long submittedJobInfoId, string publicKey, string sessionCode)
+    public async Task CloseFileTransferAsync(long submittedJobInfoId, string publicKey)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -80,7 +80,7 @@ public class FileTransferService : IFileTransferService
                                    throw new InputValidationException("NotExistingSubmittedJobInfo",
                                        submittedJobInfoId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, submittedJobInfo.Project.Id, _expirioService);
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             await fileTransferLogic.EndFileTransferAsync(submittedJobInfoId, publicKey, loggedUser);
@@ -88,7 +88,7 @@ public class FileTransferService : IFileTransferService
     }
 
     public async Task<JobFileContentExt[]> DownloadPartsOfJobFilesFromClusterAsync(long submittedJobInfoId,
-        TaskFileOffsetExt[] taskFileOffsets, string sessionCode)
+        TaskFileOffsetExt[] taskFileOffsets)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -96,7 +96,7 @@ public class FileTransferService : IFileTransferService
                                    throw new InputValidationException("NotExistingSubmittedJobInfo",
                                        submittedJobInfoId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, submittedJobInfo.Project.Id, _expirioService);
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var downloadedFileParts = await fileTransferLogic.DownloadPartsOfJobFilesFromClusterAsync(
@@ -109,7 +109,7 @@ public class FileTransferService : IFileTransferService
         }
     }
 
-    public async Task<FileInformationExt[]> ListChangedFilesForJobAsync(long submittedJobInfoId, string sessionCode)
+    public async Task<FileInformationExt[]> ListChangedFilesForJobAsync(long submittedJobInfoId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -117,7 +117,7 @@ public class FileTransferService : IFileTransferService
                                    throw new InputValidationException("NotExistingSubmittedJobInfo",
                                        submittedJobInfoId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, submittedJobInfo.Project.Id, _expirioService);
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var result = await fileTransferLogic.ListChangedFilesForJobAsync(submittedJobInfoId, loggedUser);
@@ -125,7 +125,7 @@ public class FileTransferService : IFileTransferService
         }
     }
 
-    public async Task<byte[]> DownloadFileFromClusterAsync(long submittedJobInfoId, string relativeFilePath, string sessionCode)
+    public async Task<byte[]> DownloadFileFromClusterAsync(long submittedJobInfoId, string relativeFilePath)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -133,21 +133,21 @@ public class FileTransferService : IFileTransferService
                                    throw new InputValidationException("NotExistingSubmittedJobInfo",
                                        submittedJobInfoId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, submittedJobInfo.Project.Id, _expirioService);
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return await fileTransferLogic.DownloadFileFromClusterAsync(submittedJobInfoId, relativeFilePath, loggedUser);
         }
     }
     
-    public async Task<dynamic> UploadFileToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId, string sessionCode)
+    public async Task<dynamic> UploadFileToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var project = unitOfWork.ProjectRepository.GetById(projectId)
             ?? throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                             _logger, AdaptorUserRoleType.Manager, projectId, _expirioService);
 
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
@@ -155,14 +155,14 @@ public class FileTransferService : IFileTransferService
         }
     }
     
-    public async Task<dynamic> UploadJobScriptToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId, string sessionCode)
+    public async Task<dynamic> UploadJobScriptToProjectDirAsync(Stream fileStream, string fileName, long projectId, long clusterId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var project = unitOfWork.ProjectRepository.GetById(projectId)
             ?? throw new RequestedObjectDoesNotExistException("ProjectNotFound", projectId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                             _logger, AdaptorUserRoleType.Manager, projectId, _expirioService);
 
             var fileTransferLogic = LogicFactory.GetLogicFactory().CreateFileTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
@@ -170,7 +170,7 @@ public class FileTransferService : IFileTransferService
         }
     }
     
-    public Task<dynamic> UploadFileToJobExecutionDir(Stream fileStream, string fileName, long submittedJobInfoId, long? submittedTaskInfoId, string sessionCode)
+    public Task<dynamic> UploadFileToJobExecutionDir(Stream fileStream, string fileName, long submittedJobInfoId, long? submittedTaskInfoId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -184,7 +184,7 @@ public class FileTransferService : IFileTransferService
                     throw new InputValidationException("TaskDoesNotBelongToJob", submittedTaskInfoId.Value);
                 }
             }
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                             _logger, AdaptorUserRoleType.Submitter, jobInfo.Specification.ProjectId, _expirioService);
             if (jobInfo.Submitter.Id != loggedUser.Id)
                 throw new AdaptorUserNotAuthorizedForJobException("UserNotAuthorizedToWorkWithJob",
@@ -199,8 +199,8 @@ public class FileTransferService : IFileTransferService
         //test if user is authorized with Bearer token and project is configured as 1:1 user mapping
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(
-                string.Empty, unitOfWork, _userOrgService, _sshCertificateAuthorityService,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
+                unitOfWork, _userOrgService, _sshCertificateAuthorityService,
                 _httpContextKeys, _logger, AdaptorUserRoleType.Submitter, modelProjectId, _expirioService);
             //check if project is configured as 1:1 user mapping
             var project = unitOfWork.ProjectRepository.GetById(modelProjectId) ?? throw new InvalidRequestException("NotExistingProject", modelProjectId);

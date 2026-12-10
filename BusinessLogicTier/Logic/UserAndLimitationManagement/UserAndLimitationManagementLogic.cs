@@ -75,146 +75,25 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     /// Expirio service
     /// </summary>
     private readonly IExpirioService _expirioService;
-
-    /// <summary>
-    ///     Session code expiration in seconds
-    /// </summary>
-    private static readonly int _sessionExpirationSeconds = BusinessLogicConfiguration.SessionExpirationInSeconds;
-    
     private ISshCertificateAuthorityService _sshCertificateAuthorityService;
     private readonly IHttpContextKeys _httpContextKeys;
+    //TODO: need to have an appropriate response!
+    private const string AUTH_OK = "auth_ok";
     
     #endregion
 
     #region Methods
 
-    public AdaptorUser GetUserForSessionCode(string sessionCode)
+    public AdaptorUser GetUser()
     {
-        bool isHeaderAuth = string.Equals(sessionCode, "HEADER-AUTH-NEEDED", StringComparison.OrdinalIgnoreCase);
-        bool hasIdpOrLEXISToken = !string.IsNullOrEmpty(_httpContextKeys.Context.IdpToken) 
-                                  || !string.IsNullOrEmpty(_httpContextKeys.Context.LEXISToken);
-
-        if (!isHeaderAuth && !hasIdpOrLEXISToken && !string.IsNullOrEmpty(sessionCode))
-        {
-            _logger.LogInformation("Authenticating local user with session code.");
-            return AuthenticateLocalSession(sessionCode);
-        }
-
         if (_httpContextKeys.Context.AdaptorUserId != 0)
         {
             return GetUserById(_httpContextKeys.Context.AdaptorUserId);
         }
 
-        if (isHeaderAuth || string.IsNullOrEmpty(sessionCode))
-        {
-            throw new UnauthorizedAccessException("Unauthorized");
-        }
-
-        return AuthenticateLocalSession(sessionCode);
+        throw new UnauthorizedAccessException("Unauthorized");
     }
 
-    private AdaptorUser AuthenticateLocalSession(string sessionCode)
-    {
-        if (string.IsNullOrEmpty(sessionCode) || string.Equals(sessionCode, "HEADER-AUTH-NEEDED", StringComparison.OrdinalIgnoreCase))
-            throw new UnauthorizedAccessException("Unauthorized");
-
-        var cache = LogicFactory.GetService<IMemoryCache>();
-        if (cache != null)
-        {
-            try
-            {
-                string sessionCacheKey = $"SessionUser_{sessionCode}";
-                if (cache.TryGetValue(sessionCacheKey, out (AdaptorUser User, DateTime ExpirationTime) cached))
-                {
-                    if (cached.ExpirationTime > DateTime.UtcNow)
-                    {
-                        if (cached.User != null && cached.User.IsBlocked)
-                        {
-                            _logger.LogWarning("User {Username} is blocked and access was rejected.", cached.User.Username);
-                            throw new UnauthorizedAccessException("Unauthorized");
-                        }
-                        return cached.User;
-                    }
-                }
-            }
-            catch (UnauthorizedAccessException)
-            {
-                throw;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogDebug(ex, "Failed to read session from cache");
-            }
-        }
-
-        var session = _unitOfWork.SessionCodeRepository.GetByUniqueCode(sessionCode);
-        if (session is null)
-            throw new UnauthorizedAccessException("Unauthorized");
-
-        if (IsSessionExpired(session))
-            throw new SessionCodeNotValidException(
-                "Expired", 
-                sessionCode,
-                session.LastAccessTime.AddSeconds(_sessionExpirationSeconds).ToString("yyyy-MM-ddTHH:mm:ss.fffZ")
-            );
-
-        var now = DateTime.UtcNow;
-        if (session.LastAccessTime < now.AddSeconds(-30))
-        {
-            bool shouldUpdate = true;
-            if (cache != null)
-            {
-                try
-                {
-                    string updateCacheKey = $"SessionLastDbUpdate_{sessionCode}";
-                    if (cache.TryGetValue(updateCacheKey, out _))
-                    {
-                        shouldUpdate = false;
-                    }
-                    else
-                    {
-                        cache.Set(updateCacheKey, true, TimeSpan.FromSeconds(30));
-                    }
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogDebug(ex, "Failed to update session db cache flag");
-                }
-            }
-
-            if (shouldUpdate)
-            {
-                session.LastAccessTime = now;
-                _unitOfWork.SessionCodeRepository.Update(session);
-                _unitOfWork.Save();
-            }
-        }
-
-        var user = session.User;
-        if (user != null && user.IsBlocked)
-        {
-            _logger.LogWarning("User {Username} is blocked and access was rejected.", user.Username);
-            throw new UnauthorizedAccessException("Unauthorized");
-        }
-
-        if (cache != null && user != null)
-        {
-            try
-            {
-                string sessionCacheKey = $"SessionUser_{sessionCode}";
-                var expirationTime = session.LastAccessTime.AddSeconds(_sessionExpirationSeconds);
-                var cacheExpiration = DateTime.UtcNow.AddSeconds(10);
-                var finalExpiration = expirationTime < cacheExpiration ? expirationTime : cacheExpiration;
-                cache.Set(sessionCacheKey, (user, finalExpiration), TimeSpan.FromSeconds(10));
-            }
-            catch (Exception ex)
-            {
-                _logger.LogDebug(ex, "Failed to cache authenticated session");
-            }
-        }
-
-        return user;
-    }
     
     public AdaptorUser GetUserById(long id)
     {
@@ -279,11 +158,15 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             case OpenIdCredentials openIdCredentials:
                 var openIdUser = await HandleOpenIdAuthenticationAsync(openIdCredentials);
                 credentials.Username = openIdUser.Username;
-                return CreateSessionCode(openIdUser).UniqueCode;
+                //return CreateSessionCode(openIdUser).UniqueCode;
+                //TODO: is this ok? returned string cannot be null or empty
+                return AUTH_OK;
             case LexisCredentials lexisCredentials:
                 var lexisUser = await HandleTokenAsApiKeyAuthenticationAsync(lexisCredentials);
                 credentials.Username = lexisUser.Username;
-                return CreateSessionCode(lexisUser).UniqueCode;
+                //return CreateSessionCode(lexisUser).UniqueCode;
+                //TODO: is this ok? returned string cannot be null or empty
+                return AUTH_OK;
             default:
                 throw new AuthenticationTypeException("NotSupportedAuthentication");
         }
@@ -915,7 +798,9 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             _logger.LogWarning($"Password mismatch for {user.Username}. CreatedAt={user.CreatedAt:yyyy-MM-dd HH:mm:ss}, ExpectedHash={user.Password}, ComputedHash={hash}");
             throw new InvalidAuthenticationCredentialsException("WrongCredentials", user.Username);
         }
-        return CreateSessionCode(user).UniqueCode;
+        //return CreateSessionCode(user).UniqueCode;
+        //TODO: is this ok? returned string cannot be null or empty
+        return AUTH_OK;
     }
 
     private string AuthenticateUserWithDigitalSignature(DigitalSignatureCredentials credentials)
@@ -934,7 +819,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         ImportXmlPublicKey(rsa, user.PublicKey);
         
         return rsa.VerifyHash(hash, credentials.DigitalSignature, HashAlgorithmName.SHA256, RSASignaturePadding.Pkcs1)
-            ? CreateSessionCode(user).UniqueCode
+            ? AUTH_OK //CreateSessionCode(user).UniqueCode //TODO: is this ok? returned string cannot be null or empty
             : throw new InvalidAuthenticationCredentialsException("WrongCredentials", user.Username);
     }
 
@@ -974,43 +859,6 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         }
 
         return user;
-    }
-
-    private SessionCode CreateSessionCode(AdaptorUser user)
-    {
-        var trackedUser = _unitOfWork.AdaptorUserRepository.GetById(user.Id) ?? user;
-        var sessionCode = _unitOfWork.SessionCodeRepository.GetByUser(trackedUser);
-
-        if (sessionCode is null || IsSessionExpired(sessionCode))
-        {
-            Guid guid;
-            do
-            {
-                guid = Guid.NewGuid();
-            } while (_unitOfWork.SessionCodeRepository.GetByUniqueCode(guid.ToString()) != null);
-
-            sessionCode = new SessionCode
-            {
-                AuthenticationTime = DateTime.UtcNow,
-                LastAccessTime = DateTime.UtcNow,
-                UniqueCode = guid.ToString(),
-                User = trackedUser
-            };
-            _unitOfWork.SessionCodeRepository.Insert(sessionCode);
-        }
-        else
-        {
-            sessionCode.LastAccessTime = DateTime.UtcNow;
-            _unitOfWork.SessionCodeRepository.Update(sessionCode);
-        }
-
-        _unitOfWork.Save();
-        return sessionCode;
-    }
-
-    private static bool IsSessionExpired(SessionCode session)
-    {
-        return session.LastAccessTime < DateTime.UtcNow.AddSeconds(-_sessionExpirationSeconds);
     }
 
     public IEnumerable<ProjectReference> ProjectsForCurrentUser(AdaptorUser loggedUser, IEnumerable<Project> projects)

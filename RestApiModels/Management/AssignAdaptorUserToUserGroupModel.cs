@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "AssignAdaptorUserToUserGroupModel")]
 [Description("Assign adaptor user to user group model")]
-public class AssignAdaptorUserToUserGroupModel : SessionCodeModel
+public class AssignAdaptorUserToUserGroupModel
 {
     /// <summary>
     /// Username

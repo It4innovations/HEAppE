@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.JobReporting;
 /// </summary>
 [DataContract(Name = "GetAggredatedUserGroupResourceUsageReportModel")]
 [Description("Model for retrieving usage report for aggredated user group")]
-public class GetAggredatedUserGroupResourceUsageReportModel : SessionCodeModel
+public class GetAggredatedUserGroupResourceUsageReportModel
 {
     /// <summary>
     /// Start time

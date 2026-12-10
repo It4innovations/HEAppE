@@ -133,33 +133,11 @@ namespace HEAppE.RestApi.Logging
 
         private async Task<(long userId, string userName, string email)> ExtractUserInfo(HttpContext context, IHttpContextKeys keys, IUserOrgService userOrg, IExpirioService expirioService)
         {
-            var sessionCode = await ExtractSessionCode(context);
-
-            long userId = 0;
-            string userName = null;
-            string email = null;
-
-            if (string.IsNullOrEmpty(sessionCode) || string.Equals(sessionCode, "HEADER-AUTH-NEEDED", StringComparison.OrdinalIgnoreCase))
-            {
-                // get user from http context keys
-                // they are filled by LocalAuthenticationHandler or LexisAuthMiddleware depends on authentication type
-                userId = keys.Context.AdaptorUserId;
-                userName = keys.Context.UserName;
-                email = keys.Context.Email;
-            }
-            else
-            {
-                string cacheKey = $"SessionUserInfo_{sessionCode}";
-                if (!_cache.TryGetValue(cacheKey, out (long userId, string userName, string email) userInfo))
-                {
-                    userInfo = await Task.Run(() => GetUserInfo(sessionCode, keys, userOrg, expirioService));
-                    var cacheDuration = userInfo.userId > 0 ? TimeSpan.FromMinutes(5) : TimeSpan.FromSeconds(30);
-                    _cache.Set(cacheKey, userInfo, cacheDuration);
-                }
-                userId = userInfo.userId;
-                userName = userInfo.userName;
-                email = userInfo.email;
-            }
+            // get user from http context keys
+            // they are filled by LocalAuthenticationHandler or LexisAuthMiddleware depends on authentication type
+            long userId = keys.Context.AdaptorUserId;
+            string userName = keys.Context.UserName;
+            string email = keys.Context.Email;
 
             return (userId, userName, email);
         }
@@ -226,35 +204,6 @@ namespace HEAppE.RestApi.Logging
             return null;
         }
 
-        private static bool IsValidSessionCode(string? sessionCode)
-        {
-            return !string.IsNullOrWhiteSpace(sessionCode) && !string.Equals(sessionCode, "HEADER-AUTH-NEEDED", StringComparison.OrdinalIgnoreCase);
-        }
-
-        private static async Task<string?> ExtractSessionCode(HttpContext context)
-        {
-            var sessionCode = context.Request.Query["SessionCode"].FirstOrDefault() ?? context.Request.Query["sessionCode"].FirstOrDefault();
-            if (IsValidSessionCode(sessionCode))
-                return sessionCode;
-
-            var json = await GetParsedJsonAsync(context);
-            if (json != null)
-            {
-                try
-                {
-                    if (json.RootElement.TryGetProperty("SessionCode", out var prop) || json.RootElement.TryGetProperty("sessionCode", out prop))
-                    {
-                        var code = prop.GetString();
-                        if (IsValidSessionCode(code))
-                            return code;
-                    }
-                }
-                catch { }
-            }
-
-            return null;
-        }
-
         private static async Task<long?> ExtractJobId(HttpContext context)
         {
             var possibleKeys = new[] { "JobId", "SubmittedJobInfoId", "CreatedJobInfoId", "jobId", "submittedJobInfoId", "createdJobInfoId" };
@@ -304,25 +253,6 @@ namespace HEAppE.RestApi.Logging
             }
 
             return null;
-        }
-
-        private (long userId, string userName, string email) GetUserInfo(string sessionCode, IHttpContextKeys keys, IUserOrgService userOrg, IExpirioService expirioService)
-        {
-            try
-            {
-                using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
-                var logic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(
-                    unitOfWork, userOrg, _sshCertificateAuthorityService, keys, expirioService, _logger);
-
-                var loggedUser = logic.GetUserForSessionCode(sessionCode);
-
-                return (loggedUser?.Id ?? -1, loggedUser?.Username ?? null, loggedUser?.Email ?? null);
-            }
-            catch (Exception ex)
-            {
-                _logger.LogDebug(ex, "Failed to retrieve user information for session code");
-                return (-1, null, null);
-            }
         }
 
         private static async Task<string> ExtractUserNameFromContent(HttpContext context)

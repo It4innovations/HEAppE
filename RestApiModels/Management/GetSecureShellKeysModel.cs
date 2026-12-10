@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "GetSecureShellKeysModel")]
 [Description("Get secure shell keys model")]
-public class GetSecureShellKeysModel : SessionCodeModel
+public class GetSecureShellKeysModel
 {
     /// <summary>
     /// Project id

@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ListDatabaseBackupsModel")]
 [Description("List database backups model")]
-public class ListDatabaseBackupsModel : SessionCodeModel
+public class ListDatabaseBackupsModel
 {
     /// <summary>
     /// From date time

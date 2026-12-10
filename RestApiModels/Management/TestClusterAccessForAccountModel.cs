@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "TestClusterAccessForAccountModel")]
 [Description("Test cluster access for account model")]
-public class TestClusterAccessForAccountModel : SessionCodeModel
+public class TestClusterAccessForAccountModel
 {
     /// <summary>
     /// User name

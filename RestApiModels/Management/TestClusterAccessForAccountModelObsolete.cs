@@ -4,7 +4,7 @@ using HEAppE.RestApiModels.AbstractModels;
 namespace HEAppE.RestApiModels.Management;
 
 [DataContract(Name = "TestClusterAccessForAccountModel")]
-public class TestClusterAccessForAccountModelObsolete : SessionCodeModel
+public class TestClusterAccessForAccountModelObsolete
 {
     [DataMember(Name = "ProjectId", IsRequired = true)]
     public long ProjectId { get; set; }

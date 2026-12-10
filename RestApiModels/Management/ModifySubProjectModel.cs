@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifySubProjectModel")]
 [Description("Modify sub project model")]
-public class ModifySubProjectModel : SessionCodeModel
+public class ModifySubProjectModel
 {
     /// <summary>
     /// Id

@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ListSubProjectModel")]
 [Description("List sub project model")]
-public class ListSubProjectModel : SessionCodeModel
+public class ListSubProjectModel
 {
     /// <summary>
     /// Id

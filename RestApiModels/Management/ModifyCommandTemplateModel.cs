@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifyCommandTemplateModel")]
 [Description("Modify command template model")]
-public class ModifyCommandTemplateModel : SessionCodeModel
+public class ModifyCommandTemplateModel
 {
     /// <summary>
     /// Id

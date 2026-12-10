@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 
 [DataContract(Name = "CreateCommandTemplateModel")]
 [Description("Create command template model")]
-public class CreateCommandTemplateModel : SessionCodeModel
+public class CreateCommandTemplateModel
 {
     /// <summary>
     /// Name

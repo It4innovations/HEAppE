@@ -64,13 +64,13 @@ public class ManagementService : IManagementService
 
     public ExtendedCommandTemplateExt CreateCommandTemplateModel(string modelName, string modelDescription,
         string modelExtendedAllocationCommand, string modelExecutableFile, string modelPreparationScript,
-        long modelProjectId, long modelClusterNodeTypeId, string modelSessionCode)
+        long modelProjectId, long modelClusterNodeTypeId)
     {
         _logger.LogInformation(
             $"CreateCommandTemplateModel: Name: {modelName}, Description: {modelDescription}, ExtendedAllocationCommand: {modelExtendedAllocationCommand}, ExecutableFile: {modelExecutableFile}, PreparationScript: {modelPreparationScript}, ProjectId: {modelProjectId}, ClusterNodeTypeId: {modelClusterNodeTypeId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, modelProjectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var commandTemplate = managementLogic.CreateCommandTemplate(modelName, modelDescription,
@@ -82,14 +82,13 @@ public class ManagementService : IManagementService
 
     public async Task<CommandTemplateExt> CreateCommandTemplateFromGeneric(long genericCommandTemplateId, string name,
         long projectId,
-        string description, string extendedAllocationCommand, string executableFile, string preparationScript,
-        string sessionCode)
+        string description, string extendedAllocationCommand, string executableFile, string preparationScript)
     {
         _logger.LogInformation(
             $"CreateCommandTemplateFromGeneric: GenericCommandTemplateId: {genericCommandTemplateId}, Name: {name}, ProjectId: {projectId}, Description: {description}, ExtendedAllocationCommand: {extendedAllocationCommand}, ExecutableFile: {executableFile}, PreparationScript: {preparationScript}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var commandTemplate = await managementLogic.CreateCommandTemplateFromGeneric(genericCommandTemplateId, name,
@@ -102,7 +101,7 @@ public class ManagementService : IManagementService
     public ExtendedCommandTemplateExt ModifyCommandTemplateModel(long modelId, string modelName,
         string modelDescription,
         string modelExtendedAllocationCommand, string modelExecutableFile, string modelPreparationScript,
-        long modelClusterNodeTypeId, bool modelIsEnabled, string modelSessionCode)
+        long modelClusterNodeTypeId, bool modelIsEnabled)
     {
         _logger.LogInformation(
             $"ModifyCommandTemplateModel: Id: {modelId}, Name: {modelName}, Description: {modelDescription}, ExtendedAllocationCommand: {modelExtendedAllocationCommand}, ExecutableFile: {modelExecutableFile}, PreparationScript: {modelPreparationScript}, ClusterNodeTypeId: {modelClusterNodeTypeId}, IsEnabled: {modelIsEnabled}");
@@ -112,7 +111,7 @@ public class ManagementService : IManagementService
                                   ?? throw new RequestedObjectDoesNotExistException("CommandTemplateNotFound");
             if (!commandTemplate.ProjectId.HasValue || commandTemplate.IsDeleted)
                 throw new InputValidationException("NotPermitted");
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, commandTemplate.ProjectId.Value, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var updatedCommandTemplate = managementLogic.ModifyCommandTemplate(modelId, modelName, modelDescription,
@@ -124,14 +123,13 @@ public class ManagementService : IManagementService
 
     public async Task<CommandTemplateExt> ModifyCommandTemplateFromGeneric(long commandTemplateId, string name,
         long projectId,
-        string description, string extendedAllocationCommand, string executableFile, string preparationScript,
-        string sessionCode)
+        string description, string extendedAllocationCommand, string executableFile, string preparationScript)
     {
         _logger.LogInformation(
             $"ModifyCommandTemplateFromGeneric: Id: {commandTemplateId}, Name: {name}, ProjectId: {projectId}, Description: {description}, ExtendedAllocationCommand: {extendedAllocationCommand}, ExecutableFile: {executableFile}, PreparationScript: {preparationScript}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var commandTemplate = unitOfWork.CommandTemplateRepository.GetById(commandTemplateId) ??
@@ -145,7 +143,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveCommandTemplate(long commandTemplateId, string sessionCode)
+    public void RemoveCommandTemplate(long commandTemplateId)
     {
         _logger.LogInformation($"RemoveCommandTemplate: Id: {commandTemplateId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
@@ -156,19 +154,19 @@ public class ManagementService : IManagementService
             if (commandTemplate.ProjectId == null)
                 throw new InputValidationException("CommandTemplateCannotBeRemoved");
 
-            UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Manager, commandTemplate.ProjectId.Value, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveCommandTemplate(commandTemplateId);
         }
     }
 
-    public List<ProjectExt> ListProjects(string sessionCode)
+    public List<ProjectExt> ListProjects()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var projects = managementLogic.ListProjects();
@@ -176,12 +174,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ProjectExt GetProjectByAccountingString(string accountingString, string sessionCode)
+    public ProjectExt GetProjectByAccountingString(string accountingString)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var project = managementLogic.GetProjectByAccountingString(accountingString);
@@ -189,12 +187,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ProjectExt GetProjectById(long id, string sessionCode)
+    public ProjectExt GetProjectById(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var project = managementLogic.GetProjectById(id);
@@ -203,48 +201,31 @@ public class ManagementService : IManagementService
     }
 
     public ProjectExt CreateProject(string accountingString, UsageType usageType, string name, string description,
-        DateTime startDate, DateTime endDate, bool useAccountingStringForScheduler, string piEmail, bool isOneToOneMapping,
-        string sessionCode)
+        DateTime startDate, DateTime endDate, bool useAccountingStringForScheduler, string piEmail, bool isOneToOneMapping)
     {
         _logger.LogInformation(
             $"CreateProject: AccountingString: {accountingString}, UsageType: {usageType}, Name: {name}, Description: {description}, StartDate: {startDate}, EndDate: {endDate}, UseAccountingStringForScheduler: {useAccountingStringForScheduler}, PiEmail: {piEmail}, IsOneToOneMapping: {isOneToOneMapping}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var project = managementLogic.CreateProject(accountingString, usageType, name, description, startDate,
                 endDate, useAccountingStringForScheduler, piEmail, isOneToOneMapping, loggedUser);
-            
-            // Also evict the session-code user cache (covers pure session-code auth and the combined
-            // X-API-Key + SessionCode path used by the automated setup script).
-            // The UserById_ cache is evicted inside ManagementLogic.CreateProject.
-            if (!string.IsNullOrEmpty(sessionCode))
-            {
-                try
-                {
-                    var cache = LogicFactory.GetService<IMemoryCache>();
-                    cache?.Remove($"SessionUser_{sessionCode}");
-                }
-                catch (Exception ex)
-                {
-                    _logger?.LogWarning(ex, "Failed to evict SessionUser from cache for session code {SessionCode}", sessionCode);
-                }
-            }
             
             return project.ConvertIntToExt();
         }
     }
 
     public ProjectExt ModifyProject(long id, UsageType usageType, string name, string description, DateTime startDate,
-        DateTime endDate, bool? useAccountingStringForScheduler, bool isOneToOneMapping, string sessionCode)
+        DateTime endDate, bool? useAccountingStringForScheduler, bool isOneToOneMapping)
     {
         _logger.LogInformation(
             $"ModifyProject: Id: {id}, UsageType: {usageType}, Name: {name}, Description: {description}, StartDate: {startDate}, EndDate: {endDate}, UseAccountingStringForScheduler: {useAccountingStringForScheduler}, IsOneToOneMapping: {isOneToOneMapping}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.ManagementAdmin, id, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var project = managementLogic.ModifyProject(id, usageType, name, description, startDate, endDate,
@@ -253,23 +234,23 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveProject(long id, string sessionCode)
+    public void RemoveProject(long id)
     {
         _logger.LogInformation($"RemoveProject: Id: {id}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger,  AdaptorUserRoleType.ManagementAdmin, id, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveProject(id);
         }
     }
 
-    public ClusterProjectExt GetProjectAssignmentToClusterById(long projectId, long clusterId, string sessionCode)
+    public ClusterProjectExt GetProjectAssignmentToClusterById(long projectId, long clusterId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProject = managementLogic.GetProjectAssignmentToClusterById(projectId, clusterId);
@@ -277,11 +258,11 @@ public class ManagementService : IManagementService
         }
     }
     
-    public ClusterProjectExt[] GetProjectAssignmentToClusters(long projectId, string sessionCode)
+    public ClusterProjectExt[] GetProjectAssignmentToClusters(long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProject = managementLogic.GetProjectAssignmentToClusters(projectId);
@@ -289,14 +270,13 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ClusterProjectExt CreateProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType,
-        string sessionCode)
+    public ClusterProjectExt CreateProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType)
     {
         _logger.LogInformation(
             $"CreateProjectAssignmentToCluster: ProjectId: {projectId}, ClusterId: {clusterId}, ScratchStoragePath: {scratchStoragePath}, ProjectStoragePath: {projectStoragePath}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProject = managementLogic.CreateProjectAssignmentToCluster(projectId, clusterId, scratchStoragePath, projectStoragePath, preferredAuthType);
@@ -304,14 +284,13 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ClusterProjectExt ModifyProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType,
-        string sessionCode)
+    public ClusterProjectExt ModifyProjectAssignmentToCluster(long projectId, long clusterId, string scratchStoragePath, string projectStoragePath, ClusterAuthenticationCredentialsAuthType preferredAuthType)
     {
         _logger.LogInformation(
             $"ModifyProjectAssignmentToCluster: ProjectId: {projectId}, ClusterId: {clusterId}, ScratchStoragePath: {scratchStoragePath}, ProjectStoragePath: {projectStoragePath}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProject = managementLogic.ModifyProjectAssignmentToCluster(projectId, clusterId, scratchStoragePath, projectStoragePath, preferredAuthType);
@@ -319,19 +298,19 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveProjectAssignmentToCluster(long projectId, long clusterId, string sessionCode)
+    public void RemoveProjectAssignmentToCluster(long projectId, long clusterId)
     {
         _logger.LogInformation($"RemoveProjectAssignmentToCluster: ProjectId: {projectId}, ClusterId: {clusterId}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+            UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveProjectAssignmentToCluster(projectId, clusterId);
         }
     }
 
-    public async Task<List<PublicKeyExt>> GetSecureShellKeys(long projectId, string sessionCode)
+    public async Task<List<PublicKeyExt>> GetSecureShellKeys(long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -341,15 +320,14 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
@@ -360,7 +338,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<List<PublicKeyExt>> ModifyClusterAuthenticationCredential(string oldUsername, string newUsername, string newPassword, long projectId,string sessionCode)
+    public async Task<List<PublicKeyExt>> ModifyClusterAuthenticationCredential(string oldUsername, string newUsername, string newPassword, long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -370,15 +348,14 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
@@ -390,9 +367,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<List<PublicKeyExt>> CreateSecureShellKey(IEnumerable<(string, string)> credentials,
-        long projectId,
-        string sessionCode)
+    public async Task<List<PublicKeyExt>> CreateSecureShellKey(IEnumerable<(string, string)> credentials, long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -402,15 +377,14 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             
@@ -420,9 +394,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<PublicKeyExt> RegenerateSecureShellKey(string username, string password, string publicKey,
-        long projectId,
-        string sessionCode)
+    public async Task<PublicKeyExt> RegenerateSecureShellKey(string username, string password, string publicKey, long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -432,15 +404,14 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
@@ -449,7 +420,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task RemoveSecureShellKey(string username, string publicKey, long projectId, string sessionCode)
+    public async Task RemoveSecureShellKey(string username, string publicKey, long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -459,15 +430,14 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             
@@ -477,7 +447,7 @@ public class ManagementService : IManagementService
         }
     }
     
-    public async Task<CredentialResponseExt> CreateCredential(long projectId, string sessionCode, string? username, ClusterAuthenticationCredentialsAuthType? authType, 
+    public async Task<CredentialResponseExt> CreateCredential(long projectId, string? username, ClusterAuthenticationCredentialsAuthType? authType, 
                                                                    bool? generateNewKey, string? privateKey, string? password, string? passphrase, long? adaptorUserId = null)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
@@ -488,7 +458,7 @@ public class ManagementService : IManagementService
 
             // Determine user roles
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
-            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
+            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(authLogic, _httpContextKeys);
             
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
@@ -517,7 +487,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<List<CredentialResponseExt>> GetCredentials(long projectId, string sessionCode, long? adaptorUserId = null)
+    public async Task<List<CredentialResponseExt>> GetCredentials(long projectId, long? adaptorUserId = null)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -527,7 +497,7 @@ public class ManagementService : IManagementService
 
             // Determine user roles
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
-            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
+            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(authLogic, _httpContextKeys);
             
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
@@ -566,9 +536,9 @@ public class ManagementService : IManagementService
         }
     }
 
-    //public async Task<List<CredentialResponseExt>> ModifyCredential(long projectId, string sessionCode, string username, ClusterAuthenticationCredentialsAuthType authType, 
+    //public async Task<List<CredentialResponseExt>> ModifyCredential(long projectId, string username, ClusterAuthenticationCredentialsAuthType authType, 
      //                                                         bool? generateNewKey, string? privateKey, string? password, string? passphrase)
-    public async Task<List<CredentialResponseExt>> ModifyCredential(string oldUsername, string newUsername, string newPassword, long projectId, string sessionCode, long? adaptorUserId = null)
+    public async Task<List<CredentialResponseExt>> ModifyCredential(string oldUsername, string newUsername, string newPassword, long projectId, long? adaptorUserId = null)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -578,7 +548,7 @@ public class ManagementService : IManagementService
 
             // Determine user roles
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
-            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
+            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(authLogic, _httpContextKeys);
             
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
@@ -607,7 +577,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task RemoveCredential(long projectId, string sessionCode, string username, long? adaptorUserId = null)
+    public async Task RemoveCredential(long projectId, string username, long? adaptorUserId = null)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -617,7 +587,7 @@ public class ManagementService : IManagementService
 
             // Determine user roles
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
-            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
+            var loggedUser = UserAndLimitationManagementService.AuthenticateUser(authLogic, _httpContextKeys);
             
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
@@ -646,7 +616,7 @@ public class ManagementService : IManagementService
     }
 
     public async Task<List<ClusterInitReportExt>> InitializeClusterScriptDirectory(long projectId,
-        bool overwriteExistingProjectRootDirectory, string sessionCode, string username)
+        bool overwriteExistingProjectRootDirectory, string username)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -656,15 +626,14 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
@@ -674,7 +643,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<List<ClusterAccessReportExt>> TestClusterAccessForAccount(long projectId, string sessionCode,
+    public async Task<List<ClusterAccessReportExt>> TestClusterAccessForAccount(long projectId,
         string username)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
@@ -685,15 +654,14 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
@@ -704,7 +672,7 @@ public class ManagementService : IManagementService
         }
     }
     
-    public async Task<List<ClusterAccountStatusExt>> ClusterAccountStatus(long projectId, string sessionCode,
+    public async Task<List<ClusterAccountStatusExt>> ClusterAccountStatus(long projectId,
         string username)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
@@ -716,20 +684,19 @@ public class ManagementService : IManagementService
             AdaptorUser loggedUser = null;
             if (project.IsOneToOneMapping)
             {
-                // In one-to-one mapping, the session code is used to identify the user
-                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode. Using session code to identify user (needed role: Submitter).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is in one-to-one mapping mode (needed role: Submitter).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, projectId, _expirioService, true);
-                (_, var submitterProjects) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                (_, var submitterProjects) = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Submitter, _expirioService, true);
                 projects.AddRange(submitterProjects);
             }
             else
             {
-                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode. Using session code to identify user (needed role: ManagementAdmin).");
-                loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                _logger.LogInformation($"Selected project with Id: {projectId} is not in one-to-one mapping mode (needed role: ManagementAdmin).");
+                loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
-                (_, var managementAdminProjects) = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                (_, var managementAdminProjects) = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
                 projects.AddRange(managementAdminProjects);
             }
@@ -743,12 +710,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ExtendedCommandTemplateParameterExt GetCommandTemplateParameterById(long id, string modelSessionCode)
+    public ExtendedCommandTemplateParameterExt GetCommandTemplateParameterById(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var commandTemplateParameter = managementLogic.GetCommandTemplateParameterById(id);
@@ -757,8 +724,7 @@ public class ManagementService : IManagementService
     }
 
     public ExtendedCommandTemplateParameterExt CreateCommandTemplateParameter(string modelIdentifier,
-        string modelQuery,
-        string modelDescription, long modelCommandTemplateId, string modelSessionCode, bool isVisible = true)
+        string modelQuery, string modelDescription, long modelCommandTemplateId, bool isVisible = true)
     {
         _logger.LogInformation(
             $"CreateCommandTemplateParameter: Identifier: {modelIdentifier}, Query: {modelQuery}, Description: {modelDescription}, CommandTemplateId: {modelCommandTemplateId}");
@@ -774,7 +740,7 @@ public class ManagementService : IManagementService
                 throw new RequestedObjectDoesNotExistException("CommandTemplateHasNoProjectAssigned", modelCommandTemplateId);
             }
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, 
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, commandTemplate.ProjectId.Value, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var commandTemplateParameter = managementLogic.CreateCommandTemplateParameter(modelIdentifier, modelQuery,
@@ -784,8 +750,7 @@ public class ManagementService : IManagementService
     }
 
     public ExtendedCommandTemplateParameterExt ModifyCommandTemplateParameter(long id, string modelIdentifier,
-        string modelQuery,
-        string modelDescription, string modelSessionCode)
+        string modelQuery, string modelDescription)
     {
         _logger.LogInformation($"ModifyCommandTemplateParameter: Id: {id}, Identifier: {modelIdentifier}, Query: {modelQuery}, Description: {modelDescription}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
@@ -802,7 +767,7 @@ public class ManagementService : IManagementService
             }
 
             if (commandTemplateParameter.CommandTemplate.IsDeleted) throw new InputValidationException("NotPermitted");
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, commandTemplateParameter.CommandTemplate.ProjectId.Value, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var updatedCommandTemplateParameter =
@@ -811,7 +776,7 @@ public class ManagementService : IManagementService
         }
     }
 
-    public string RemoveCommandTemplateParameter(long id, string modelSessionCode)
+    public string RemoveCommandTemplateParameter(long id)
     {
         _logger.LogInformation($"RemoveCommandTemplateParameter: Id: {id}");
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
@@ -823,7 +788,7 @@ public class ManagementService : IManagementService
             if (!commandTemplateParameter.CommandTemplate.ProjectId.HasValue)
                 throw new InputValidationException("CommandTemplateParameterCannotBeRemoved", id);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, commandTemplateParameter.CommandTemplate.ProjectId.Value, _expirioService,
                 true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
@@ -832,17 +797,17 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<ExtendedCommandTemplateExt> ListCommandTemplates(long projectId, string sessionCode)
+    public List<ExtendedCommandTemplateExt> ListCommandTemplates(long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return managementLogic.ListCommandTemplates(projectId).Select(x => x.ConvertIntToExtendedExt()).ToList();
         }
     }
 
-    public ExtendedCommandTemplateExt ListCommandTemplate(long commandTemplateId, string sessionCode)
+    public ExtendedCommandTemplateExt ListCommandTemplate(long commandTemplateId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -852,48 +817,48 @@ public class ManagementService : IManagementService
             if (!commandTemplate.ProjectId.HasValue)
             {
                 (var loggedUser, _) =
-                    UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                    UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                         _logger, AdaptorUserRoleType.Manager, _expirioService, true);
                 return commandTemplate.ConvertIntToExtendedExt();
             }
             else
             {
-                var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode,
+                var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                     unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, commandTemplate.ProjectId.Value, _expirioService, true);
                 return commandTemplate.ConvertIntToExtendedExt();
             }
         }
     }
 
-    public SubProjectExt ListSubProject(long subProjectId, string sessionCode)
+    public SubProjectExt ListSubProject(long subProjectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var subProject = unitOfWork.SubProjectRepository.GetById(subProjectId)
                              ?? throw new RequestedObjectDoesNotExistException("SubProjectNotFound");
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, subProject.ProjectId, _expirioService, true);
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, subProject.ProjectId, _expirioService, true);
             return subProject.ConvertIntToExt();
         }
     }
 
-    public List<SubProjectExt> ListSubProjects(long projectId, string sessionCode)
+    public List<SubProjectExt> ListSubProjects(long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var project = unitOfWork.ProjectRepository.GetByIdWithSubProjects(projectId)
                           ?? throw new RequestedObjectDoesNotExistException("ProjectNotFound");
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
             var subProjects = project.SubProjects.ToList();
             return subProjects.Select(x => x.ConvertIntToExt()).ToList();
         }
     }
 
     public SubProjectExt CreateSubProject(long modelProjectId, string modelIdentifier, string modelDescription,
-        DateTime modelStartDate, DateTime? modelEndDate, string modelSessionCode)
+        DateTime modelStartDate, DateTime? modelEndDate)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, modelProjectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var subProject = managementLogic.CreateSubProject(modelProjectId, modelIdentifier, modelDescription,
@@ -903,14 +868,13 @@ public class ManagementService : IManagementService
     }
 
     public SubProjectExt ModifySubProject(long modelId, string modelIdentifier, string modelDescription,
-        DateTime modelStartDate,
-        DateTime? modelEndDate, string modelSessionCode)
+        DateTime modelStartDate, DateTime? modelEndDate)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var subProject = unitOfWork.SubProjectRepository.GetById(modelId)
                              ?? throw new RequestedObjectDoesNotExistException("SubProjectNotFound");
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, subProject.ProjectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -920,37 +884,35 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveSubProject(long modelId, string modelSessionCode)
+    public void RemoveSubProject(long modelId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var subProject = unitOfWork.SubProjectRepository.GetById(modelId)
                              ?? throw new RequestedObjectDoesNotExistException("SubProjectNotFound");
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, subProject.ProjectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveSubProject(modelId);
         }
     }
 
-    public void ComputeAccounting(DateTime modelStartTime, DateTime modelEndTime, long projectId,
-        string modelSessionCode)
+    public void ComputeAccounting(DateTime modelStartTime, DateTime modelEndTime, long projectId)
     {
-        Task.Run(() => ComputeAccountingTask(modelStartTime, modelEndTime, projectId, modelSessionCode))
+        Task.Run(() => ComputeAccountingTask(modelStartTime, modelEndTime, projectId))
             .ContinueWith(t =>
             {
                 if (t.IsFaulted)
                     _logger.LogError(
-                        $"Error while computing accounting for project {projectId} with session code {modelSessionCode}: {t.Exception}");
+                        $"Error while computing accounting for project {projectId}: {t.Exception}");
             });
     }
 
-    private void ComputeAccountingTask(DateTime modelStartTime, DateTime modelEndTime, long projectId,
-        string modelSessionCode)
+    private void ComputeAccountingTask(DateTime modelStartTime, DateTime modelEndTime, long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var user = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
+            var user = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             _logger.LogInformation(
                 $"User {user.Username} is computing accounting for project {projectId} from {modelStartTime} to {modelEndTime}");
@@ -958,22 +920,22 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<AccountingStateExt> ListAccountingStates(long projectId, string sessionCode)
+    public List<AccountingStateExt> ListAccountingStates(long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var user = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
+            var user = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, projectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return managementLogic.ListAccountingStates(projectId).Select(x => x.ConvertIntToExt()).ToList();
         }
     }
 
-    public ExtendedClusterExt GetClusterById(long clusterId, string sessionCode, ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
+    public ExtendedClusterExt GetClusterById(long clusterId, ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var cluster = managementLogic.GetClusterById(clusterId, detailLevel.ConvertExtToInt());
@@ -983,12 +945,12 @@ public class ManagementService : IManagementService
         }
     }
     
-    public List<ExtendedClusterExt> GetClusters(string sessionCode, ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
+    public List<ExtendedClusterExt> GetClusters(ClusterDetailLevelExt detailLevel = ClusterDetailLevelExt.Full)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var clusterLogic = LogicFactory.GetLogicFactory().CreateClusterInformationLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusters = clusterLogic.ListAvailableClusters(detailLevel.ConvertExtToInt())
@@ -1036,13 +998,13 @@ public class ManagementService : IManagementService
     public async Task<ExtendedClusterExt> CreateCluster(string name, string description, string masterNodeName, SchedulerType schedulerType,
         ClusterConnectionProtocol clusterConnectionProtocol,
         string timeZone, int? port, bool updateJobStateByServiceAccount, string domainName, long? proxyConnectionId,
-        Dictionary<string, string>? customConfiguration, Dictionary<string, bool>? customConfigurationVaultToggles, string sessionCode)
+        Dictionary<string, string>? customConfiguration, Dictionary<string, bool>? customConfigurationVaultToggles)
     {
         customConfiguration = SanitizeCustomConfiguration(customConfiguration);
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var cluster = await managementLogic.CreateCluster(name, description, masterNodeName, schedulerType,
@@ -1057,13 +1019,13 @@ public class ManagementService : IManagementService
     public async Task<ExtendedClusterExt> ModifyCluster(long id, string name, string description, string masterNodeName,
         SchedulerType schedulerType, ClusterConnectionProtocol clusterConnectionProtocol,
         string timeZone, int? port, bool updateJobStateByServiceAccount, string domainName, long? proxyConnectionId,
-        Dictionary<string, string>? customConfiguration, Dictionary<string, bool>? customConfigurationVaultToggles, string sessionCode)
+        Dictionary<string, string>? customConfiguration, Dictionary<string, bool>? customConfigurationVaultToggles)
     {
         customConfiguration = SanitizeCustomConfiguration(customConfiguration);
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var cluster = await managementLogic.ModifyCluster(id, name, description, masterNodeName, schedulerType,
@@ -1075,24 +1037,24 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveCluster(long id, string sessionCode)
+    public void RemoveCluster(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveCluster(id);
         }
     }
 
-    public List<ClusterNodeTypeExt> ListClusterNodeTypes(string sessionCode)
+    public List<ClusterNodeTypeExt> ListClusterNodeTypes()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypes = managementLogic.ListClusterNodeTypes();
@@ -1100,12 +1062,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public ClusterNodeTypeExt GetClusterNodeTypeById(long clusterId, string sessionCode)
+    public ClusterNodeTypeExt GetClusterNodeTypeById(long clusterId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeType = managementLogic.GetClusterNodeTypeById(clusterId);
@@ -1115,13 +1077,12 @@ public class ManagementService : IManagementService
 
     public ClusterNodeTypeExt CreateClusterNodeType(string name, string description, int? numberOfNodes,
         int coresPerNode, string queue, string qualityOfService, int? maxWalltime,
-        string clusterAllocationName, long? clusterId, long? fileTransferMethodId, long? clusterNodeTypeAggregationId,
-        string sessionCode)
+        string clusterAllocationName, long? clusterId, long? fileTransferMethodId, long? clusterNodeTypeAggregationId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeType = managementLogic.CreateClusterNodeType(name, description, numberOfNodes, coresPerNode,
@@ -1134,12 +1095,12 @@ public class ManagementService : IManagementService
     public ClusterNodeTypeExt ModifyClusterNodeType(long id, string name, string description, int? numberOfNodes,
         int coresPerNode, string queue, string qualityOfService,
         int? maxWalltime, string clusterAllocationName, long? clusterId, long? fileTransferMethodId,
-        long? clusterNodeTypeAggregationId, string sessionCode)
+        long? clusterNodeTypeAggregationId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeType = managementLogic.ModifyClusterNodeType(id, name, description, numberOfNodes,
@@ -1149,24 +1110,24 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveClusterNodeType(long id, string sessionCode)
+    public void RemoveClusterNodeType(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveClusterNodeType(id);
         }
     }
 
-    public ClusterProxyConnectionExt GetClusterProxyConnectionById(long clusterProxyConnectionId, string sessionCode)
+    public ClusterProxyConnectionExt GetClusterProxyConnectionById(long clusterProxyConnectionId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProxyConnection = managementLogic.GetClusterProxyConnectionById(clusterProxyConnectionId);
@@ -1174,12 +1135,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<ClusterProxyConnectionExt> GetClusterProxyConnections(string sessionCode)
+    public List<ClusterProxyConnectionExt> GetClusterProxyConnections()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProxyConnection = managementLogic.GetClusterProxyConnections();
@@ -1190,12 +1151,12 @@ public class ManagementService : IManagementService
     }
 
     public ClusterProxyConnectionExt CreateClusterProxyConnection(string host, int port, string username,
-        string password, ProxyType type, string sessionCode)
+        string password, ProxyType type)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProxyConnection =
@@ -1205,12 +1166,12 @@ public class ManagementService : IManagementService
     }
 
     public ClusterProxyConnectionExt ModifyClusterProxyConnection(long id, string host, int port, string username,
-        string password, ProxyType type, string sessionCode)
+        string password, ProxyType type)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterProxyConnection =
@@ -1219,24 +1180,24 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveClusterProxyConnection(long id, string sessionCode)
+    public void RemoveClusterProxyConnection(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveClusterProxyConnection(id);
         }
     }
 
-    public List<FileTransferMethodNoCredentialsExt> ListFileTransferMethods(string sessionCode)
+    public List<FileTransferMethodNoCredentialsExt> ListFileTransferMethods()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var fileTransferMethods = managementLogic.ListFileTransferMethods();
@@ -1244,12 +1205,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public FileTransferMethodNoCredentialsExt GetFileTransferMethodById(long fileTransferMethodId, string sessionCode)
+    public FileTransferMethodNoCredentialsExt GetFileTransferMethodById(long fileTransferMethodId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var fileTransferMethod = managementLogic.GetFileTransferMethodById(fileTransferMethodId);
@@ -1258,12 +1219,12 @@ public class ManagementService : IManagementService
     }
 
     public FileTransferMethodNoCredentialsExt CreateFileTransferMethod(string serverHostname, FileTransferProtocol protocol,
-        long clusterId, int? port, string sessionCode)
+        long clusterId, int? port)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var fileTransferMethod =
@@ -1273,12 +1234,12 @@ public class ManagementService : IManagementService
     }
 
     public FileTransferMethodNoCredentialsExt ModifyFileTransferMethod(long id, string serverHostname, FileTransferProtocol protocol,
-        long clusterId, int? port, string sessionCode)
+        long clusterId, int? port)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var fileTransferMethod =
@@ -1287,24 +1248,24 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveFileTransferMethod(long id, string sessionCode)
+    public void RemoveFileTransferMethod(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveFileTransferMethod(id);
         }
     }
 
-    public ClusterNodeTypeAggregationExt GetClusterNodeTypeAggregationById(long id, string sessionCode)
+    public ClusterNodeTypeAggregationExt GetClusterNodeTypeAggregationById(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, 
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypeAggregation = managementLogic.GetClusterNodeTypeAggregationById(id);
@@ -1312,12 +1273,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<ClusterNodeTypeAggregationExt> GetClusterNodeTypeAggregations(string sessionCode)
+    public List<ClusterNodeTypeAggregationExt> GetClusterNodeTypeAggregations()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypeAggregation = managementLogic.GetClusterNodeTypeAggregations();
@@ -1327,12 +1288,12 @@ public class ManagementService : IManagementService
 
     public ClusterNodeTypeAggregationExt CreateClusterNodeTypeAggregation(string name, string description,
         string allocationType, DateTime validityFrom,
-        DateTime? validityTo, string sessionCode)
+        DateTime? validityTo)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypeAggregation = managementLogic.CreateClusterNodeTypeAggregation(name, description,
@@ -1344,12 +1305,12 @@ public class ManagementService : IManagementService
 
     public ClusterNodeTypeAggregationExt ModifyClusterNodeTypeAggregation(long id, string name, string description,
         string allocationType, DateTime validityFrom,
-        DateTime? validityTo, string sessionCode)
+        DateTime? validityTo)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypeAggregation = managementLogic.ModifyClusterNodeTypeAggregation(id, name, description,
@@ -1359,24 +1320,24 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveClusterNodeTypeAggregation(long id, string sessionCode)
+    public void RemoveClusterNodeTypeAggregation(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveClusterNodeTypeAggregation(id);
         }
     }
 
-    public List<ClusterNodeTypeAggregationAccountingExt> ListClusterNodeTypeAggregationAccountings(string sessionCode)
+    public List<ClusterNodeTypeAggregationAccountingExt> ListClusterNodeTypeAggregationAccountings()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypeAggregationAccountings =
@@ -1386,12 +1347,12 @@ public class ManagementService : IManagementService
     }
 
     public ClusterNodeTypeAggregationAccountingExt GetClusterNodeTypeAggregationAccountingById(
-        long clusterNodeTypeAggregationId, long accountingId, string sessionCode)
+        long clusterNodeTypeAggregationId, long accountingId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypeAggregationAccounting =
@@ -1401,12 +1362,12 @@ public class ManagementService : IManagementService
     }
 
     public ClusterNodeTypeAggregationAccountingExt CreateClusterNodeTypeAggregationAccounting(
-        long clusterNodeTypeAggregationId, long accountingId, string sessionCode)
+        long clusterNodeTypeAggregationId, long accountingId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var clusterNodeTypeAggregationAccounting =
@@ -1415,25 +1376,24 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveClusterNodeTypeAggregationAccounting(long clusterNodeTypeAggregationId, long accountingId,
-        string sessionCode)
+    public void RemoveClusterNodeTypeAggregationAccounting(long clusterNodeTypeAggregationId, long accountingId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveClusterNodeTypeAggregationAccounting(clusterNodeTypeAggregationId, accountingId);
         }
     }
 
-    public List<AccountingExt> ListAccountings(string sessionCode)
+    public List<AccountingExt> ListAccountings()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var accountings = managementLogic.ListAccountings();
@@ -1441,12 +1401,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AccountingExt GetAccountingById(long id, string sessionCode)
+    public AccountingExt GetAccountingById(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var accounting = managementLogic.GetAccountingById(id);
@@ -1454,13 +1414,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AccountingExt CreateAccounting(string formula, DateTime validityFrom, DateTime? validityTo,
-        string sessionCode)
+    public AccountingExt CreateAccounting(string formula, DateTime validityFrom, DateTime? validityTo)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var accounting = managementLogic.CreateAccounting(formula, validityFrom, validityTo);
@@ -1468,13 +1427,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AccountingExt ModifyAccounting(long id, string formula, DateTime validityFrom, DateTime? validityTo,
-        string sessionCode)
+    public AccountingExt ModifyAccounting(long id, string formula, DateTime validityFrom, DateTime? validityTo)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger,  AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var accounting = managementLogic.ModifyAccounting(id, formula, validityFrom, validityTo);
@@ -1482,12 +1440,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveAccounting(long id, string sessionCode)
+    public void RemoveAccounting(long id)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveAccounting(id);
@@ -1495,12 +1453,12 @@ public class ManagementService : IManagementService
     }
 
     public ProjectClusterNodeTypeAggregationExt GetProjectClusterNodeTypeAggregationById(long projectId,
-        long clusterNodeTypeAggregationId, string sessionCode)
+        long clusterNodeTypeAggregationId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var aggregation =
@@ -1509,13 +1467,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<ProjectClusterNodeTypeAggregationExt> GetProjectClusterNodeTypeAggregations(
-        string sessionCode)
+    public List<ProjectClusterNodeTypeAggregationExt> GetProjectClusterNodeTypeAggregations()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, var projects) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             List<ProjectClusterNodeTypeAggregation> aggregations = new();
@@ -1527,13 +1484,12 @@ public class ManagementService : IManagementService
             return aggregations.Select(pcna => pcna.ConvertIntToExt()).ToList();
         }
     }
-    public List<ProjectClusterNodeTypeAggregationExt> GetProjectClusterNodeTypeAggregationsByProjectId(long projectId,
-        string sessionCode)
+    public List<ProjectClusterNodeTypeAggregationExt> GetProjectClusterNodeTypeAggregationsByProjectId(long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var aggregations = managementLogic.GetProjectClusterNodeTypeAggregationsByProjectId(projectId);
@@ -1542,12 +1498,12 @@ public class ManagementService : IManagementService
     }
 
     public ProjectClusterNodeTypeAggregationExt CreateProjectClusterNodeTypeAggregation(long projectId,
-        long clusterNodeTypeAggregationId, long allocationAmount, string sessionCode)
+        long clusterNodeTypeAggregationId, long allocationAmount)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var aggregation =
@@ -1558,12 +1514,12 @@ public class ManagementService : IManagementService
     }
 
     public ProjectClusterNodeTypeAggregationExt ModifyProjectClusterNodeTypeAggregation(long projectId,
-        long clusterNodeTypeAggregationId, long allocationAmount, string sessionCode)
+        long clusterNodeTypeAggregationId, long allocationAmount)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var aggregation =
@@ -1573,25 +1529,24 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RemoveProjectClusterNodeTypeAggregation(long projectId, long clusterNodeTypeAggregationId,
-        string sessionCode)
+    public void RemoveProjectClusterNodeTypeAggregation(long projectId, long clusterNodeTypeAggregationId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             managementLogic.RemoveProjectClusterNodeTypeAggregation(projectId, clusterNodeTypeAggregationId);
         }
     }
 
-    public async Task<StatusExt> Status(long projectId, DateTime? timeFrom, DateTime? timeTo, string sessionCode)
+    public async Task<StatusExt> Status(long projectId, DateTime? timeFrom, DateTime? timeTo)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var result = (await managementLogic.Status(projectId, timeFrom, timeTo));
@@ -1599,12 +1554,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public StatusCheckLogsExt StatusErrorLogs(long projectId, DateTime? timeFrom, DateTime? timeTo, string sessionCode)
+    public StatusCheckLogsExt StatusErrorLogs(long projectId, DateTime? timeFrom, DateTime? timeTo)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var result = managementLogic.StatusErrorLogs(projectId, timeFrom, timeTo);
@@ -1612,12 +1567,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserCreatedExt CreateAdaptorUser(string username, string sessionCode)
+    public AdaptorUserCreatedExt CreateAdaptorUser(string username)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1626,12 +1581,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserCreatedExt ModifyAdaptorUser(string oldUsername, string newUsername, string modelSessionCode)
+    public AdaptorUserCreatedExt ModifyAdaptorUser(string oldUsername, string newUsername)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1640,12 +1595,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserCreatedExt SetAdaptorUserBlockStatus(string username, bool isBlocked, string sessionCode)
+    public AdaptorUserCreatedExt SetAdaptorUserBlockStatus(string username, bool isBlocked)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1654,12 +1609,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public string DeleteAdaptorUser(string modelUsername, string modelSessionCode)
+    public string DeleteAdaptorUser(string modelUsername)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1667,12 +1622,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserExt GetAdaptorUserByUsername(string username, string sessionCode)
+    public AdaptorUserExt GetAdaptorUserByUsername(string username)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1681,13 +1636,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserExt AssignAdaptorUserToProject(string modelUsername, long modelProjectId, AdaptorUserRoleType modelRole,
-        string modelSessionCode)
+    public AdaptorUserExt AssignAdaptorUserToProject(string modelUsername, long modelProjectId, AdaptorUserRoleType modelRole)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1696,13 +1650,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserExt RemoveAdaptorUserFromProject(string modelUsername, long modelProjectId, AdaptorUserRoleType modelRole,
-        string modelSessionCode)
+    public AdaptorUserExt RemoveAdaptorUserFromProject(string modelUsername, long modelProjectId, AdaptorUserRoleType modelRole)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1711,12 +1664,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserExt[] ListAdaptorUsersInProject(long projectId, string sessionCode)
+    public AdaptorUserExt[] ListAdaptorUsersInProject(long projectId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1726,13 +1679,12 @@ public class ManagementService : IManagementService
     }
 
     public ExtendedCommandTemplateExt CreateGenericCommandTemplate(string modelName, string modelDescription,
-        string modelExtendedAllocationCommand, string modelPreparationScript, long modelProjectId,
-        long modelClusterNodeTypeId, string modelSessionCode)
+        string modelExtendedAllocationCommand, string modelPreparationScript, long modelProjectId, long modelClusterNodeTypeId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             //manager in project
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, modelProjectId, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1744,8 +1696,7 @@ public class ManagementService : IManagementService
     }
 
     public ExtendedCommandTemplateExt ModifyGenericCommandTemplate(long modelId, string modelName, string modelDescription,
-        string modelExtendedAllocationCommand, string modelPreparationScript, long modelClusterNodeTypeId,
-        bool modelIsEnabled, string modelSessionCode)
+        string modelExtendedAllocationCommand, string modelPreparationScript, long modelClusterNodeTypeId, bool modelIsEnabled)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
@@ -1762,7 +1713,7 @@ public class ManagementService : IManagementService
             }
             var project = unitOfWork.ProjectRepository.GetById(commandTemplateToModify.ProjectId.Value);
             //manager in project
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Manager, project.Id, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1773,12 +1724,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserExt[] ListAdaptorUsersInUserGroup(long userGroupId, string sessionCode)
+    public AdaptorUserExt[] ListAdaptorUsersInUserGroup(long userGroupId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1787,13 +1738,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public AdaptorUserExt AssignAdaptorUserToUserGroup(string modelUsername, long modelUserGroupId, AdaptorUserRoleType modelRole,
-        string modelSessionCode)
+    public AdaptorUserExt AssignAdaptorUserToUserGroup(string modelUsername, long modelUserGroupId, AdaptorUserRoleType modelRole)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1803,12 +1753,12 @@ public class ManagementService : IManagementService
     }
 
     public AdaptorUserExt RemoveAdaptorUserFromUserGroup(string modelUsername, long modelUserGroupId,
-        AdaptorUserRoleType modelRole, string modelSessionCode)
+        AdaptorUserRoleType modelRole)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1817,12 +1767,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<AdaptorUserExt> ListAdaptorUsers(string sessionCode)
+    public List<AdaptorUserExt> ListAdaptorUsers()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1832,12 +1782,12 @@ public class ManagementService : IManagementService
     }
 
 
-    public async Task<string> BackupDatabase(string sessionCode)
+    public async Task<string> BackupDatabase()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1845,12 +1795,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public string BackupDatabaseTransactionLogs(string sessionCode)
+    public string BackupDatabaseTransactionLogs()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1858,12 +1808,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<DatabaseBackupExt> ListDatabaseBackups(DateTime? fromDateTime, DateTime? toDateTime, DatabaseBackupTypeExt? type, string sessionCode)
+    public List<DatabaseBackupExt> ListDatabaseBackups(DateTime? fromDateTime, DateTime? toDateTime, DatabaseBackupTypeExt? type)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1872,12 +1822,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public void RestoreDatabase(string backupFileName, bool includeLogs, string sessionCode)
+    public void RestoreDatabase(string backupFileName, bool includeLogs)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1885,12 +1835,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<byte[]> ExportMigrationPackage(string? passphrase, string sessionCode)
+    public async Task<byte[]> ExportMigrationPackage(string? passphrase)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1898,12 +1848,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task ImportMigrationPackage(Stream encryptedPackageStream, string? passphrase, string sessionCode)
+    public async Task ImportMigrationPackage(Stream encryptedPackageStream, string? passphrase)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -1911,12 +1861,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<JobMonitoringPageExt> GetJobsMonitoring(int pageSize, long? lastJobId, string sessionCode)
+    public async Task<JobMonitoringPageExt> GetJobsMonitoring(int pageSize, long? lastJobId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             
@@ -1997,12 +1947,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<ExternalServicesReportExt> GetExternalServicesReport(DateTime? from, DateTime? to, string sessionCode)
+    public async Task<ExternalServicesReportExt> GetExternalServicesReport(DateTime? from, DateTime? to)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             
@@ -2011,14 +1961,14 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<List<JobExternalServiceLogExt>> GetJobExternalServiceLogs(long jobId, string sessionCode)
+    public async Task<List<JobExternalServiceLogExt>> GetJobExternalServiceLogs(long jobId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             var job = await unitOfWork.SubmittedJobInfoRepository.GetByIdWithProjectAsync(jobId) ??
                       throw new InputValidationException("NotExistingJob", jobId);
 
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                 _logger, AdaptorUserRoleType.Submitter, job.Project.Id, _expirioService);
 
             long projectId = job.Project?.Id ?? 0;
@@ -2037,12 +1987,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<List<ExternalServiceStatisticsExt>> GetExternalServicesStatistics(DateTime? from, DateTime? to, string? serviceName, long? clusterId, string sessionCode)
+    public async Task<List<ExternalServiceStatisticsExt>> GetExternalServicesStatistics(DateTime? from, DateTime? to, string? serviceName, long? clusterId)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             
@@ -2051,12 +2001,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public async Task<List<ExternalServiceLiveStatusExt>> GetExternalServicesLiveStatus(string sessionCode)
+    public async Task<List<ExternalServiceLiveStatusExt>> GetExternalServicesLiveStatus()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (var loggedUser, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             
@@ -2065,12 +2015,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public SystemRoleAssignmentExt AssignSystemRoleToUser(string modelUsername, AdaptorUserRoleType modelRole, string modelSessionCode)
+    public SystemRoleAssignmentExt AssignSystemRoleToUser(string modelUsername, AdaptorUserRoleType modelRole)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -2079,12 +2029,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public SystemRoleAssignmentExt RemoveSystemRoleFromUser(string modelUsername, AdaptorUserRoleType modelRole, string modelSessionCode)
+    public SystemRoleAssignmentExt RemoveSystemRoleFromUser(string modelUsername, AdaptorUserRoleType modelRole)
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
@@ -2093,12 +2043,12 @@ public class ManagementService : IManagementService
         }
     }
 
-    public List<SystemRoleAssignmentExt> ListSystemRoleAssignments(string modelSessionCode)
+    public List<SystemRoleAssignmentExt> ListSystemRoleAssignments()
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
             (_, _) =
-                UserAndLimitationManagementService.GetValidatedUserForSessionCode(modelSessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
+                UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.Administrator, _expirioService, true);
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 

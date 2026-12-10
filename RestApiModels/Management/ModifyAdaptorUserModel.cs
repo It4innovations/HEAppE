@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifyAdaptorUserModel")]
 [Description("Modify adaptor user model")]
-public class ModifyAdaptorUserModel : SessionCodeModel
+public class ModifyAdaptorUserModel
 {
     /// <summary>
     /// Username

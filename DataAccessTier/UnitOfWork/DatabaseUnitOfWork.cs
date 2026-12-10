@@ -127,7 +127,6 @@ public class DatabaseUnitOfWork : IUnitOfWork
     private ICommandTemplateParameterRepository _commandTemplateParameterRepository;
     private ICommandTemplateParameterValueRepository _commandTemplateParameterValueRepository;
     private IJobSpecificationRepository _jobSpecificationRepository;
-    private ISessionCodeRepository _sessionCodeRepository;
     private IAccountingRepository _accountingRepository;
     private ISubmittedJobInfoRepository _submittedJobInfoRepository;
     private ISubmittedTaskInfoRepository _submittedTaskInfoRepository;
@@ -422,11 +421,6 @@ public class DatabaseUnitOfWork : IUnitOfWork
         {
             return _adaptorUserRoleRepository = _adaptorUserRoleRepository ?? new AdaptorUserRoleRepository(_context);
         }
-    }
-
-    public ISessionCodeRepository SessionCodeRepository
-    {
-        get { return _sessionCodeRepository = _sessionCodeRepository ?? new SessionCodeRepository(_context); }
     }
 
     public IOpenStackSessionRepository OpenStackSessionRepository

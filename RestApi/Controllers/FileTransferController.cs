@@ -23,6 +23,8 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading.Tasks;
 using HEAppE.RestApi.Logging;
+using Microsoft.AspNetCore.Authorization;
+using HEAppE.RestApi.Authentication;
 
 namespace HEAppE.RestApi.Controllers;
 
@@ -66,6 +68,8 @@ public class FileTransferController : BaseController<FileTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("RequestFileTransfer")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(98)]
     [ProducesResponseType(typeof(FileTransferMethodExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -78,7 +82,7 @@ public class FileTransferController : BaseController<FileTransferController>
         var validationResult = new FileTransferValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(await _service.RequestFileTransfer(model.SubmittedJobInfoId, model.SessionCode));
+        return Ok(await _service.RequestFileTransfer(model.SubmittedJobInfoId));
     }
 
     /// <summary>
@@ -87,6 +91,8 @@ public class FileTransferController : BaseController<FileTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("CloseFileTransfer")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(4700)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -99,7 +105,7 @@ public class FileTransferController : BaseController<FileTransferController>
         var validationResult = new FileTransferValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-            await _service.CloseFileTransferAsync(model.SubmittedJobInfoId, model.PublicKey, model.SessionCode);
+            await _service.CloseFileTransferAsync(model.SubmittedJobInfoId, model.PublicKey);
         return Ok("File transfer closed");
     }
 
@@ -109,6 +115,8 @@ public class FileTransferController : BaseController<FileTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("DownloadPartsOfJobFilesFromCluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(480)]
     [ProducesResponseType(typeof(IEnumerable<JobFileContentExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -121,17 +129,17 @@ public class FileTransferController : BaseController<FileTransferController>
         var validationResult = new FileTransferValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-            return Ok(await _service.DownloadPartsOfJobFilesFromClusterAsync(model.SubmittedJobInfoId, model.TaskFileOffsets,
-            model.SessionCode));
+            return Ok(await _service.DownloadPartsOfJobFilesFromClusterAsync(model.SubmittedJobInfoId, model.TaskFileOffsets));
     }
 
     /// <summary>
     ///     Get all changes files during job execution
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <param name="submittedJobInfoId">SubmittedJobInfo ID</param>
     /// <returns></returns>
     [HttpGet("ListChangedFilesForJob")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(98)]
     [LogBehavior(LoggingBehavior.Full)]
     [ProducesResponseType(typeof(IEnumerable<FileInformationExt>), StatusCodes.Status200OK)]
@@ -141,17 +149,13 @@ public class FileTransferController : BaseController<FileTransferController>
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ListChangedFilesForJob(string sessionCode, long submittedJobInfoId)
+    public async Task<IActionResult> ListChangedFilesForJob(long submittedJobInfoId)
     {
-        var model = new ListChangedFilesForJobModel
-        {
-            SessionCode = sessionCode,
-            SubmittedJobInfoId = submittedJobInfoId
-        };
+        var model = new ListChangedFilesForJobModel{ SubmittedJobInfoId = submittedJobInfoId };
         var validationResult = new FileTransferValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-            return Ok(await _service.ListChangedFilesForJobAsync(model.SubmittedJobInfoId, model.SessionCode));
+            return Ok(await _service.ListChangedFilesForJobAsync(model.SubmittedJobInfoId));
     }
 
     /// <summary>
@@ -160,6 +164,8 @@ public class FileTransferController : BaseController<FileTransferController>
     /// <param name="model"></param>
     /// <returns></returns>
     [HttpPost("DownloadFileFromCluster")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(700)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -172,8 +178,7 @@ public class FileTransferController : BaseController<FileTransferController>
         var validationResult = new FileTransferValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-            return Ok(await _service.DownloadFileFromClusterAsync(model.SubmittedJobInfoId, model.RelativeFilePath,
-            model.SessionCode));
+            return Ok(await _service.DownloadFileFromClusterAsync(model.SubmittedJobInfoId, model.RelativeFilePath));
     }
 
     static async Task<List<FileUploadResultExt>> doExtractFilesUploadResult(IFormFileCollection files, List<Task<dynamic>> tasks)
@@ -198,7 +203,6 @@ public class FileTransferController : BaseController<FileTransferController>
     /// <summary>
     ///     Upload job to file to job execution dir
     /// </summary>
-    /// <param name="sessionCode">sessionCode</param>
     /// <param name="files">files</param>
     /// <param name="sshCertificateAuthorityService">sshCertificateAuthorityService</param>
     /// <param name="httpContextKeys">httpContextKeys</param>
@@ -206,6 +210,8 @@ public class FileTransferController : BaseController<FileTransferController>
     /// <param name="jobId"></param>
     /// <returns></returns>
     [HttpPost("UploadFilesToJobExecutionDir")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(2_200_000_000)]
     [RequestFormLimits(MultipartBodyLengthLimit = 2_200_000_000)]
     [DisableRequestSizeLimit]
@@ -216,7 +222,6 @@ public class FileTransferController : BaseController<FileTransferController>
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
     public async Task<IActionResult> UploadFilesToJobExecutionDir(
-        [FromQuery(Name = "SessionCode")] string sessionCode,
         [FromQuery(Name = "JobId")] long jobId,
         [FromQuery(Name = "TaskId")] long? taskId,
         [FromForm] IFormFileCollection files,
@@ -225,7 +230,7 @@ public class FileTransferController : BaseController<FileTransferController>
         [FromServices] IExpirioService expirioService
     )
     {
-        var model = new UploadFileToClusterModel() { SessionCode = sessionCode };
+        var model = new UploadFileToClusterModel();
         var validator = new UploadFileToClusterModelValidator();
         validator.ValidateAndThrow(model);
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
@@ -238,7 +243,7 @@ public class FileTransferController : BaseController<FileTransferController>
                 if (job.Tasks.Any(t => t.Id == taskId.Value) == false)
                     throw new InputValidationException("TaskDoesNotBelongToJob", taskId.Value);
             }
-            var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, sshCertificateAuthorityService, httpContextKeys,
+            var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService, sshCertificateAuthorityService, httpContextKeys,
                                 _logger, AdaptorUserRoleType.Submitter, job.Specification.ProjectId, expirioService);
             if (job.Submitter.Id != loggedUser.Id)
                 throw new AdaptorUserNotAuthorizedForJobException("ClusterOperationRequiresOwner", loggedUser.GetLogIdentification(), job.Id);
@@ -254,7 +259,7 @@ public class FileTransferController : BaseController<FileTransferController>
             {
                 using (var stream = file.OpenReadStream())
                 {
-                    dynamic taskResult = await _service.UploadFileToJobExecutionDir(stream, file.FileName, jobId, taskId, sessionCode);
+                    dynamic taskResult = await _service.UploadFileToJobExecutionDir(stream, file.FileName, jobId, taskId);
                     if (taskResult != null)
                     {
                         item.Succeeded = taskResult["Succeeded"];

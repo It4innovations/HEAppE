@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.JobManagement;
 /// </summary>
 [DataContract(Name = "CloseQSchedulerSessionModel")]
 [Description("Model for closing a QScheduler session explicitly")]
-public class CloseQSchedulerSessionModel : SessionCodeModel
+public class CloseQSchedulerSessionModel
 {
     /// <summary>
     /// Cluster ID

@@ -23,7 +23,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task ProjectAssignmentToCluster_And_Aggregation_CrudLifecycle_Succeeds()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
 
         // 1. CLUSTER NODE TYPE AGGREGATION CRUD
@@ -33,7 +33,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
             Name = aggregationName,
             Description = "Test aggregation",
             AllocationType = "CoreHours",
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
 
         var createdAgg = await _client.PostJsonAsync<CreateClusterNodeTypeAggregationModel, ClusterNodeTypeAggregationExt>(
@@ -49,13 +49,13 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
         {
             // Read Aggregation
             var fetchedAgg = await _client.GetJsonAsync<ClusterNodeTypeAggregationExt>(
-                $"/heappe/Management/ClusterNodeTypeAggregation?id={aggId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterNodeTypeAggregation?id={aggId}");
             fetchedAgg.Should().NotBeNull();
             fetchedAgg.Id.Should().Be(aggId);
 
             // List Aggregations
             var allAggs = await _client.GetJsonAsync<List<ClusterNodeTypeAggregationExt>>(
-                $"/heappe/Management/ClusterNodeTypeAggregations?sessionCode={sessionCode}");
+                $"/heappe/Management/ClusterNodeTypeAggregations");
             allAggs.Should().NotBeNull();
             allAggs.Should().Contain(a => a.Id == aggId);
 
@@ -67,7 +67,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
                 Name = updatedAggName,
                 Description = "Updated aggregation description",
                 AllocationType = "CoreHours",
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var modifiedAgg = await _client.PutJsonAsync<ModifyClusterNodeTypeAggregationModel, ClusterNodeTypeAggregationExt>(
                 "/heappe/Management/ClusterNodeTypeAggregation", modifyAggModel);
@@ -80,7 +80,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
             var removeAggModel = new RemoveClusterNodeTypeAggregationModel
             {
                 Id = aggId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteAggResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/ClusterNodeTypeAggregation", removeAggModel);
@@ -98,7 +98,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
             EndDate = DateTime.UtcNow.Date.AddYears(1),
             UsageType = HEAppE.ExtModels.JobReporting.Models.UsageTypeExt.NodeHours,
             PIEmail = "assign@test.ci",
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
         var project = await _client.PostJsonAsync<CreateProjectModel, ProjectExt>(
             "/heappe/Management/Project", projectModel);
@@ -117,7 +117,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
             Port = 22,
             UpdateJobStateByServiceAccount = true,
             DomainName = $"{uniqueSuffix}.ci",
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
         var cluster = await _client.PostJsonAsync<CreateClusterModel, ClusterExt>(
             "/heappe/Management/Cluster", clusterModel);
@@ -135,7 +135,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
                 ScratchStoragePath = "/scratch/test",
                 ProjectStoragePath = "/projects/test",
                 PreferredAuthType = ClusterAuthenticationCredentialsAuthType.Password,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var createAssignResp = await _client.PostJsonAsync(
                 "/heappe/Management/ProjectAssignmentToCluster", assignModel);
@@ -143,14 +143,14 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
 
             // Read Assignment by ProjectId and ClusterId
             var fetchedAssignment = await _client.GetJsonAsync<ClusterProjectExt>(
-                $"/heappe/Management/ProjectAssignmentToCluster?projectId={projectId}&clusterId={clusterId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ProjectAssignmentToCluster?projectId={projectId}&clusterId={clusterId}");
             fetchedAssignment.Should().NotBeNull();
             fetchedAssignment.ProjectId.Should().Be(projectId);
             fetchedAssignment.ClusterId.Should().Be(clusterId);
 
             // List Assignments for Project
             var projectAssignments = await _client.GetJsonAsync<List<ClusterProjectExt>>(
-                $"/heappe/Management/ProjectAssignmentToClusters?projectId={projectId}&sessionCode={sessionCode}");
+                $"/heappe/Management/ProjectAssignmentToClusters?projectId={projectId}");
             projectAssignments.Should().NotBeNull();
             projectAssignments.Should().Contain(a => a.ClusterId == clusterId);
 
@@ -162,7 +162,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
                 ScratchStoragePath = "/scratch/updated",
                 ProjectStoragePath = "/projects/updated",
                 PreferredAuthType = ClusterAuthenticationCredentialsAuthType.Password,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var modifyAssignResp = await _client.PutJsonAsync(
                 "/heappe/Management/ProjectAssignmentToCluster", modifyAssignModel);
@@ -173,7 +173,7 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
             {
                 ProjectId = projectId,
                 ClusterId = clusterId,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteAssignResp = await _client.DeleteJsonAsync(
                 "/heappe/Management/ProjectAssignmentToCluster", removeAssignModel);
@@ -182,8 +182,8 @@ public class ClusterAssignmentManagementCrudTests : ManagementTestBase
         finally
         {
             // Clean up cluster and project
-            await _client.DeleteJsonAsync("/heappe/Management/Cluster", new RemoveClusterModel { Id = clusterId, SessionCode = sessionCode });
-            await _client.DeleteJsonAsync("/heappe/Management/Project", new RemoveProjectModel { Id = projectId, SessionCode = sessionCode });
+            await _client.DeleteJsonAsync("/heappe/Management/Cluster", new RemoveClusterModel { Id = clusterId });
+            await _client.DeleteJsonAsync("/heappe/Management/Project", new RemoveProjectModel { Id = projectId });
         }
     }
 }

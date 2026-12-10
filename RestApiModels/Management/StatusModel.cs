@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "StatusModel")]
 [Description("Status model")]
-public class StatusModel : SessionCodeModel
+public class StatusModel
 {
     /// <summary>
     /// Project id

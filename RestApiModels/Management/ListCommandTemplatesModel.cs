@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ListCommandTemplatesModel")]
 [Description("List command templates model")]
-public class ListCommandTemplatesModel : SessionCodeModel
+public class ListCommandTemplatesModel
 {
     /// <summary>
     /// Project id

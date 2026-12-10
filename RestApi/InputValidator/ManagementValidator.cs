@@ -108,17 +108,11 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateListAdaptorUsersModel(ListAdaptorUsersModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         return _messageBuilder.ToString();
     }
 
     private string ValidateAssignAdaptorUserToUserGroupModel(AssignAdaptorUserToUserGroupModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         ValidateId(ext.UserGroupId, "UserGroupId");
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
 
@@ -127,9 +121,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateListAdaptorUsersInUserGroupModel(ListAdaptorUsersInUserGroupModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         ValidateId(ext.UserGroupId, "UserGroupId");
 
         return _messageBuilder.ToString();
@@ -137,9 +128,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateListAdaptorUsersInProjectModel(ListAdaptorUsersInProjectModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         ValidateId(ext.ProjectId, "ProjectId");
 
         return _messageBuilder.ToString();
@@ -147,10 +135,8 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateAssignAdaptorUserToProjectModel(AssignAdaptorUserToProjectModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         ValidateId(ext.ProjectId, "ProjectId");
+
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
 
         return _messageBuilder.ToString();
@@ -158,9 +144,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateAssignSystemRoleToUserModel(AssignSystemRoleToUserModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
 
         return _messageBuilder.ToString();
@@ -168,9 +151,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveSystemRoleFromUserModel(RemoveSystemRoleFromUserModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
 
         return _messageBuilder.ToString();
@@ -178,25 +158,16 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateDeleteAdaptorUserModel(DeleteAdaptorUserModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         return _messageBuilder.ToString();
     }
 
     private string ValidateModifyAdaptorUserModel(ModifyAdaptorUserModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         return _messageBuilder.ToString();
     }
 
     private string ValidateSetAdaptorUserBlockStatusModel(SetAdaptorUserBlockStatusModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
 
         return _messageBuilder.ToString();
@@ -204,19 +175,15 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateAdaptorUserModel(CreateAdaptorUserModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         return _messageBuilder.ToString();
     }
 
     private string ValidateModifyClusterAuthenticationCredentialModel(ModifyClusterAuthenticationCredentialModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-        
         ValidateId(ext.ProjectId, "ProjectId");
+        
         if (string.IsNullOrEmpty(ext.OldUsername)) _messageBuilder.AppendLine("OldUsername can not be null or empty.");
+        
         if (string.IsNullOrEmpty(ext.NewUsername)) _messageBuilder.AppendLine("NewUsername can not be null or empty.");
 
         return _messageBuilder.ToString();
@@ -224,9 +191,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateGetSecureShellKeysModel(GetSecureShellKeysModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
 
         return _messageBuilder.ToString();
@@ -234,9 +198,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateAccountingStateModel(AccountingStateModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
 
         return _messageBuilder.ToString();
@@ -244,9 +205,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateComputeAccountingModel(ComputeAccountingModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (ext.StartTime > ext.EndTime) _messageBuilder.AppendLine("StartTime can not be after EndTime.");
 
         ValidateId(ext.ProjectId, "ProjectId");
@@ -256,26 +214,21 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateListSubProjectsModel(ListSubProjectsModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.Id, "Id");
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateRemoveSubProjectModel(RemoveSubProjectModel ext)
     {
         ValidateId(ext.Id, "Id");
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateModifySubProjectModel(ModifySubProjectModel ext)
     {
         ValidateId(ext.Id, "Id");
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         if (string.IsNullOrEmpty(ext.Identifier)) _messageBuilder.AppendLine("Identifier can not be null or empty.");
 
@@ -286,9 +239,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateSubProjectModel(CreateSubProjectModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(ext.Identifier)) _messageBuilder.AppendLine("Identifier can not be null or empty.");
 
         if (ext.StartDate > ext.EndDate) _messageBuilder.AppendLine("StartDate can not be after EndDate.");
@@ -300,45 +250,34 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateListSubProjectModel(ListSubProjectModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.Id, "Id");
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateListCommandTemplateModel(ListCommandTemplateModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.Id, "Id");
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateListCommandTemplatesModel(ListCommandTemplatesModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateRemoveCommandTemplateParameterModel(RemoveCommandTemplateParameterModel ext)
     {
         ValidateId(ext.Id, "Id");
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         return _messageBuilder.ToString();
     }
 
     private string ValidateModifyCommandTemplateParameterModel(ModifyCommandTemplateParameterModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(ext.Identifier)) _messageBuilder.AppendLine("Identifier can not be null or empty.");
 
         ValidateId(ext.Id, "Id");
@@ -348,9 +287,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateCommandTemplateParameterModel(CreateCommandTemplateParameterModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(ext.Identifier)) _messageBuilder.AppendLine("Identifier can not be null or empty.");
 
         ValidateId(ext.CommandTemplateId, "CommandTemplateId");
@@ -360,37 +296,29 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateTestClusterAccessForAccountModel(TestClusterAccessForAccountModelObsolete ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateTestClusterAccessForAccountModel(TestClusterAccessForAccountModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
+
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
+        
         return _messageBuilder.ToString();
     }
 
     private string ValidateInitializeClusterScriptDirectoryModel(InitializeClusterScriptDirectoryModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
+        
         return _messageBuilder.ToString();
     }
 
     private string ValidateCreateProjectAssignmentToClusterModel(CreateProjectAssignmentToClusterModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         var validationResult = new PathValidator(ext.ScratchStoragePath).Validate();
         if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
 
@@ -403,9 +331,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateModifyProjectAssignmentToClusterModel(ModifyProjectAssignmentToClusterModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         var validationResult1 = new PathValidator(ext.ScratchStoragePath).Validate();
         if (!validationResult1.IsValid) _messageBuilder.AppendLine(validationResult1.Message);
         
@@ -421,9 +346,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveProjectAssignmentToClusterModel(RemoveProjectAssignmentToClusterModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.ProjectId, "ProjectId");
 
         ValidateId(ext.ClusterId, "ClusterId");
@@ -433,9 +355,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateProjectModel(CreateProjectModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(ext.AccountingString))
             _messageBuilder.AppendLine("AccountingString can not be null or empty.");
 
@@ -453,9 +372,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateModifyProjectModel(ModifyProjectModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (ext.StartDate > ext.EndDate) _messageBuilder.AppendLine("StartDate can not be after EndDate.");
 
         if (!ext.UsageType.HasValue)
@@ -472,9 +388,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveProjectModel(RemoveProjectModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(ext.Id, "Id");
 
         return _messageBuilder.ToString();
@@ -482,61 +395,57 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateSecureShellKeyModelObsolete(CreateSecureShellKeyModelObsolete ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
 
         ValidateId(ext.ProjectId, "ProjectId");
 
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
         return _messageBuilder.ToString();
     }
 
     private string ValidateRecreateSecureShellKeyModel(RegenerateSecureShellKeyModelObsolete ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
         if (string.IsNullOrEmpty(ext.PublicKey)) _messageBuilder.AppendLine("PublicKey can not be null or empty.");
+        
         ValidateId(ext.ProjectId, "ProjectId");
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateRemoveSecureShellKeyModel(RemoveSecureShellKeyModelObsolete ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
         if (string.IsNullOrEmpty(ext.PublicKey)) _messageBuilder.AppendLine("PublicKey can not be null or empty.");
+        
         ValidateId(ext.ProjectId, "ProjectId");
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateCreateSecureShellKeyModel(CreateSecureShellKeyModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
         foreach (var username in ext.Credentials.Select(x => x.Username))
             if (string.IsNullOrEmpty(username))
                 _messageBuilder.AppendLine("Username can not be null or empty.");
 
         ValidateId(ext.ProjectId, "ProjectId");
 
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
         return _messageBuilder.ToString();
     }
 
     private string ValidateRecreateSecureShellKeyModel(RegenerateSecureShellKeyModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
+        
         ValidateId(ext.ProjectId, "ProjectId");
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
+
         return _messageBuilder.ToString();
     }
 
     private string ValidateRemoveSecureShellKeyModel(RemoveSecureShellKeyModel ext)
     {
-        var sessionCodeValidation = new SessionCodeValidator(ext.SessionCode).Validate();
         if (string.IsNullOrEmpty(ext.Username)) _messageBuilder.AppendLine("Username can not be null or empty.");
+        
         ValidateId(ext.ProjectId, "ProjectId");
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
+
         return _messageBuilder.ToString();
     }
 
@@ -544,16 +453,13 @@ public class ManagementValidator : AbstractValidator
     private string ValidateRemoveCommandTemplateModel(RemoveCommandTemplateModel model)
     {
         ValidateId(model.CommandTemplateId, nameof(model.CommandTemplateId));
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
+        
         return _messageBuilder.ToString();
     }
 
     private string ValidateModifyCommandTemplateModel(ModifyCommandTemplateFromGenericModel fromGenericModel)
     {
         ValidateId(fromGenericModel.CommandTemplateId, nameof(fromGenericModel.CommandTemplateId));
-        var sessionCodeValidation = new SessionCodeValidator(fromGenericModel.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         if (ContainsIllegalCharactersForPath(fromGenericModel.ExecutableFile))
             _messageBuilder.AppendLine("ExecutableFile contains illegal characters.");
@@ -564,8 +470,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateModifyCommandTemplateModel(ModifyCommandTemplateModel model)
     {
         ValidateId(model.Id, nameof(model.Id));
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         if (ContainsIllegalCharactersForPath(model.ExecutableFile))
             _messageBuilder.AppendLine("ExecutableFile contains illegal characters.");
@@ -576,8 +480,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateCreateCommandTemplateModel(CreateCommandTemplateFromGenericModel fromGenericModel)
     {
         ValidateId(fromGenericModel.GenericCommandTemplateId, nameof(fromGenericModel.GenericCommandTemplateId));
-        var sessionCodeValidation = new SessionCodeValidator(fromGenericModel.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         if (ContainsIllegalCharactersForPath(fromGenericModel.ExecutableFile))
             _messageBuilder.AppendLine("ExecutableFile contains illegal characters.");
@@ -587,9 +489,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateCommandTemplateModel(CreateCommandTemplateModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (ContainsIllegalCharactersForPath(model.ExecutableFile))
             _messageBuilder.AppendLine("ExecutableFile contains illegal characters.");
 
@@ -606,9 +505,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateClusterModel(CreateClusterModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (model.ProxyConnectionId.HasValue) ValidateId(model.ProxyConnectionId, nameof(model.ProxyConnectionId));
 
         ValidateFirecrestCustomConfiguration(model.SchedulerType.ConvertExtToInt(), model.CustomConfiguration);
@@ -619,8 +515,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateUpdateClusterModel(ModifyClusterModel model)
     {
         ValidateId(model.Id, nameof(model.Id));
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
 
         if (model.ProxyConnectionId.HasValue) ValidateId(model.ProxyConnectionId, nameof(model.ProxyConnectionId));
 
@@ -644,9 +538,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveClusterModel(RemoveClusterModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         return _messageBuilder.ToString();
@@ -654,9 +545,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateClusterNodeTypeModel(CreateClusterNodeTypeModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (model.NumberOfNodes.HasValue && model.NumberOfNodes <= 0)
             _messageBuilder.AppendLine(MustBeGreaterThanZeroMessage(nameof(model.NumberOfNodes)));
         if (model.CoresPerNode <= 0)
@@ -674,9 +562,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateModifyClusterNodeTypeModel(ModifyClusterNodeTypeModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         if (model.NumberOfNodes.HasValue && model.NumberOfNodes <= 0)
@@ -696,9 +581,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveClusterNodeTypeModel(RemoveClusterNodeTypeModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         return _messageBuilder.ToString();
@@ -706,10 +588,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateClusterProxyConnectionModel(CreateClusterProxyConnectionModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid)
-            _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(model.Host))
             _messageBuilder.AppendLine($"`{nameof(model.Host)}` must not be null or empty");
 
@@ -721,9 +599,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateModifyClusterProxyConnectionModel(ModifyClusterProxyConnectionModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         if (string.IsNullOrEmpty(model.Host))
@@ -737,9 +612,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveClusterProxyConnectionModel(RemoveClusterProxyConnectionModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         return _messageBuilder.ToString();
@@ -747,9 +619,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateFileTransferMethodModel(CreateFileTransferMethodModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.ClusterId, nameof(model.ClusterId));
 
         if (model.Port.HasValue && model.Port <= 0)
@@ -760,9 +629,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateModifyFileTransferMethodModel(ModifyFileTransferMethodModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
         ValidateId(model.ClusterId, nameof(model.ClusterId));
 
@@ -774,9 +640,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveFileTransferMethodModel(RemoveFileTransferMethodModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         return _messageBuilder.ToString();
@@ -784,9 +647,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateClusterNodeTypeAggregationModel(CreateClusterNodeTypeAggregationModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (model.ValidityTo.HasValue && model.ValidityTo <= model.ValidityFrom)
             _messageBuilder.AppendLine($"{model.ValidityTo} must be greater than {model.ValidityFrom}");
 
@@ -795,9 +655,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateModifyClusterNodeTypeAggregationModel(ModifyClusterNodeTypeAggregationModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         if (model.ValidityTo.HasValue && model.ValidityTo <= model.ValidityFrom)
@@ -808,9 +665,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveClusterNodeTypeAggregationModel(RemoveClusterNodeTypeAggregationModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         return _messageBuilder.ToString();
@@ -819,9 +673,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateCreateClusterNodeTypeAggregationAccountingModel(
         CreateClusterNodeTypeAggregationAccountingModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.ClusterNodeTypeAggregationId, "ClusterNodeTypeAggregationId");
         ValidateId(model.AccountingId, "AccountingId");
 
@@ -831,9 +682,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateRemoveClusterNodeTypeAggregationAccountingModel(
         RemoveClusterNodeTypeAggregationAccountingModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.ClusterNodeTypeAggregationId, "ClusterNodeTypeAggregationId");
         ValidateId(model.AccountingId, "AccountingId");
 
@@ -842,9 +690,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateCreateAccountingModel(CreateAccountingModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (!AccountingFormulaValidator.IsValidAccountingFormula(model.Formula))
             _messageBuilder.AppendLine($"Not valid formula '{model.Formula}'");
 
@@ -853,9 +698,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateModifyAccountingModel(ModifyAccountingModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         if (!AccountingFormulaValidator.IsValidAccountingFormula(model.Formula))
@@ -869,9 +711,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRemoveAccountingModel(RemoveAccountingModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.Id, "Id");
 
         return _messageBuilder.ToString();
@@ -880,9 +719,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateCreateProjectClusterNodeTypeAggregationModel(
         CreateProjectClusterNodeTypeAggregationModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.ProjectId, "ProjectId");
         ValidateId(model.ClusterNodeTypeAggregationId, "ClusterNodeTypeAggregationId");
 
@@ -894,9 +730,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateModifyProjectClusterNodeTypeAggregationModel(
         ModifyProjectClusterNodeTypeAggregationModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.ProjectId, "ProjectId");
         ValidateId(model.ClusterNodeTypeAggregationId, "ClusterNodeTypeAggregationId");
 
@@ -908,9 +741,6 @@ public class ManagementValidator : AbstractValidator
     private string ValidateRemoveProjectClusterNodeTypeAggregationModel(
         RemoveProjectClusterNodeTypeAggregationModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.ProjectId, "ProjectId");
         ValidateId(model.ClusterNodeTypeAggregationId, "ClusterNodeTypeAggregationId");
 
@@ -919,9 +749,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateStatusModel(StatusModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.ProjectId, "ProjectId");
 
         return _messageBuilder.ToString();
@@ -929,9 +756,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateListDatabaseBackupsModel(ListDatabaseBackupsModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (model.ToDateTime.HasValue && model.ToDateTime < model.FromDateTime)
             _messageBuilder.AppendLine($"{model.ToDateTime} must be greater than {model.FromDateTime}");
 
@@ -940,9 +764,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateRestoreDatabaseModel(RestoreDatabaseModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (string.IsNullOrEmpty(model.BackupFileName))
             _messageBuilder.AppendLine($"BackupFileName can not be null or empty.");
 
@@ -954,9 +775,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateGetJobsMonitoringModel(GetJobsMonitoringModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (model.PageSize <= 0)
             _messageBuilder.AppendLine("PageSize must be greater than 0.");
 
@@ -968,9 +786,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateGetExternalServicesReportModel(GetExternalServicesReportModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (model.From.HasValue && model.To.HasValue && model.To.Value < model.From.Value)
             _messageBuilder.AppendLine("To date must be greater than or equal to From date.");
 
@@ -979,9 +794,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateGetJobExternalServiceLogsModel(GetJobExternalServiceLogsModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         ValidateId(model.SubmittedJobInfoId, "SubmittedJobInfoId");
 
         return _messageBuilder.ToString();
@@ -989,9 +801,6 @@ public class ManagementValidator : AbstractValidator
 
     private string ValidateGetExternalServicesStatisticsModel(GetExternalServicesStatisticsModel model)
     {
-        var sessionCodeValidation = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!sessionCodeValidation.IsValid) _messageBuilder.AppendLine(sessionCodeValidation.Message);
-
         if (model.From.HasValue && model.To.HasValue && model.To.Value < model.From.Value)
             _messageBuilder.AppendLine("To date must be greater than or equal to From date.");
 

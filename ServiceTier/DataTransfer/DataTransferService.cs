@@ -37,14 +37,13 @@ public class DataTransferService : IDataTransferService
         _logger = logger;
     }
     
-    public async Task<DataTransferMethodExt> RequestDataTransfer(string nodeIPAddress, int nodePort, long submittedTaskInfoId,
-        string sessionCode)
+    public async Task<DataTransferMethodExt> RequestDataTransfer(string nodeIPAddress, int nodePort, long submittedTaskInfoId)
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
         var submittedTaskInfo = unitOfWork.SubmittedTaskInfoRepository.GetByIdWithProject(submittedTaskInfoId);
         if (submittedTaskInfo == null)
             throw new RequestedObjectDoesNotExistException("NotExistingTaskInfo", submittedTaskInfoId);
-        var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+        var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
             _logger, AdaptorUserRoleType.Submitter, submittedTaskInfo.Project.Id, _expirioService);
         var dataTransferLogic = LogicFactory.GetLogicFactory().CreateDataTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
         var dataTransferMethod =
@@ -52,26 +51,26 @@ public class DataTransferService : IDataTransferService
         return dataTransferMethod.ConvertIntToExt();
     }
 
-    public async Task CloseDataTransfer(DataTransferMethodExt usedTransferMethod, string sessionCode)
+    public async Task CloseDataTransfer(DataTransferMethodExt usedTransferMethod)
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
         var submittedTaskInfo = unitOfWork.SubmittedTaskInfoRepository.GetByIdWithProject(usedTransferMethod.SubmittedTaskId);
         if (submittedTaskInfo == null)
             throw new RequestedObjectDoesNotExistException("NotExistingTaskInfo", usedTransferMethod.SubmittedTaskId);
-        var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+        var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
             _logger, AdaptorUserRoleType.Submitter, submittedTaskInfo.Project.Id, _expirioService);
         var dataTransferLogic = LogicFactory.GetLogicFactory().CreateDataTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
         await dataTransferLogic.EndDataTransfer(usedTransferMethod.ConvertExtToInt(), loggedUser);
     }
 
     public async Task<JobNodeHttpResponse> HttpGetToJobNodeAsync(string httpRequest, IEnumerable<HTTPHeaderExt> httpHeaders,
-        long submittedTaskInfoId, string nodeIPAddress, int nodePort, string sessionCode)
+        long submittedTaskInfoId, string nodeIPAddress, int nodePort)
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
         var submittedTaskInfo = unitOfWork.SubmittedTaskInfoRepository.GetByIdWithProject(submittedTaskInfoId);
         if (submittedTaskInfo == null)
             throw new RequestedObjectDoesNotExistException("NotExistingTaskInfo", submittedTaskInfoId);
-        var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+        var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
             _logger, AdaptorUserRoleType.Submitter, submittedTaskInfo.Project.Id, _expirioService);
         var dataTransferLogic = LogicFactory.GetLogicFactory().CreateDataTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
         return await dataTransferLogic.HttpGetToJobNodeAsync(httpRequest, httpHeaders.Select(s => s.ConvertExtToInt()),
@@ -79,13 +78,13 @@ public class DataTransferService : IDataTransferService
     }
 
     public async Task<JobNodeHttpResponse> HttpPostToJobNodeAsync(string httpRequest, IEnumerable<HTTPHeaderExt> httpHeaders,
-        string httpPayload, long submittedTaskInfoId, string nodeIPAddress, int nodePort, string sessionCode)
+        string httpPayload, long submittedTaskInfoId, string nodeIPAddress, int nodePort)
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
         var submittedTaskInfo = unitOfWork.SubmittedTaskInfoRepository.GetByIdWithProject(submittedTaskInfoId);
         if (submittedTaskInfo == null)
             throw new RequestedObjectDoesNotExistException("NotExistingTaskInfo", submittedTaskInfoId);
-        var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+        var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
             _logger, AdaptorUserRoleType.Submitter, submittedTaskInfo.Project.Id, _expirioService);
         var dataTransferLogic = LogicFactory.GetLogicFactory().CreateDataTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
         return await dataTransferLogic.HttpPostToJobNodeAsync(httpRequest, httpHeaders.Select(s => s.ConvertExtToInt()),
@@ -93,7 +92,7 @@ public class DataTransferService : IDataTransferService
     }
     
     public async Task HttpPostToJobNodeStreamAsync(string httpRequest, IEnumerable<HTTPHeaderExt> httpHeaders,
-        string httpPayload, long submittedTaskInfoId, string nodeIPAddress, int nodePort, string sessionCode,
+        string httpPayload, long submittedTaskInfoId, string nodeIPAddress, int nodePort,
         Stream responseStream, CancellationToken cancellationToken)
     {
         using var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
@@ -101,7 +100,7 @@ public class DataTransferService : IDataTransferService
         if (submittedTaskInfo == null)
             throw new RequestedObjectDoesNotExistException("NotExistingTaskInfo", submittedTaskInfoId);
     
-        var loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
+        var loggedUser = UserAndLimitationManagementService.GetValidatedUser(unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
             _logger, AdaptorUserRoleType.Submitter, submittedTaskInfo.Project.Id, _expirioService);
     
         var dataTransferLogic = LogicFactory.GetLogicFactory().CreateDataTransferLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);

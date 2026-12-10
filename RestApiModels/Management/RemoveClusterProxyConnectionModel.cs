@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveClusterProxyConnectionModel")]
 [Description("Remove cluster proxy connection model")]
-public class RemoveClusterProxyConnectionModel : SessionCodeModel
+public class RemoveClusterProxyConnectionModel
 {
     /// <summary>
     /// Id

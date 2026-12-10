@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "InitializeClusterScriptDirectoryModel")]
 [Description("Initialize cluster script directory model")]
-public class InitializeClusterScriptDirectoryModel : SessionCodeModel
+public class InitializeClusterScriptDirectoryModel
 {
     /// <summary>
     /// Project id

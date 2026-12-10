@@ -12,7 +12,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ModifyClusterProxyConnectionModel")]
 [Description("Modify cluster proxy connection model")]
-public class ModifyClusterProxyConnectionModel : SessionCodeModel
+public class ModifyClusterProxyConnectionModel
 {
     /// <summary>
     /// Id

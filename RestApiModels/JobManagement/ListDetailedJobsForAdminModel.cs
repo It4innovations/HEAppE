@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.JobManagement;
 /// </summary>
 [DataContract(Name = "ListDetailedJobsForAdminModel")]
 [Description("Model for retrieving detailed list of jobs for admin")]
-public class ListDetailedJobsForAdminModel : SessionCodeModel
+public class ListDetailedJobsForAdminModel
 {
     /// <summary>
     /// Job states (comma separated string of enum ints)

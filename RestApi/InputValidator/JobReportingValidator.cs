@@ -16,9 +16,10 @@ public class JobReportingValidator : AbstractValidator
             UserResourceUsageReportModel model => ValidateUserResourceUsageReportModel(model),
             ResourceUsageReportForJobModel model => ValidateResourceUsageReportForJobModel(model),
             UserGroupResourceUsageReportModel model => ValidateUserGroupResourceUsageReportModel(model),
-            GetAggredatedUserGroupResourceUsageReportModel model =>
-                ValidateGetAggredatedUserGroupResourceUsageReportModel(model),
-            ListAdaptorUserGroupsModel model => ValidateListAdaptorUserGroupsModel(model),
+            //TODO: remove if not needed
+            //GetAggredatedUserGroupResourceUsageReportModel model =>
+            //    ValidateGetAggredatedUserGroupResourceUsageReportModel(model),
+            //ListAdaptorUserGroupsModel model => ValidateListAdaptorUserGroupsModel(model),
             _ => string.Empty
         };
 
@@ -28,8 +29,9 @@ public class JobReportingValidator : AbstractValidator
     private string ValidateGetAggredatedUserGroupResourceUsageReportModel(
         GetAggredatedUserGroupResourceUsageReportModel model)
     {
-        var validationResult = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
+        //TODO: remove if not needed
+        //var validationResult = new SessionCodeValidator(model.SessionCode).Validate();
+        //if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
 
         return _messageBuilder.ToString();
     }
@@ -47,9 +49,6 @@ public class JobReportingValidator : AbstractValidator
 
         if (model.StartTime > model.EndTime) _messageBuilder.AppendLine("StartTime must be before EndTime");
 
-        var validationResult = new SessionCodeValidator(model.SessionCode).Validate();
-        if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
-
         return _messageBuilder.ToString();
     }
 
@@ -63,9 +62,6 @@ public class JobReportingValidator : AbstractValidator
         {
             ValidateId(validationObj.JobId.Value, nameof(validationObj.JobId));
         }
-
-        var validationResult = new SessionCodeValidator(validationObj.SessionCode).Validate();
-        if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
 
         return _messageBuilder.ToString();
     }
@@ -84,16 +80,14 @@ public class JobReportingValidator : AbstractValidator
         if (validationObj.StartTime > validationObj.EndTime)
             _messageBuilder.AppendLine("StartTime must be before EndTime");
 
-        var validationResult = new SessionCodeValidator(validationObj.SessionCode).Validate();
-        if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
-
         return _messageBuilder.ToString();
     }
 
     private string ValidateListAdaptorUserGroupsModel(ListAdaptorUserGroupsModel validationObj)
     {
-        var validationResult = new SessionCodeValidator(validationObj.SessionCode).Validate();
-        if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
+        //TODO: remove method if not needed
+        //var validationResult = new SessionCodeValidator(validationObj.SessionCode).Validate();
+        //if (!validationResult.IsValid) _messageBuilder.AppendLine(validationResult.Message);
 
         return _messageBuilder.ToString();
     }

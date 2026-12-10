@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.DataTransfer;
 /// </summary>
 [DataContract(Name = "GetDataTransferMethodModel")]
 [Description("Model for retrieving data transfer method")]
-public class GetDataTransferMethodModel : SessionCodeModel
+public class GetDataTransferMethodModel
 {
 
     /// <summary>
@@ -46,7 +46,6 @@ public class GetDataTransferMethodModelValidator : AbstractValidator<GetDataTran
 {
     public GetDataTransferMethodModelValidator()
     {
-        Include(new SessionCodeModelValidator());
         RuleFor(x => x.SubmittedTaskInfoId).GreaterThan(0);
     }
 }

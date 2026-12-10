@@ -200,7 +200,7 @@ public class TaskQualityOfServiceTests
 
         var model = new CreateJobByProjectModel
         {
-            SessionCode = "test-session",
+            //SessionCode = "test-session",
             JobSpecification = jobSpec
         };
 
@@ -237,7 +237,7 @@ public class TaskQualityOfServiceTests
 
         var model = new CreateJobByProjectModel
         {
-            SessionCode = "test-session",
+            //SessionCode = "test-session",
             JobSpecification = jobSpec
         };
 

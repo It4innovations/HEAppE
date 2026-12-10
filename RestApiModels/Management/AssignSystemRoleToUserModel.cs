@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "AssignSystemRoleToUserModel")]
 [Description("Assign system role to user model")]
-public class AssignSystemRoleToUserModel : SessionCodeModel
+public class AssignSystemRoleToUserModel
 {
     /// <summary>
     /// Username

@@ -13,12 +13,6 @@ public class AuthorizedSubmittedJobIdModel
     #region Properties
 
     /// <summary>
-    /// Session code
-    /// </summary>
-    [Description("Session code")] 
-    public string SessionCode { get; set; }
-
-    /// <summary>
     /// Submitted job info id
     /// </summary>
     [Description("Submitted job info id")] 
@@ -32,9 +26,8 @@ public class AuthorizedSubmittedJobIdModel
     {
     }
 
-    public AuthorizedSubmittedJobIdModel(string sessionCode, long submittedJobInfoId)
+    public AuthorizedSubmittedJobIdModel(long submittedJobInfoId)
     {
-        SessionCode = sessionCode;
         SubmittedJobInfoId = submittedJobInfoId;
     }
 
@@ -45,10 +38,6 @@ public class AuthorizedSubmittedJobIdModelValidator : AbstractValidator<Authoriz
 {
     public AuthorizedSubmittedJobIdModelValidator()
     {
-        //if (!JwtTokenIntrospectionConfiguration.LexisTokenFlowConfiguration.IsEnabled && !LexisAuthenticationConfiguration.UseBearerAuth)
-        {
-            RuleFor(x => x.SessionCode).IsSessionCode();
-        }
         RuleFor(x => x.SubmittedJobInfoId).NotEmpty().GreaterThan(0);
     }
 }

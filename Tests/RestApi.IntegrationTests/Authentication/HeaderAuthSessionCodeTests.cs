@@ -17,8 +17,10 @@ public class HeaderAuthSessionCodeTests
     [InlineData("header-auth-needed")]
     [InlineData("")]
     [InlineData(null)]
-    public void AuthenticateUser_WithSentinelOrEmptySessionCode_ResolvesFromHttpContextKeys(string? sessionCode)
+    public void AuthenticateUser_WithSentinelOrEmptySessionCode_ResolvesFromHttpContextKeys(string sessionCode)
     {
+        //TODO: change method name, remove sessionCode parameter and mockAuthLogic.Verify(l => l.GetUserForSessionCode... ?
+
         // Arrange
         var mockContext = new Mock<IRequestContext>();
         mockContext.Setup(c => c.AdaptorUserId).Returns(42);
@@ -37,14 +39,14 @@ public class HeaderAuthSessionCodeTests
         mockAuthLogic.Setup(l => l.GetUserById(42)).Returns(expectedUser);
 
         // Act
-        var result = UserAndLimitationManagementService.AuthenticateUser(sessionCode, mockAuthLogic.Object, mockHttpContextKeys.Object);
+        var result = UserAndLimitationManagementService.AuthenticateUser(mockAuthLogic.Object, mockHttpContextKeys.Object);
 
         // Assert
         result.Should().NotBeNull();
         result.Id.Should().Be(42);
         result.Username.Should().Be("user1");
         mockAuthLogic.Verify(l => l.GetUserById(42), Times.Once);
-        mockAuthLogic.Verify(l => l.GetUserForSessionCode(It.IsAny<string>()), Times.Never);
+        //mockAuthLogic.Verify(l => l.GetUserForSessionCode(It.IsAny<string>()), Times.Never);
     }
 
     [Theory]
@@ -52,8 +54,10 @@ public class HeaderAuthSessionCodeTests
     [InlineData("header-auth-needed")]
     [InlineData("")]
     [InlineData(null)]
-    public void AuthenticateUser_WithSentinelOrEmptySessionCode_ThrowsUnauthorized_WhenAdaptorUserIdInvalid(string? sessionCode)
+    public void AuthenticateUser_WithSentinelOrEmptySessionCode_ThrowsUnauthorized_WhenAdaptorUserIdInvalid(string sessionCode)
     {
+        //TODO: change method name, remove sessionCode parameter and mockAuthLogic.Verify(l => l.GetUserForSessionCode(...?
+
         // Arrange
         var mockContext = new Mock<IRequestContext>();
         mockContext.Setup(c => c.AdaptorUserId).Returns(0);
@@ -64,13 +68,13 @@ public class HeaderAuthSessionCodeTests
         var mockAuthLogic = new Mock<IUserAndLimitationManagementLogic>();
 
         // Act
-        var act = () => UserAndLimitationManagementService.AuthenticateUser(sessionCode, mockAuthLogic.Object, mockHttpContextKeys.Object);
+        var act = () => UserAndLimitationManagementService.AuthenticateUser(mockAuthLogic.Object, mockHttpContextKeys.Object);
 
         // Assert
         act.Should().Throw<UnauthorizedAccessException>();
-        mockAuthLogic.Verify(l => l.GetUserForSessionCode(It.IsAny<string>()), Times.Never);
+        //mockAuthLogic.Verify(l => l.GetUserForSessionCode(It.IsAny<string>()), Times.Never);
     }
-
+/*
     [Fact]
     public void AuthenticateUser_WithValidSessionCode_CallsGetUserForSessionCode()
     {
@@ -100,4 +104,5 @@ public class HeaderAuthSessionCodeTests
         mockAuthLogic.Verify(l => l.GetUserForSessionCode(validSessionCode), Times.Once);
         mockAuthLogic.Verify(l => l.GetUserById(It.IsAny<long>()), Times.Never);
     }
+    */
 }

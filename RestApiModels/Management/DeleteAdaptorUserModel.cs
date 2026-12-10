@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "DeleteAdaptorUserModel")]
 [Description("Delete adaptor user model")]
-public class DeleteAdaptorUserModel : SessionCodeModel
+public class DeleteAdaptorUserModel
 {
     /// <summary>
     /// Username

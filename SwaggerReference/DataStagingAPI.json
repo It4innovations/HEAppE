@@ -198,13 +198,6 @@
         "description": "Get all changed files during job execution with modification timestamp.",
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "SubmittedJobInfoId",
             "in": "query",
             "required": true,
@@ -307,13 +300,6 @@
         ],
         "parameters": [
           {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
-          {
             "name": "ProjectId",
             "in": "query",
             "required": true,
@@ -401,13 +387,6 @@
           "DataStaging"
         ],
         "parameters": [
-          {
-            "name": "SessionCode",
-            "in": "query",
-            "schema": {
-              "type": "string"
-            }
-          },
           {
             "name": "ProjectId",
             "in": "query",
@@ -551,13 +530,6 @@
       "DownloadFileFromClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -576,13 +548,6 @@
       "DownloadPartsOfJobFilesFromClusterModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",
@@ -744,13 +709,6 @@
       "GetFileTransferMethodModel": {
         "type": "object",
         "properties": {
-          "SessionCode": {
-            "maxLength": 50,
-            "minLength": 0,
-            "type": "string",
-            "description": "Session code",
-            "nullable": true
-          },
           "SubmittedJobInfoId": {
             "type": "integer",
             "description": "Subbmited job info id",

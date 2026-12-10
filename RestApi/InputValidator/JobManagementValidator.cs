@@ -45,8 +45,6 @@ public class JobManagementValidator : AbstractValidator
 
     private string ValidateDryRunJobModel(DryRunJobModel model)
     {
-        ValidateSessionCode(model.SessionCode);
-
         // Validate numeric constraints
         ValidatePositiveId(model.ProjectId, "ProjectId");
         ValidatePositiveId(model.ClusterNodeTypeId, "ClusterNodeTypeId");
@@ -60,22 +58,18 @@ public class JobManagementValidator : AbstractValidator
     private string ValidateGetAllocatedNodesIPsModel(AllocatedNodesIPsModel model)
     {
         ValidateId(model.SubmittedTaskInfoId, nameof(model.SubmittedTaskInfoId));
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
     private string ValidateCopyJobDataFromTempModel(CopyJobDataFromTempModel model)
     {
         ValidateId(model.CreatedJobInfoId, nameof(model.CreatedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
-        ValidateSessionCode(model.TempSessionCode); // Validates the second session code
         return _messageBuilder.ToString();
     }
 
     private string ValidateCopyJobDataToTempModel(CopyJobDataToTempModel model)
     {
         ValidateId(model.CreatedJobInfoId, nameof(model.CreatedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
 
         // Validate the path specifically
         var pathValidation = new PathValidator(model.Path).Validate();
@@ -87,19 +81,16 @@ public class JobManagementValidator : AbstractValidator
     private string ValidateGetCurrentInfoForJobModel(CurrentInfoForJobModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
     private string ValidateListJobsForCurrentUserModel(ListJobsForCurrentUserModel model)
     {
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
     private string ValidateListDetailedJobsForAdminModel(ListDetailedJobsForAdminModel model)
     {
-        ValidateSessionCode(model.SessionCode);
         if (model.Limit.HasValue && model.Limit.Value < 0)
             _messageBuilder.AppendLine("Limit must be a non-negative integer.");
         if (model.Offset.HasValue && model.Offset.Value < 0)
@@ -110,21 +101,18 @@ public class JobManagementValidator : AbstractValidator
     private string ValidateDeleteJobModel(DeleteJobModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
     private string ValidateCancelJobModel(CancelJobModel model)
     {
         ValidateId(model.SubmittedJobInfoId, nameof(model.SubmittedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
     private string ValidateSubmitJobModel(SubmitJobModel model)
     {
         ValidateId(model.CreatedJobInfoId, nameof(model.CreatedJobInfoId));
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
@@ -132,7 +120,6 @@ public class JobManagementValidator : AbstractValidator
     {
         ValidateJobSpecificationExt(model.JobSpecification);
         ValidatePositiveId(model.JobSpecification.ProjectId, "ProjectId");
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
@@ -145,7 +132,6 @@ public class JobManagementValidator : AbstractValidator
         }
 
         ValidateQSchedulerJobSpecificationExt(model.JobSpecification);
-        ValidateSessionCode(model.SessionCode);
         return _messageBuilder.ToString();
     }
 
@@ -413,15 +399,6 @@ public class JobManagementValidator : AbstractValidator
     }
 
     // --- Helper Methods to Reduce Duplication ---
-
-    /// <summary>
-    /// Helper to validate session code using the SessionCodeValidator.
-    /// </summary>
-    private void ValidateSessionCode(string sessionCode)
-    {
-        var result = new SessionCodeValidator(sessionCode).Validate();
-        if (!result.IsValid) _messageBuilder.AppendLine(result.Message);
-    }
 
     /// <summary>
     /// Helper to validate positive integers (IDs, counts, limits).

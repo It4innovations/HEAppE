@@ -290,3 +290,4 @@ RestApi/appsettings.json
 /DataStagingAPI/appsettings.json
 
 .env
+docker-compose-dev.yml

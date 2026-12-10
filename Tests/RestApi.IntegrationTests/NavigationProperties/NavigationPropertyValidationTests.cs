@@ -24,8 +24,8 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ManagementClusters_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
-            var url = $"/heappe/Management/Clusters?sessionCode={sessionCode}";
+            //var sessionCode = await GetAdminSessionCodeAsync();
+            var url = $"/heappe/Management/Clusters";
             
             var clusters = await _client.GetJsonAsync<List<ExtendedClusterExt>>(url);
             
@@ -42,15 +42,15 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ManagementCluster_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
+            //var sessionCode = await GetAdminSessionCodeAsync();
             
             // First get all to pick an ID
-            var clustersUrl = $"/heappe/Management/Clusters?sessionCode={sessionCode}";
+            var clustersUrl = $"/heappe/Management/Clusters";
             var clusters = await _client.GetJsonAsync<List<ExtendedClusterExt>>(clustersUrl);
             clusters.Should().NotBeNullOrEmpty();
             var clusterId = clusters.First().Id;
 
-            var url = $"/heappe/Management/Cluster?id={clusterId}&sessionCode={sessionCode}";
+            var url = $"/heappe/Management/Cluster?id={clusterId}";
             var cluster = await _client.GetJsonAsync<ExtendedClusterExt>(url);
             
             cluster.Should().NotBeNull();
@@ -65,8 +65,8 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ManagementProjects_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
-            var url = $"/heappe/Management/Projects?sessionCode={sessionCode}";
+            //var sessionCode = await GetAdminSessionCodeAsync();
+            var url = $"/heappe/Management/Projects";
             
             var projects = await _client.GetJsonAsync<List<ProjectExt>>(url);
             
@@ -83,14 +83,14 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ManagementProject_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
+            //var sessionCode = await GetAdminSessionCodeAsync();
             
-            var projectsUrl = $"/heappe/Management/Projects?sessionCode={sessionCode}";
+            var projectsUrl = $"/heappe/Management/Projects";
             var projects = await _client.GetJsonAsync<List<ProjectExt>>(projectsUrl);
             projects.Should().NotBeNullOrEmpty();
             var projectId = projects.First().Id;
 
-            var url = $"/heappe/Management/Project?id={projectId}&sessionCode={sessionCode}";
+            var url = $"/heappe/Management/Project?id={projectId}";
             var project = await _client.GetJsonAsync<ProjectExt>(url);
             
             project.Should().NotBeNull();
@@ -105,8 +105,8 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ManagementClusterNodeTypes_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
-            var url = $"/heappe/Management/ClusterNodeTypes?sessionCode={sessionCode}";
+            //var sessionCode = await GetAdminSessionCodeAsync();
+            var url = $"/heappe/Management/ClusterNodeTypes";
             
             var nodeTypes = await _client.GetJsonAsync<List<ClusterNodeTypeExt>>(url);
             
@@ -120,8 +120,8 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ManagementAdaptorUsers_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
-            var url = $"/heappe/Management/AdaptorUsers?sessionCode={sessionCode}";
+            //var sessionCode = await GetAdminSessionCodeAsync();
+            var url = $"/heappe/Management/AdaptorUsers";
             
             var users = await _client.GetJsonAsync<List<AdaptorUserExt>>(url);
             
@@ -142,13 +142,13 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ManagementCommandTemplates_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
-            var projectsUrl = $"/heappe/Management/Projects?sessionCode={sessionCode}";
+            //var sessionCode = await GetAdminSessionCodeAsync();
+            var projectsUrl = $"/heappe/Management/Projects";
             var projects = await _client.GetJsonAsync<List<ProjectExt>>(projectsUrl);
             projects.Should().NotBeNullOrEmpty();
             var projectId = projects.First().Id;
 
-            var url = $"/heappe/Management/CommandTemplates?projectId={projectId}&sessionCode={sessionCode}";
+            var url = $"/heappe/Management/CommandTemplates?projectId={projectId}";
             
             var templates = await _client.GetJsonAsync<List<CommandTemplateExt>>(url);
             
@@ -167,8 +167,8 @@ namespace HEAppE.RestApi.IntegrationTests.NavigationProperties
         [Fact]
         public async Task ListAvailableClusters_ShouldLoadNavigationProperties()
         {
-            var sessionCode = await GetAdminSessionCodeAsync();
-            var url = $"/heappe/ClusterInformation/ListAvailableClusters?sessionCode={sessionCode}";
+            //var sessionCode = await GetAdminSessionCodeAsync();
+            var url = $"/heappe/ClusterInformation/ListAvailableClusters";
             
             var clusters = await _client.GetJsonAsync<IEnumerable<ClusterExt>>(url);
             

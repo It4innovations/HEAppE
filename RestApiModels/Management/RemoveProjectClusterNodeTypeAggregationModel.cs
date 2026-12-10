@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "RemoveProjectClusterNodeTypeAggregationModel")]
 [Description("Remove project cluster node type aggregation model")]
-public class RemoveProjectClusterNodeTypeAggregationModel : SessionCodeModel
+public class RemoveProjectClusterNodeTypeAggregationModel
 {
     /// <summary>
     /// Project id

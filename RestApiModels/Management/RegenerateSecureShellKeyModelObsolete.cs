@@ -7,7 +7,7 @@ namespace HEAppE.RestApiModels.Management;
 
 [DataContract(Name = "RegenerateSecureShellKeyModel")]
 [Obsolete]
-public class RegenerateSecureShellKeyModelObsolete : SessionCodeModel
+public class RegenerateSecureShellKeyModelObsolete
 {
     [DataMember(Name = "Password", IsRequired = false)]
     [StringLength(50)]

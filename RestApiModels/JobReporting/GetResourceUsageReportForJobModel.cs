@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.JobReporting;
 /// </summary>
 [DataContract(Name = "ResourceUsageReportForJobModel")]
 [Description("Model for retrieving usage report for job")]
-public class ResourceUsageReportForJobModel : SessionCodeModel
+public class ResourceUsageReportForJobModel
 {
     /// <summary>
     /// Job id

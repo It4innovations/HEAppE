@@ -21,7 +21,7 @@ public class AuthenticationTests : IClassFixture<HEAppEWebApplicationFactory>
     private ApiClient CreateClient() => new(_factory.CreateClient());
 
     [Fact]
-    public async Task AuthenticateUserPassword_WithValidCredentials_ReturnsSessionCode()
+    public async Task AuthenticateUserPassword_WithValidCredentials()
     {
         var client = CreateClient();
         var authModel = new AuthenticateUserPasswordModel
@@ -36,11 +36,8 @@ public class AuthenticationTests : IClassFixture<HEAppEWebApplicationFactory>
         var response = await client.PostJsonAsync("/heappe/UserAndLimitationManagement/AuthenticateUserPassword", authModel);
         response.StatusCode.Should().Be(HttpStatusCode.OK);
 
-        var sessionCode = (await response.Content.ReadAsStringAsync()).Trim('"');
-        sessionCode.Should().NotBeNullOrWhiteSpace();
-
         // Verify that authenticated session can list clusters
-        var clustersResponse = await client.GetAsync($"/heappe/ClusterInformation/ListAvailableClusters?sessionCode={sessionCode}");
+        var clustersResponse = await client.GetAsync($"/heappe/ClusterInformation/ListAvailableClusters");
         clustersResponse.StatusCode.Should().Be(HttpStatusCode.OK);
     }
 
@@ -78,6 +75,7 @@ public class AuthenticationTests : IClassFixture<HEAppEWebApplicationFactory>
         response.StatusCode.Should().Match(sc => sc == HttpStatusCode.BadRequest || sc == HttpStatusCode.Unauthorized || sc == HttpStatusCode.Forbidden || sc == HttpStatusCode.NotFound);
     }
 
+    //TODO: keep sessionCode test?
     [Fact]
     public async Task Request_WithInvalidSessionCode_ReturnsForbiddenOrUnauthorized()
     {

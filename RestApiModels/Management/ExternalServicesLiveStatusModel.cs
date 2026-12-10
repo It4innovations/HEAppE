@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "ExternalServicesLiveStatusModel")]
 [Description("External services live status model")]
-public class ExternalServicesLiveStatusModel : SessionCodeModel
+public class ExternalServicesLiveStatusModel
 {
     public override string ToString()
     {

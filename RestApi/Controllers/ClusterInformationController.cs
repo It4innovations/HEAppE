@@ -59,7 +59,6 @@ public class ClusterInformationController : BaseController<ClusterInformationCon
     /// <summary>
     /// Get available clusters
     /// </summary>
-    /// <param name="sessionCode"></param>
     /// <param name="clusterName"></param>
     /// <param name="nodeTypeName"></param>
     /// <param name="projectName"></param>
@@ -68,22 +67,21 @@ public class ClusterInformationController : BaseController<ClusterInformationCon
     /// <param name="forceRefresh"></param>
     /// <returns></returns>
     [HttpGet("ListAvailableClusters")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(0)]
     [ProducesResponseType(typeof(IEnumerable<ClusterExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> ListAvailableClusters(string sessionCode, string clusterName = null, string nodeTypeName = null,
+    public async Task<IActionResult> ListAvailableClusters(string clusterName = null, string nodeTypeName = null,
         string projectName = null, [FromQuery] string[] accountingString = null, string commandTemplateName = null, bool? forceRefresh = null)
     {
-        ListAvailableClustersModel model = new()
-        {
-            SessionCode = sessionCode
-        };
+        ListAvailableClustersModel model = new();
         var validationResult = new ClusterInformationValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
-        return Ok(await _service.ListAvailableClusters(sessionCode, clusterName, nodeTypeName, projectName, accountingString,
+        return Ok(await _service.ListAvailableClusters(clusterName, nodeTypeName, projectName, accountingString,
             commandTemplateName, forceRefresh ?? false));
     }
 
@@ -92,6 +90,8 @@ public class ClusterInformationController : BaseController<ClusterInformationCon
     /// </summary>
     /// <returns></returns>
     [HttpPost("RequestCommandTemplateParametersName")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(535)]
     [ProducesResponseType(typeof(IEnumerable<string>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -105,17 +105,18 @@ public class ClusterInformationController : BaseController<ClusterInformationCon
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
         return Ok(await _service.RequestCommandTemplateParametersName(model.CommandTemplateId, model.ProjectId,
-            model.UserScriptPath, model.SessionCode));
+            model.UserScriptPath));
     }
 
     /// <summary>
     ///     Get actual cluster node usage
     /// </summary>
-    /// <param name="sessionCode">Session code</param>
     /// <param name="clusterNodeId">ClusterNode ID</param>
     /// <param name="projectId">Project ID</param>
     /// <returns></returns>
     [HttpGet("CurrentClusterNodeUsage")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(154)]
     [ProducesResponseType(typeof(ClusterNodeUsageExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -123,18 +124,17 @@ public class ClusterInformationController : BaseController<ClusterInformationCon
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> CurrentClusterNodeUsage(string sessionCode, long clusterNodeId, long projectId)
+    public async Task<IActionResult> CurrentClusterNodeUsage(long clusterNodeId, long projectId)
     {
         var model = new CurrentClusterNodeUsageModel
         {
-            SessionCode = sessionCode,
             ClusterNodeId = clusterNodeId,
             ProjectId = projectId
         };
         var validationResult = new ClusterInformationValidator(model).Validate();
         if (!validationResult.IsValid) throw new InputValidationException(validationResult.Message);
 
-        return Ok(await _service.GetCurrentClusterNodeUsage(model.ClusterNodeId, model.ProjectId, model.SessionCode));
+        return Ok(await _service.GetCurrentClusterNodeUsage(model.ClusterNodeId, model.ProjectId));
     }
 
     #endregion

@@ -21,7 +21,7 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
     [Fact]
     public async Task AdaptorUser_Roles_And_Assignments_FullCrudLifecycle_Succeeds()
     {
-        var sessionCode = await GetAdminSessionCodeAsync();
+        //var sessionCode = await GetAdminSessionCodeAsync();
         var uniqueSuffix = Guid.NewGuid().ToString("N")[..8];
         var initialUsername = $"usr_{uniqueSuffix}";
 
@@ -33,7 +33,7 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
         var createModel = new CreateAdaptorUserModel
         {
             Username = initialUsername,
-            SessionCode = sessionCode
+            //SessionCode = sessionCode
         };
 
         var createdUser = await _client.PostJsonAsync<CreateAdaptorUserModel, AdaptorUserCreatedExt>(
@@ -47,13 +47,13 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
         {
             // 2. READ AdaptorUser by Username
             var fetchedUser = await _client.GetJsonAsync<AdaptorUserExt>(
-                $"/heappe/Management/AdaptorUser?username={currentUsername}&sessionCode={sessionCode}");
+                $"/heappe/Management/AdaptorUser?username={currentUsername}");
             fetchedUser.Should().NotBeNull();
             fetchedUser.Username.Should().Be(currentUsername);
 
             // 3. LIST AdaptorUsers
             var allUsers = await _client.GetJsonAsync<List<AdaptorUserExt>>(
-                $"/heappe/Management/AdaptorUsers?sessionCode={sessionCode}");
+                $"/heappe/Management/AdaptorUsers");
             allUsers.Should().NotBeNull();
             allUsers.Should().Contain(u => u.Username == currentUsername);
 
@@ -63,7 +63,7 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
             {
                 OldUsername = currentUsername,
                 NewUsername = newUsername,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
 
             var modifiedUser = await _client.PutJsonAsync<ModifyAdaptorUserModel, AdaptorUserExt>(
@@ -77,7 +77,7 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
             {
                 Username = currentUsername,
                 IsBlocked = true,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var blockResp = await _client.PostJsonAsync("/heappe/Management/SetAdaptorUserBlockStatus", blockModel);
             blockResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -86,7 +86,7 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
             {
                 Username = currentUsername,
                 IsBlocked = false,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var unblockResp = await _client.PostJsonAsync("/heappe/Management/SetAdaptorUserBlockStatus", unblockModel);
             unblockResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -97,14 +97,14 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
                 Username = currentUsername,
                 ProjectId = projectId,
                 Role = AdaptorUserRoleType.Submitter,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var assignProjResp = await _client.PostJsonAsync("/heappe/Management/AssignAdaptorUserToProject", assignProjectModel);
             assignProjResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
             // Verify User in Project
             var projectUsers = await _client.GetJsonAsync<List<AdaptorUserExt>>(
-                $"/heappe/Management/AdaptorUsersInProject?projectId={projectId}&sessionCode={sessionCode}");
+                $"/heappe/Management/AdaptorUsersInProject?projectId={projectId}");
             projectUsers.Should().NotBeNull();
             projectUsers.Should().Contain(u => u.Username == currentUsername);
 
@@ -118,14 +118,14 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
                 Username = currentUsername,
                 UserGroupId = userGroupId,
                 Role = AdaptorUserRoleType.Submitter,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var assignGrpResp = await _client.PostJsonAsync("/heappe/Management/AssignAdaptorUserToUserGroup", assignGroupModel);
             assignGrpResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
             // Verify User in UserGroup
             var groupUsers = await _client.GetJsonAsync<List<AdaptorUserExt>>(
-                $"/heappe/Management/AdaptorUsersInUserGroup?userGroupId={userGroupId}&sessionCode={sessionCode}");
+                $"/heappe/Management/AdaptorUsersInUserGroup?userGroupId={userGroupId}");
             groupUsers.Should().NotBeNull();
             groupUsers.Should().Contain(u => u.Username == currentUsername);
 
@@ -138,13 +138,13 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
             {
                 Username = currentUsername,
                 Role = AdaptorUserRoleType.Reporter,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var assignSysRoleResp = await _client.PostJsonAsync("/heappe/Management/AssignSystemRoleToUser", assignSystemRoleModel);
             assignSysRoleResp.StatusCode.Should().Be(HttpStatusCode.OK);
 
             // List System Role Assignments
-            var sysRoleAssignments = await _client.GetAsync($"/heappe/Management/SystemRoleAssignments?sessionCode={sessionCode}");
+            var sysRoleAssignments = await _client.GetAsync($"/heappe/Management/SystemRoleAssignments");
             sysRoleAssignments.StatusCode.Should().Be(HttpStatusCode.OK);
 
             // Remove System Role from User
@@ -152,7 +152,7 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
             {
                 Username = currentUsername,
                 Role = AdaptorUserRoleType.Reporter,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var removeSysRoleResp = await _client.PostJsonAsync("/heappe/Management/RemoveSystemRoleFromUser", removeSystemRoleModel);
             removeSysRoleResp.StatusCode.Should().Be(HttpStatusCode.OK);
@@ -163,7 +163,7 @@ public class UserAndRoleManagementCrudTests : ManagementTestBase
             var deleteModel = new DeleteAdaptorUserModel
             {
                 Username = currentUsername,
-                SessionCode = sessionCode
+                //SessionCode = sessionCode
             };
             var deleteResp = await _client.DeleteJsonAsync("/heappe/Management/AdaptorUser", deleteModel);
             deleteResp.StatusCode.Should().Be(HttpStatusCode.OK);

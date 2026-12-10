@@ -10,7 +10,7 @@ public class LogRequestEndpointFilter : IEndpointFilter
 
     private static readonly HashSet<string> SensitiveKeys = new(StringComparer.OrdinalIgnoreCase)
     {
-        "SessionCode", "Password", "Token", "Secret", "Key", "sessionCode", "password", "token",
+        "Password", "Token", "Secret", "Key", "password", "token",
         "Authorization", "Cookie", "Set-Cookie", "X-API-Key"
     };
 

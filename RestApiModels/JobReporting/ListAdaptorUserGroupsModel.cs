@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.JobReporting;
 /// </summary>
 [DataContract(Name = "ListAdaptorUserGroupsModel")]
 [Description("Model for retrieving list of adaptor user groups")]
-public class ListAdaptorUserGroupsModel : SessionCodeModel
+public class ListAdaptorUserGroupsModel
 {
     public override string ToString()
     {

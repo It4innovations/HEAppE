@@ -3,12 +3,14 @@ using System.Threading.Tasks;
 using HEAppE.BusinessLogicTier.AuthMiddleware;
 using HEAppE.Exceptions.External;
 using HEAppE.ExtModels.Management.Models;
+using HEAppE.RestApi.Authentication;
 using HEAppE.RestApi.InputValidator;
 using HEAppE.RestApiModels.Management;
 using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
 using HEAppE.ServiceTier.Management;
 using HEAppE.ServiceTier.UserAndLimitationManagement;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.Extensions.Caching.Memory;
@@ -47,6 +49,8 @@ public class CredentialsController : ControllerBase
     /// Creates a new credential. Fill only the properties relevant to the selected AuthType.
     /// </summary>
     [HttpPost("CreateCredential")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(2000)]
     [ProducesResponseType(typeof(CredentialResponseExt), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -65,7 +69,7 @@ public class CredentialsController : ControllerBase
         if (!validationResult.IsValid) 
             throw new InputValidationException(validationResult.Message);
 
-        var result = await _managementService.CreateCredential(model.ProjectId, model.SessionCode, model.Username, model.AuthType, 
+        var result = await _managementService.CreateCredential(model.ProjectId, model.Username, model.AuthType, 
                                                                     model.GenerateNewKey, model.ProvidedPrivateKey, model.Password, model.Passphrase, model.AdaptorUserId);
         return Ok(result);
     }
@@ -74,6 +78,8 @@ public class CredentialsController : ControllerBase
     /// Gets a list of credentials for a project.
     /// </summary>
     [HttpGet("GetCredentials")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(2000)]
     [ProducesResponseType(typeof(List<CredentialResponseExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -81,21 +87,20 @@ public class CredentialsController : ControllerBase
     [ProducesResponseType(StatusCodes.Status413RequestEntityTooLarge)]
     [ProducesResponseType(StatusCodes.Status429TooManyRequests)]
     [ProducesResponseType(typeof(ProblemDetails), StatusCodes.Status500InternalServerError)]
-    public async Task<IActionResult> GetCredentials(long projectId, string sessionCode, long? adaptorUserId = null)
+    public async Task<IActionResult> GetCredentials(long projectId, long? adaptorUserId = null)
     {
         /* TODO: use logger?
-        _logger.LogDebug($"Endpoint: \"Management\" Method: \"GetCredentials\" Parameters: ProjectId: \"{projectId}\", SessionCode: \"{sessionCode}\"");*/
+        _logger.LogDebug($"Endpoint: \"Management\" Method: \"GetCredentials\" Parameters: ProjectId: \"{projectId}\"");*/
         GetCredentialsModel model = new()
         {
             ProjectId = projectId,
-            SessionCode = sessionCode,
             AdaptorUserId = adaptorUserId
         };
         var validationResult = new CredentialValidator(model).Validate();
         if (!validationResult.IsValid) 
             throw new InputValidationException(validationResult.Message);
 
-        var result = await _managementService.GetCredentials(model.ProjectId, model.SessionCode, model.AdaptorUserId);
+        var result = await _managementService.GetCredentials(model.ProjectId, model.AdaptorUserId);
         return Ok(result);
     }
 
@@ -103,6 +108,8 @@ public class CredentialsController : ControllerBase
     /// Modifies credential for a project.
     /// </summary>
     [HttpPut("ModifyCredential")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(2000)]
     [ProducesResponseType(typeof(List<CredentialResponseExt>), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -117,9 +124,7 @@ public class CredentialsController : ControllerBase
         if (!validationResult.IsValid) 
             throw new InputValidationException(validationResult.Message);
 
-        //var result = await _managementService.ModifyCredential(model.ProjectId, model.SessionCode, model.Username, model.AuthType, 
-        //                                                       model.GenerateNewKey, model.ProvidedPrivateKey, model.Password, model.Passphrase);
-        var result = await _managementService.ModifyCredential(model.OldUsername, model.NewUsername, model.NewPassword, model.ProjectId, model.SessionCode, model.AdaptorUserId);
+        var result = await _managementService.ModifyCredential(model.OldUsername, model.NewUsername, model.NewPassword, model.ProjectId, model.AdaptorUserId);
         return Ok(result);
     }
 
@@ -127,6 +132,8 @@ public class CredentialsController : ControllerBase
     ///     Remove credential for a project.
     /// </summary>
     [HttpDelete("RemoveCredential")]
+    [Authorize]
+    [JwtIntrospectionAuthorize]
     [RequestSizeLimit(2000)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
@@ -142,7 +149,7 @@ public class CredentialsController : ControllerBase
         if (!validationResult.IsValid) 
             throw new InputValidationException(validationResult.Message);
 
-        await _managementService.RemoveCredential(model.ProjectId, model.SessionCode, model.Username, model.AdaptorUserId);
+        await _managementService.RemoveCredential(model.ProjectId, model.Username, model.AdaptorUserId);
         return Ok("Credential removed");
     }
 

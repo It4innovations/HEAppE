@@ -8,19 +8,19 @@ namespace HEAppE.ServiceTier.JobReporting;
 
 public interface IJobReportingService
 {
-    IEnumerable<UserGroupListReportExt> ListAdaptorUserGroups(string sessionCode);
+    IEnumerable<UserGroupListReportExt> ListAdaptorUserGroups();
 
     IEnumerable<ProjectReportExt> UserResourceUsageReport(long userId, DateTime startTime, DateTime endTime,
-        string[] subProjects, string sessionCode, int? limit = null, int? offset = null, long? clusterId = null);
+        string[] subProjects, int? limit = null, int? offset = null, long? clusterId = null);
 
     ProjectReportExt UserGroupResourceUsageReport(long groupId, DateTime startTime, DateTime endTime,
-        string[] subProjects, string sessionCode, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null);
+        string[] subProjects, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null);
 
     IEnumerable<ProjectAggregatedReportExt> AggregatedUserGroupResourceUsageReport(DateTime startTime, DateTime endTime,
-        string sessionCode, int? limit = null, int? offset = null, long? clusterId = null, long? userId = null);
+        int? limit = null, int? offset = null, long? clusterId = null, long? userId = null);
 
-    ProjectExtendedReportExt ResourceUsageReportForJob(long jobId, string sessionCode);
-    IEnumerable<JobStateAggregationReportExt> GetJobsStateAgregationReport(string sessionCode);
-    IEnumerable<ProjectDetailedReportExt> JobsDetailedReport(string[] subProjects, DateTime? timeFrom, DateTime? timeTo, string sessionCode,
+    ProjectExtendedReportExt ResourceUsageReportForJob(long jobId);
+    IEnumerable<JobStateAggregationReportExt> GetJobsStateAgregationReport();
+    IEnumerable<ProjectDetailedReportExt> JobsDetailedReport(string[] subProjects, DateTime? timeFrom, DateTime? timeTo,
         int? limit = null, int? offset = null, long? clusterId = null, long? userId = null);
 }

@@ -10,7 +10,7 @@ namespace HEAppE.RestApiModels.ClusterInformation;
 /// </summary>
 [DataContract(Name = "GetCommandTemplateParametersNameModele")]
 [Description("Model for retrieving command template parameter names")]
-public class GetCommandTemplateParametersNameModel : SessionCodeModel
+public class GetCommandTemplateParametersNameModel
 {
     /// <summary>
     /// Command template id

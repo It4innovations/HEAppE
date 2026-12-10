@@ -9,7 +9,7 @@ namespace HEAppE.RestApiModels.UserAndLimitationManagement;
 /// </summary>
 [DataContract(Name = "GetCurrentUsageAndLimitationsForCurrentUserModel")]
 [Description("Model for retrieving current usage and limitations for current user")]
-public class GetCurrentUsageAndLimitationsForCurrentUserModel : SessionCodeModel
+public class GetCurrentUsageAndLimitationsForCurrentUserModel
 {
     public override string ToString()
     {

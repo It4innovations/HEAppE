@@ -11,7 +11,7 @@ namespace HEAppE.RestApiModels.Management;
 /// </summary>
 [DataContract(Name = "CreateClusterModel")]
 [Description("Create cluster model")]
-public class CreateClusterModel : SessionCodeModel
+public class CreateClusterModel
 {
     /// <summary>
     /// Name

@@ -8,7 +8,7 @@ namespace HEAppE.RestApiModels.AbstractModels;
 /// Subbmited job info model
 /// </summary>
 [Description("Subbmited job info model")]
-public abstract class SubmittedJobInfoModel : SessionCodeModel
+public abstract class SubmittedJobInfoModel
 {
     /// <summary>
     /// Subbmited job info id
@@ -27,7 +27,6 @@ public class SubmittedJobInfoModelValidator : AbstractValidator<SubmittedJobInfo
 {
     public SubmittedJobInfoModelValidator()
     {
-        Include(new SessionCodeModelValidator());
         RuleFor(x => x.SubmittedJobInfoId).GreaterThan(0);
     }
 }
