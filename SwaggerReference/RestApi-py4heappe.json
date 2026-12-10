@@ -2,7 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "py4heappe API",
-    "version": "v6.7.6"
+    "version": "v6.7.7"
   },
   "paths": {
     "/heappe/ClusterInformation/ListAvailableClusters": {
@@ -16309,10 +16309,16 @@
             "description": "Email",
             "nullable": true
           },
+          "IdpSub": {
+            "type": "string",
+            "description": "Identity Provider subject (OIDC sub) the account is linked to",
+            "nullable": true
+          },
           "IdpSid": {
             "type": "string",
-            "description": "Identity Provider Subject ID (e.g. Keycloak / OIDC SID)",
-            "nullable": true
+            "description": "Deprecated, use IdpSub. Carries the same value.",
+            "nullable": true,
+            "deprecated": true
           }
         },
         "additionalProperties": false

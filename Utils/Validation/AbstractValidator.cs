@@ -135,7 +135,7 @@ public abstract class AbstractValidator
     /// <returns></returns>
     protected static bool IsSessionCode(string text)
     {
-        return Regex.IsMatch(text, @"^[0-z]{8}-[0-z]{4}-[0-z]{4}-[0-z]{4}-[0-z]{12}$", RegexOptions.Compiled);
+        return !string.IsNullOrEmpty(text) && System.Guid.TryParseExact(text, "D", out _);
     }
 
 

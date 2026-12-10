@@ -174,7 +174,7 @@ public class JobSpecification : CommonJobProperties
                 Project = Project != null ? new { Project.Id, Project.Name, Project.AccountingString } : null,
                 WalltimeLimit,
                 WaitingLimit,
-                Submitter = Submitter != null ? new { Submitter.Id, Submitter.Username, Submitter.IdpSid } : null,
+                Submitter = Submitter != null ? new { Submitter.Id, Submitter.Username, Submitter.IdpSub } : null,
                 SubmitterGroup = SubmitterGroup != null ? new { SubmitterGroup.Id, SubmitterGroup.Name } : null,
                 Cluster = Cluster != null ? new { Cluster.Id, Cluster.Name, Cluster.SchedulerType, Cluster.ConnectionProtocol } : null,
                 FileTransferMethod = FileTransferMethod != null ? new { FileTransferMethod.Id, FileTransferMethod.ServerHostname, FileTransferMethod.Protocol } : null,

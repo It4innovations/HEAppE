@@ -274,7 +274,8 @@ namespace HEAppE.RestApi.Logging
                 context.Items.TryGetValue("UserId", out var userId) && userId is long id ? id : 0,
                 context.Items.TryGetValue("UserName", out var userName) ? userName as string : null,
                 context.Items.TryGetValue("UserEmail", out var userEmail) ? userEmail as string : null,
-                context.Items.TryGetValue("UserSub", out var userSub) ? userSub as string : null);
+                context.Items.TryGetValue("UserSub", out var userSub) ? userSub as string : null,
+                context.Items.TryGetValue("UserSid", out var userSid) ? userSid as string : null);
             if (context.Items.TryGetValue("JobId", out var jobId) && jobId is long jid)
                 LoggingUtils.AddJobIdToLogThreadContext(jid);
 

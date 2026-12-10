@@ -199,7 +199,7 @@ public class HyperQueueTaskAdapter : ISchedulerTaskAdapter
             if (!System.Text.RegularExpressions.Regex.IsMatch(variable.Name, @"^[a-zA-Z_][a-zA-Z0-9_]*$"))
                 throw new ArgumentException($"Invalid environment variable name: {variable.Name}");
 
-            var escapedValue = "\"" + variable.Value.Replace("\\", "\\\\").Replace("\"", "\\\"") + "\"";
+            var escapedValue = SchedulerDataConvertor.EscapeEnvironmentValueForDoubleQuotes(variable.Value);
             _taskBuilder.Append($" --env {variable.Name}={escapedValue}");
         }
     }

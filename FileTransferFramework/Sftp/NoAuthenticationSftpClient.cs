@@ -1,4 +1,5 @@
-﻿using System.Diagnostics;
+﻿using HEAppE.HpcConnectionFramework.SystemConnectors.SSH;
+using System.Diagnostics;
 using HEAppE.Exceptions.Internal;
 using HEAppE.FileTransferFramework.Sftp.Commands;
 using Microsoft.Extensions.Logging;
@@ -67,8 +68,8 @@ public class NoAuthenticationSftpClient : SftpClient
             proc.StartInfo.ArgumentList.Add("-P");
             proc.StartInfo.ArgumentList.Add(_port.ToString());
             proc.StartInfo.ArgumentList.Add("-q");
-            proc.StartInfo.ArgumentList.Add("-o");
-            proc.StartInfo.ArgumentList.Add("StrictHostKeyChecking=no");
+            foreach (var hostKeyOption in SshHostKeyVerifier.GetOpenSshHostKeyOptions())
+                proc.StartInfo.ArgumentList.Add(hostKeyOption);
             proc.StartInfo.ArgumentList.Add($"{_userName}@{_masterNodeName}");
             proc.StartInfo.UseShellExecute = false;
             proc.StartInfo.RedirectStandardInput = true;

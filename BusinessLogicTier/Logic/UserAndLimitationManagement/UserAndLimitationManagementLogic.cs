@@ -35,6 +35,7 @@ using HEAppE.Services.UserOrg;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Caching.Memory;
 using HEAppE.Utils;
+using HEAppE.Utils.Security;
 using SshCaAPI;
 
 
@@ -547,7 +548,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         }
     }
 
-    public async Task<AdaptorUser> HandleTokenAsApiKeyAuthenticationAsync(LexisCredentials lexisCredentials)
+    public async Task<AdaptorUser> HandleTokenAsApiKeyAuthenticationAsync(LexisCredentials lexisCredentials, string verifiedSub = null)
     {
         try
         {
@@ -571,7 +572,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             }
 
             _logger.LogDebug($"LEXIS AAI: User \"{username}\" wants to authenticate to the system.");
-            return await GetOrRegisterLexisCredentialsAsync(result);
+            return await GetOrRegisterLexisCredentialsAsync(result, verifiedSub);
         }
         catch (HttpRequestException )
         {
@@ -582,12 +583,31 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     
 
     /// <summary>
+    ///     Checks an account that was matched to an external identity by username or e-mail only.
+    ///     With <see cref="UserRoleSourceConfiguration.StrictIdentityLinking" /> a local account or an account
+    ///     bound to another subject is refused; otherwise it is used as before and a warning is logged.
+    /// </summary>
+    private void EnsureExternalIdentityMayLink(AdaptorUser user, string source, string matchedBy, bool localAccountOnly = false)
+    {
+        var allowed = localAccountOnly ? user.UserType != AdaptorUserType.Default : ExternalIdentityLinker.CanLink(user);
+        if (allowed) return;
+
+        if (UserRoleSourceConfiguration.StrictIdentityLinking)
+        {
+            _logger.LogWarning($"{source}: external identity matches account Id '{user.Id}', which cannot be linked to it.");
+            throw new AuthenticationTypeException("ExternalIdentityConflict", matchedBy);
+        }
+
+        _logger.LogWarning($"{source}: external identity matched account Id '{user.Id}', a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
+    }
+
+    /// <summary>
     ///     Get existing or create new HEAppE user, from the OpenId credentials.
     ///     Roles are synchronised to the DB only when they differ from the current state,
     ///     eliminating row-lock contention under concurrent bearer-token requests.
     ///     Uses a lean async DB query (groups + project only, no clusters/templates/users).
     /// </summary>
-    private async Task<AdaptorUser> GetOrRegisterLexisCredentialsAsync(UserInfoExtendedModel lexisUser)
+    private async Task<AdaptorUser> GetOrRegisterLexisCredentialsAsync(UserInfoExtendedModel lexisUser, string verifiedSub = null)
     {
         var lexisProjects = (lexisUser.SystemRoles ?? Enumerable.Empty<UserSystemRoleExtendedModel>())
             .Where(w => !string.IsNullOrEmpty(w.ProjectShortName))
@@ -612,30 +632,38 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             throw new AuthenticationTypeException("MissingEmailInUserInfoFromUserOrg");
         }
 
-        var idpSid = !string.IsNullOrEmpty(lexisUser.KeycloakSid)
+        var userOrgSubject = !string.IsNullOrEmpty(lexisUser.KeycloakSid)
             ? lexisUser.KeycloakSid
             : (lexisUser.Id != Guid.Empty
                 ? lexisUser.Id.ToString()
                 : lexisUser.SystemRoles?.FirstOrDefault(r => !string.IsNullOrEmpty(r.IdpUserId))?.IdpUserId);
-        AdaptorUser user = !string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString()
-            ? await _unitOfWork.AdaptorUserRepository.GetByIdpSidIgnoreQueryFiltersAsync(idpSid)
-            : null;
-        
+
+        // The sub of an introspected token is the primary key. The subject reported by UserOrg stays as a
+        // fallback so that accounts linked before this change, and flows without introspection, keep working.
+        bool hasVerifiedSub = ExternalIdentityLinker.HasSubject(verifiedSub);
+        AdaptorUser user = await ExternalIdentityLinker.FindUserBySubjectsAsync(
+            verifiedSub, userOrgSubject, _unitOfWork, _logger, "UserOrg:");
+
+        // Subject stored on new accounts and on accounts that have none yet
+        var idpSub = hasVerifiedSub ? verifiedSub : userOrgSubject;
+
         string username = lexisUser.UserName;
         if (string.IsNullOrEmpty(username))
         {
-            username = idpSid;
+            username = !string.IsNullOrEmpty(userOrgSubject) ? userOrgSubject : idpSub;
         }
 
         if (user is null)
         {
-            // Fallback to match by email (non-breaking transition for existing accounts)
+            // Fallback to match by email (non-breaking transition for existing accounts). In strict mode only
+            // accounts that are external and not yet bound to another subject may be linked this way.
             user = await _unitOfWork.AdaptorUserRepository.GetByEmailIgnoreQueryFiltersAsync(lexisUser.Email);
+            if (user != null) EnsureExternalIdentityMayLink(user, "UserOrg", lexisUser.Email);
             if (user != null)
             {
-                if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+                if (!string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
                 {
-                    user.IdpSid = idpSid;
+                    user.IdpSub = idpSub;
                 }
                 user = UpdateUser(user, user.Username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
             }
@@ -644,26 +672,27 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                 try 
                 {
                     user = CreateUser(username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
-                    if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+                    if (!string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
                     {
-                        user.IdpSid = idpSid;
+                        user.IdpSub = idpSub;
                         _unitOfWork.AdaptorUserRepository.Update(user);
                         _unitOfWork.Save();
                     }
                 }
                 catch (Exception)
                 {
-                    user = !string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString()
-                        ? await _unitOfWork.AdaptorUserRepository.GetByIdpSidIgnoreQueryFiltersAsync(idpSid)
+                    user = !string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString()
+                        ? await _unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(idpSub)
                         : null;
                     if (user is null)
                     {
                         user = await _unitOfWork.AdaptorUserRepository.GetByEmailIgnoreQueryFiltersAsync(lexisUser.Email);
                         if (user is null) throw;
+                        EnsureExternalIdentityMayLink(user, "UserOrg", lexisUser.Email);
                         
-                        if (!string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+                        if (!string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
                         {
-                            user.IdpSid = idpSid;
+                            user.IdpSub = idpSub;
                         }
                         user = UpdateUser(user, user.Username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
                     }
@@ -673,10 +702,10 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         else
         {
             user = UpdateUser(user, user.Username, lexisUser.Email, changedTime, AdaptorUserType.Lexis);
-            if ((string.IsNullOrEmpty(user.IdpSid) || user.IdpSid == Guid.Empty.ToString()) &&
-                !string.IsNullOrEmpty(idpSid) && idpSid != Guid.Empty.ToString())
+            if ((string.IsNullOrEmpty(user.IdpSub) || user.IdpSub == Guid.Empty.ToString()) &&
+                !string.IsNullOrEmpty(idpSub) && idpSub != Guid.Empty.ToString())
             {
-                user.IdpSid = idpSid;
+                user.IdpSub = idpSub;
                 user.ModifiedAt = changedTime;
                 _unitOfWork.AdaptorUserRepository.Update(user);
                 _unitOfWork.Save();
@@ -762,6 +791,9 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     {
         var changedTime = DateTime.UtcNow;
         var user = _unitOfWork.AdaptorUserRepository.GetByName(openIdUser.UserName);
+        // In strict mode a local account is never taken over by an external identity with the same username
+        if (user is not null && user.UserType == AdaptorUserType.Default)
+            EnsureExternalIdentityMayLink(user, "OpenId", openIdUser.UserName, localAccountOnly: true);
     
         if (user is null)
         {
@@ -893,19 +925,20 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
     {
         var user = GetActiveUser(credentials.Username);
 
-        var inputBytes = Encoding.UTF8.GetBytes(credentials.Password);
-        var saltBytes = Encoding.UTF8.GetBytes(user.CreatedAt.ToString("yyyy-MM-dd HH:mm:ss"));
-        var cipherBytes = inputBytes.Concat(saltBytes).ToArray();
-
-        var hashBytes = SHA512.HashData(cipherBytes);
-        StringBuilder sb = new();
-        for (var i = 0; i < hashBytes.Length; i++) _ = sb.Append(hashBytes[i].ToString("X2"));
-        var hash = sb.ToString();
-
-        if (hash != user.Password)
+        if (!PasswordHasher.Verify(credentials.Password, user.Password, PasswordHasher.LegacySalt(user.CreatedAt), out var needsRehash))
         {
             _logger.LogWarning($"Password mismatch for {user.Username}.");
             throw new InvalidAuthenticationCredentialsException("WrongCredentials", user.Username);
+        }
+
+        if (needsRehash)
+        {
+            user.Password = PasswordHasher.Hash(credentials.Password);
+            user.ModifiedAt = DateTime.UtcNow;
+            _unitOfWork.AdaptorUserRepository.Update(user);
+            _unitOfWork.Save();
+            EvictUserCache(user);
+            _logger.LogInformation($"Password hash of user Id '{user.Id}' upgraded to PBKDF2.");
         }
         return CreateSessionCode(user).UniqueCode;
     }

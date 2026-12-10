@@ -1,4 +1,5 @@
 using System.Linq;
+using System.Text.RegularExpressions;
 using HEAppE.ExtModels.JobManagement.Models;
 using HEAppE.RestApiModels.JobManagement;
 using HEAppE.ExtModels.JobManagement.Models;
@@ -78,7 +79,7 @@ public class JobManagementValidator : AbstractValidator
         ValidateSessionCode(model.SessionCode);
 
         // Validate the path specifically
-        var pathValidation = new PathValidator(model.Path).Validate();
+        var pathValidation = new PathValidator(model.Path, mustBeRelative: true).Validate();
         if (!pathValidation.IsValid) _messageBuilder.AppendLine(pathValidation.Message);
 
         return _messageBuilder.ToString();
@@ -219,6 +220,9 @@ public class JobManagementValidator : AbstractValidator
         if (job.WalltimeLimit is < 0)
             _messageBuilder.AppendLine("WalltimeLimit must be unsigned number");
 
+        if (!string.IsNullOrEmpty(job.Reservation) && !RemotePathGuard.IsSafeSchedulerReservation(job.Reservation))
+            _messageBuilder.AppendLine("Reservation contains illegal characters.");
+
         // Contact info validation
         if (!string.IsNullOrEmpty(job.NotificationEmail))
         {
@@ -243,6 +247,7 @@ public class JobManagementValidator : AbstractValidator
             {
                 if (string.IsNullOrEmpty(variable.Name))
                     _messageBuilder.AppendLine($"Environment variable's name for the job cannot be empty. ({variable.Name}={variable.Value})");
+                ValidateEnvironmentVariable(variable.Name, variable.Value);
             }
         }
 
@@ -378,6 +383,8 @@ public class JobManagementValidator : AbstractValidator
 
         // Cluster Subdirectory
         ValidateStringAttribute(task.ClusterTaskSubdirectory, "Cluster task subdirectory", task.Name, 50, checkPathChars: false, isMandatory: false);
+        if (task.ClusterTaskSubdirectory is "." or ".." || (task.ClusterTaskSubdirectory?.Contains(' ') ?? false))
+            _messageBuilder.AppendLine($"Cluster task subdirectory for task \"{task.Name}\" must be a plain directory name.");
 
         // Required Nodes
         if (task.RequiredNodes != null)
@@ -408,11 +415,20 @@ public class JobManagementValidator : AbstractValidator
             {
                 if (string.IsNullOrEmpty(variable.Name))
                     _messageBuilder.AppendLine($"Environment variable's name for task \"{task.Name}\" cannot be empty. ({variable.Name} = {variable.Value})");
+                ValidateEnvironmentVariable(variable.Name, variable.Value);
             }
         }
     }
 
     // --- Helper Methods to Reduce Duplication ---
+
+    private void ValidateEnvironmentVariable(string name, string value)
+    {
+        if (!string.IsNullOrEmpty(name) && !Regex.IsMatch(name, @"^[a-zA-Z_][a-zA-Z0-9_]*$"))
+            _messageBuilder.AppendLine($"Environment variable name \"{name}\" is not valid.");
+        if (!string.IsNullOrEmpty(value) && (value.Contains('`') || value.Contains("$(") || value.Any(char.IsControl)))
+            _messageBuilder.AppendLine($"Environment variable \"{name}\" must not contain command substitution or control characters.");
+    }
 
     /// <summary>
     /// Helper to validate session code using the SessionCodeValidator.

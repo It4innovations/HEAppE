@@ -35,7 +35,9 @@ public class MiddlewareContextSettings
             {
                 builder.MultipleActiveResultSets = true;
             }
-            if (!builder.TrustServerCertificate)
+            // Default to trusting the server certificate (self-signed SQL Server in Docker) only when the
+            // connection string does not say otherwise; an explicit "TrustServerCertificate=False" is kept.
+            if (!System.Text.RegularExpressions.Regex.IsMatch(connectionString, @"Trust\s*Server\s*Certificate\s*=", System.Text.RegularExpressions.RegexOptions.IgnoreCase))
             {
                 builder.TrustServerCertificate = true;
             }

@@ -252,7 +252,7 @@ public class SshConnector : IPoolableAdapter
         };
 
         var client = new SshClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -284,7 +284,7 @@ public class SshConnector : IPoolableAdapter
             proxyPassword,
             new PasswordAuthenticationMethod(username, password));
         var client = new SshClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -304,7 +304,7 @@ public class SshConnector : IPoolableAdapter
             foreach (var prompt in e.Prompts) prompt.Response = password;
         };
         var client = new SshClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -350,7 +350,7 @@ public class SshConnector : IPoolableAdapter
             foreach (var prompt in e.Prompts) prompt.Response = password;
         };
         var client = new SshClient(connectionInfo);
-        client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+        client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
         return client;
     }
 
@@ -391,7 +391,7 @@ public class SshConnector : IPoolableAdapter
             };
 
             var client = new SshClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (SshClientArgumentException)
@@ -480,7 +480,7 @@ public class SshConnector : IPoolableAdapter
             };
 
             var client = new SshClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)
@@ -572,7 +572,7 @@ public class SshConnector : IPoolableAdapter
             };
 
             var client = new SshClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)
@@ -635,7 +635,7 @@ public class SshConnector : IPoolableAdapter
             };
 
             var client = new SshClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (SshClientArgumentException)
@@ -680,7 +680,7 @@ public class SshConnector : IPoolableAdapter
             };
 
             var client = new SshClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)
@@ -725,7 +725,7 @@ public class SshConnector : IPoolableAdapter
                 new PrivateKeyAuthenticationMethod(username, new PrivateKeyFile(stream, privateKeyPassword)));
 
             var client = new SshClient(connectionInfo);
-            client.HostKeyReceived += (sender, e) => { e.CanTrust = true; };
+            client.HostKeyReceived += SshHostKeyVerifier.OnHostKeyReceived;
             return client;
         }
         catch (Exception e)

@@ -47,9 +47,12 @@ public class UserOrgUserRoleSourceProvider : IUserRoleSourceProvider
         var userLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(
             unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, logger);
 
+        // The principal is only set after successful token introspection, so its sub is verified.
+        var verifiedSub = claimsPrincipal?.FindFirst("sub")?.Value;
+
         return await userLogic.HandleTokenAsApiKeyAuthenticationAsync(new LexisCredentials
         {
             OpenIdLexisAccessToken = rawToken
-        });
+        }, verifiedSub);
     }
 }

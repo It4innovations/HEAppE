@@ -27,5 +27,6 @@ public enum ClusterCustomConfigurationKeysExt
     ClientId = 15,
     ClientSecret = 16,
     ClusterName = 17,
-    SlurmGpuRequestStyle = 18
+    SlurmGpuRequestStyle = 18,
+    ClusterScriptsRepositoryCommit = 19
 }

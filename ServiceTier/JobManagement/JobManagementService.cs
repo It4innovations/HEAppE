@@ -21,6 +21,7 @@ using HEAppE.ExtModels.JobManagement.Models;
 using HEAppE.Services.Expirio;
 using HEAppE.Services.UserOrg;
 using HEAppE.ServiceTier.UserAndLimitationManagement;
+using HEAppE.Utils.Validation;
 using Microsoft.Extensions.Caching.Memory;
 using Microsoft.Extensions.Logging;
 using Microsoft.EntityFrameworkCore;
@@ -739,9 +740,17 @@ public class JobManagementService : IJobManagementService
             (jobInfo, clusterProject) = await jobLogic.PrepareCopyJobDataToTempAsync(createdJobInfoId, loggedUser);
         } // unitOfWork is disposed here!
 
+        if (!RemotePathGuard.IsSafeRelativePath(path))
+            throw new InputValidationException("NotAllowedPath", path);
+        var normalizedPath = RemotePathGuard.NormalizeRelativePath(path);
+
+        // The temp directory is identified by the caller's session code (as before), but its name on the
+        // cluster is only derived from it, so no client input reaches the shell command or the file system
+        var tempDirectoryName = RemotePathGuard.BuildTempDirectoryName(loggedUser.Id, sessionCode);
+
         await SchedulerFactory.GetInstance(jobInfo.Specification.Cluster.SchedulerType)
             .CreateScheduler(jobInfo.Specification.Cluster, jobInfo.Project, _sshCertificateAuthorityService, adaptorUserId: loggedUser.Id, _expirioService, _expirioToken, _logger)
-            .CopyJobDataToTempAsync(jobInfo, clusterProject.ScratchStoragePath, sessionCode, path, _httpContextKeys.Context.SshCaToken, _expirioToken);
+            .CopyJobDataToTempAsync(jobInfo, clusterProject.ScratchStoragePath, tempDirectoryName, normalizedPath, _httpContextKeys.Context.SshCaToken, _expirioToken);
     }
 
     public async Task CopyJobDataFromTempAsync(long createdJobInfoId, string sessionCode, string tempSessionCode)
@@ -760,9 +769,12 @@ public class JobManagementService : IJobManagementService
             (jobInfo, clusterProject) = await jobLogic.PrepareCopyJobDataFromTempAsync(createdJobInfoId, loggedUser);
         } // unitOfWork is disposed here!
 
+        // Same derivation as in CopyJobDataToTempAsync: the temp session code selects the directory
+        var tempDirectoryName = RemotePathGuard.BuildTempDirectoryName(loggedUser.Id, tempSessionCode);
+
         await SchedulerFactory.GetInstance(jobInfo.Specification.Cluster.SchedulerType)
             .CreateScheduler(jobInfo.Specification.Cluster, jobInfo.Project, _sshCertificateAuthorityService, adaptorUserId: loggedUser.Id, _expirioService, _expirioToken, _logger)
-            .CopyJobDataFromTempAsync(jobInfo, clusterProject.ScratchStoragePath, tempSessionCode, _httpContextKeys.Context.SshCaToken, _expirioToken);
+            .CopyJobDataFromTempAsync(jobInfo, clusterProject.ScratchStoragePath, tempDirectoryName, _httpContextKeys.Context.SshCaToken, _expirioToken);
     }
 
     public async Task<IEnumerable<string>> AllocatedNodesIPsAsync(long submittedTaskInfoId, string sessionCode)
