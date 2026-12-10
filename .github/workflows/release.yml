@@ -225,3 +225,15 @@ jobs:
             ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/datastagingapi:${{ needs.prepare-release.outputs.tag_name }}
             ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/datastagingapi:${{ needs.prepare-release.outputs.version }}
             ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/datastagingapi:${{ needs.prepare-release.outputs.version }}-${{ steps.meta.outputs.short_sha }}
+
+      - name: Build & Publish Vault Bootstrapper Image
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
+        with:
+          context: ./HashiCorpVaultScripts/K8SVersion
+          file: ./HashiCorpVaultScripts/K8SVersion/Dockerfile
+          push: ${{ steps.meta.outputs.push }}
+          tags: |
+            ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/vault-bootstrapper:latest
+            ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/vault-bootstrapper:${{ needs.prepare-release.outputs.tag_name }}
+            ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/vault-bootstrapper:${{ needs.prepare-release.outputs.version }}
+            ghcr.io/${{ needs.prepare-release.outputs.image_owner }}/vault-bootstrapper:${{ needs.prepare-release.outputs.version }}-${{ steps.meta.outputs.short_sha }}

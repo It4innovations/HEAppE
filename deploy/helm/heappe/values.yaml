@@ -556,8 +556,8 @@ vault:
     #
     enabled: true
     image:
-      repository: "ghcr.io/jarovo/vault-bootstrapper"
-      tag: "0.1.0-dev"
+      repository: "ghcr.io/it4innovations/vault-bootstrapper"
+      tag: ""  # defaults to Chart.appVersion
 
   global:
     openshift: true
