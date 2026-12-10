@@ -37,13 +37,13 @@ spec:
             - name: SA_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ .Release.Name }}-mssql
+                  name: {{ .Values.mssql.existingSecret | default (include "heappe.mssql.fullname" .) }}
                   key: mssql-root-password
           command:
             - sh
             - -c
             - |
-              until /opt/mssql-tools/bin/sqlcmd -S {{ .Release.Name }}-mssql,1433 -U sa -P "$SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1; do
+              until /opt/mssql-tools/bin/sqlcmd -S {{ include "heappe.mssql.fullname" . }},1433 -U sa -P "$SA_PASSWORD" -Q "SELECT 1" >/dev/null 2>&1; do
                 echo "waiting for mssql..."; sleep 5
               done
         - name: seed
@@ -79,7 +79,7 @@ spec:
             - name: DB_PASSWORD
               valueFrom:
                 secretKeyRef:
-                  name: {{ include "heappe.fullname" . }}-mssql
+                  name: {{ .Values.mssql.existingSecret | default (include "heappe.mssql.fullname" .) }}
                   key: mssql-root-password
 
             - name: ConnectionStrings__MiddlewareContext

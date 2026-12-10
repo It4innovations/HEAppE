@@ -507,40 +507,57 @@ datastaging:
 # Microsoft SQL Server
 # =============================================================================
 mssql:
-  rbac:
-    create: false
-    
-  volumePermissions:
-    enabled: false
+  # -- Deploy a single-instance Microsoft SQL Server alongside HEAppE.
+  # When disabled, provide a Service and a Secret (key "mssql-root-password")
+  # named "<release fullname>-mssql" yourself.
+  enabled: true
 
-  primary:
-    podSecurityContext:
-      enabled: true
-      fsGroup: 1000850000
-    containerSecurityContext:
-      runAsUser: 1000850000
-      enabled: true
-      runAsNonRoot: true
-      allowPrivilegeEscalation: false
-      seccompProfile:
-        type: RuntimeDefault
+  image:
+    repository: mcr.microsoft.com/mssql/server
+    tag: "2022-latest"
+    pullPolicy: IfNotPresent
 
-      # https://github.com/microsoft/mssql-docker/issues/769#issuecomment-1370324908
-      capabilities:
-        drop:
-        - ALL
-        add:
-        - NET_BIND_SERVICE
+  # -- Must be "Y" to accept the Microsoft SQL Server EULA
+  acceptEula: "Y"
+  # -- SQL Server edition (MSSQL_PID)
+  edition: Express
 
-    resources:
-      requests:
-        memory: 512Mi
-        cpu: 500m
-      limits:
-        memory: 4Gi
-        cpu: 500m
+  # -- SA password. Leave empty to generate a random one on first install
+  # (kept across upgrades). Ignored when existingSecret is set.
+  saPassword: ""
+  # -- Name of an existing Secret holding the SA password under "mssql-root-password"
+  existingSecret: ""
 
-    runInitContainerAsUser: 0
+  persistence:
+    size: 8Gi
+    # -- Storage class; empty uses the cluster default
+    storageClass: ""
+
+  podSecurityContext:
+    fsGroup: 1000850000
+
+  containerSecurityContext:
+    runAsUser: 1000850000
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    seccompProfile:
+      type: RuntimeDefault
+    # https://github.com/microsoft/mssql-docker/issues/769#issuecomment-1370324908
+    capabilities:
+      drop:
+      - ALL
+      add:
+      - NET_BIND_SERVICE
+
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 500m
+    limits:
+      memory: 4Gi
+      cpu: 500m
+
+  nodeSelector: {}
 
 # =============================================================================
 # Hashicorp Vault

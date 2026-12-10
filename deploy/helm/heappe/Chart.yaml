@@ -18,10 +18,6 @@ keywords:
   - hpc-as-a-service
   - supercomputing
 dependencies:
-  - name: mssql
-    version: 1.10.4-rc.3
-    repository: https://gitlab.com/api/v4/projects/86790799/packages/helm/mssql
-
   - name: vault
     version: 0.34.1
     repository: https://helm.releases.hashicorp.com
