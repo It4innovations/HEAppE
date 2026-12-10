@@ -84,10 +84,10 @@ public class AdminSubmittedJobInfoExt
     public double? TotalAllocatedTime { get; set; }
 
     /// <summary>
-    /// Submitter details (AdaptorUser identity: Id, Username, Email, IdpSid)
+    /// Submitter details (AdaptorUser identity: Id, Username, Email, IdpSub)
     /// </summary>
     [DataMember(Name = "Submitter")]
-    [Description("Submitter details (AdaptorUser identity: Id, Username, Email, IdpSid)")]
+    [Description("Submitter details (AdaptorUser identity: Id, Username, Email, IdpSub)")]
     public AdminSubmitterInfoExt Submitter { get; set; }
 
     /// <summary>

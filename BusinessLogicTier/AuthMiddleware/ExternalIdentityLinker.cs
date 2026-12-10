@@ -24,7 +24,7 @@ public static class ExternalIdentityLinker
     ///     In strict mode throws when the username belongs to an account that this identity must not use.
     /// </summary>
     public static async Task<AdaptorUser?> FindUserAsync(
-        string? idpSid,
+        string? idpSub,
         string username,
         string? email,
         bool emailVerified,
@@ -33,9 +33,9 @@ public static class ExternalIdentityLinker
         ILogger logger,
         string logPrefix)
     {
-        if (HasSubject(idpSid))
+        if (HasSubject(idpSub))
         {
-            var user = await unitOfWork.AdaptorUserRepository.GetByIdpSidIgnoreQueryFiltersAsync(idpSid);
+            var user = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(idpSub);
             if (user != null) return user;
         }
         else if (strict)
@@ -56,11 +56,11 @@ public static class ExternalIdentityLinker
             if (CanLink(byName)) return byName;
             if (strict)
             {
-                logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSid)}' belongs to account Id '{byName.Id}', which cannot be linked to it.");
+                logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSub)}' belongs to account Id '{byName.Id}', which cannot be linked to it.");
                 throw new AuthenticationTypeException("ExternalIdentityConflict", username);
             }
 
-            logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSid)}' matched account Id '{byName.Id}', a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
+            logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSub)}' matched account Id '{byName.Id}', a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
             return byName;
         }
 
@@ -71,13 +71,45 @@ public static class ExternalIdentityLinker
         if (byEmail == null || CanLink(byEmail)) return byEmail;
         if (strict) return null;
 
-        logger.LogWarning($"{logPrefix} E-mail of IdP sub '{LogSanitizer.Sanitize(idpSid)}' matched account Id '{byEmail.Id}', a local account or an account bound to another subject; StrictIdentityLinking would not use it.");
+        logger.LogWarning($"{logPrefix} E-mail of IdP sub '{LogSanitizer.Sanitize(idpSub)}' matched account Id '{byEmail.Id}', a local account or an account bound to another subject; StrictIdentityLinking would not use it.");
         return byEmail;
     }
 
-    public static bool HasSubject(string? idpSid)
+    /// <summary>
+    ///     Finds the account of a user reported by an external directory (UserOrg). The sub of an introspected
+    ///     token is matched first; the subject reported by the directory is only a fallback for accounts linked
+    ///     before the token sub became the key and for flows without introspection.
+    /// </summary>
+    /// <param name="verifiedSub">Sub of a token that passed introspection, or null. Never an unverified value.</param>
+    /// <param name="directorySubject">Subject of the user as reported by the external directory.</param>
+    public static async Task<AdaptorUser?> FindUserBySubjectsAsync(
+        string? verifiedSub,
+        string? directorySubject,
+        IUnitOfWork unitOfWork,
+        ILogger logger,
+        string logPrefix)
     {
-        return !string.IsNullOrWhiteSpace(idpSid) && idpSid != Guid.Empty.ToString();
+        bool hasVerifiedSub = HasSubject(verifiedSub);
+        if (hasVerifiedSub)
+        {
+            var bySub = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(verifiedSub);
+            if (bySub != null) return bySub;
+        }
+
+        if (!HasSubject(directorySubject) || directorySubject == verifiedSub) return null;
+
+        var byDirectorySubject = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(directorySubject);
+        if (byDirectorySubject != null && hasVerifiedSub)
+        {
+            logger.LogWarning($"{logPrefix} Account Id '{byDirectorySubject.Id}' is linked to subject '{LogSanitizer.Sanitize(directorySubject)}' reported by the directory, which differs from the token sub '{LogSanitizer.Sanitize(verifiedSub)}'; the stored subject is kept.");
+        }
+
+        return byDirectorySubject;
+    }
+
+    public static bool HasSubject(string? idpSub)
+    {
+        return !string.IsNullOrWhiteSpace(idpSub) && idpSub != Guid.Empty.ToString();
     }
 
     /// <summary>
@@ -86,6 +118,6 @@ public static class ExternalIdentityLinker
     /// </summary>
     public static bool CanLink(AdaptorUser user)
     {
-        return string.IsNullOrEmpty(user.IdpSid) && user.UserType != AdaptorUserType.Default;
+        return string.IsNullOrEmpty(user.IdpSub) && user.UserType != AdaptorUserType.Default;
     }
 }

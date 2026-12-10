@@ -237,7 +237,10 @@ public static class JobManagementConverts
                 Id = jobInfo.Submitter.Id,
                 Username = jobInfo.Submitter.Username,
                 Email = jobInfo.Submitter.Email,
-                IdpSid = jobInfo.Submitter.IdpSid
+                IdpSub = jobInfo.Submitter.IdpSub,
+#pragma warning disable CS0618 // deprecated alias kept for existing clients
+                IdpSid = jobInfo.Submitter.IdpSub
+#pragma warning restore CS0618
             },
             SubmitterGroup = jobInfo.Specification?.SubmitterGroup?.Name,
             ClusterUsername = jobInfo.Specification?.ClusterUser?.Username,

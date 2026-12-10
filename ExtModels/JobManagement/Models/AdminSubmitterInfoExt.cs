@@ -1,3 +1,4 @@
+using System;
 using System.ComponentModel;
 using System.Runtime.Serialization;
 
@@ -32,14 +33,22 @@ public class AdminSubmitterInfoExt
     public string Email { get; set; }
 
     /// <summary>
-    /// Identity Provider Subject ID (e.g. Keycloak / OIDC SID)
+    /// Identity Provider subject (OIDC sub) the account is linked to
+    /// </summary>
+    [DataMember(Name = "IdpSub")]
+    [Description("Identity Provider subject (OIDC sub) the account is linked to")]
+    public string IdpSub { get; set; }
+
+    /// <summary>
+    /// Deprecated, use IdpSub. Carries the same value.
     /// </summary>
     [DataMember(Name = "IdpSid")]
-    [Description("Identity Provider Subject ID (e.g. Keycloak / OIDC SID)")]
+    [Description("Deprecated, use IdpSub. Carries the same value.")]
+    [Obsolete("Use IdpSub.")]
     public string IdpSid { get; set; }
 
     public override string ToString()
     {
-        return $"AdminSubmitterInfoExt(id={Id}; username={Username}; email={Email}; idpSid={IdpSid})";
+        return $"AdminSubmitterInfoExt(id={Id}; username={Username}; email={Email}; idpSub={IdpSub})";
     }
 }

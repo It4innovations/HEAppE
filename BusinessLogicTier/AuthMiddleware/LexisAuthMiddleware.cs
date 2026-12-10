@@ -56,7 +56,8 @@ public class LexisAuthMiddleware
                 keys.Context.AdaptorUserId,
                 keys.Context.UserName,
                 keys.Context.Email,
-                keys.Context.CurrentUser?.IdpSid ?? keys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value);
+                keys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value ?? keys.Context.CurrentUser?.IdpSub,
+                keys.Context.ClaimsPrincipal?.FindFirst("sid")?.Value);
         }
 
         string authHeader = context.Request.Headers["Authorization"].FirstOrDefault();
@@ -93,7 +94,8 @@ public class LexisAuthMiddleware
                 keys.Context.AdaptorUserId,
                 keys.Context.UserName,
                 keys.Context.Email,
-                keys.Context.CurrentUser?.IdpSid ?? keys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value);
+                keys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value ?? keys.Context.CurrentUser?.IdpSub,
+                keys.Context.ClaimsPrincipal?.FindFirst("sid")?.Value);
         }
         else if (LexisAuthenticationConfiguration.UseBearerAuth && isBearer)
         {
@@ -131,7 +133,8 @@ public class LexisAuthMiddleware
                     keys.Context.AdaptorUserId,
                     keys.Context.UserName,
                     keys.Context.Email,
-                    keys.Context.CurrentUser?.IdpSid ?? keys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value);
+                    keys.Context.ClaimsPrincipal?.FindFirst("sub")?.Value ?? keys.Context.CurrentUser?.IdpSub,
+                keys.Context.ClaimsPrincipal?.FindFirst("sid")?.Value);
             }
             catch (Exception ex)
             {

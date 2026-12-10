@@ -53,16 +53,18 @@ public class LexisTokenExchangeMiddleware
                 var contextKeysService = context.RequestServices.GetRequiredService<IHttpContextKeys>();
                 contextKeysService.Context.LEXISToken = incomingToken;
 
-                var offlineSub = GetOfflineSub(incomingToken);
+                var offlineSub = GetOfflineClaim(incomingToken, "sub");
+                var offlineSid = GetOfflineClaim(incomingToken, "sid");
                 if (!string.IsNullOrEmpty(offlineSub))
                 {
-                    HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(0, null, null, $"{offlineSub} (offline)");
+                    HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(0, null, null, $"{offlineSub}(offline)",
+                        string.IsNullOrEmpty(offlineSid) ? null : $"{offlineSid}(offline)");
                     _logger.LogDebug("LexisTokenExchangeMiddleware: Offline (unverified) token sub: {Sub}", offlineSub);
                 }
                 else if (!string.IsNullOrEmpty(incomingToken))
                 {
                     var tokenFingerprint = ComputeSha256(incomingToken)[..12];
-                    HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(0, null, null, $"token_fp:{tokenFingerprint} (offline, non-jwt)");
+                    HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(0, null, null, $"token_fp:{tokenFingerprint}(offline,non-jwt)");
                     _logger.LogDebug("LexisTokenExchangeMiddleware: Incoming Bearer token has no readable JWT sub; fingerprint: {Fingerprint}", tokenFingerprint);
                 }
 
@@ -267,7 +269,7 @@ public class LexisTokenExchangeMiddleware
         return Convert.ToHexString(bytes);
     }
 
-    private static string? GetOfflineSub(string? token)
+    private static string? GetOfflineClaim(string? token, string claimType)
     {
         if (string.IsNullOrWhiteSpace(token)) return null;
         try
@@ -276,7 +278,7 @@ public class LexisTokenExchangeMiddleware
             if (handler.CanReadToken(token))
             {
                 var jwt = handler.ReadJwtToken(token);
-                return jwt.Claims.FirstOrDefault(c => c.Type == "sub")?.Value;
+                return jwt.Claims.FirstOrDefault(c => c.Type == claimType)?.Value;
             }
         }
         catch

@@ -15,6 +15,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Configuration:** New optional settings, all off by default: `SshClientSettings:HostKeyFingerprints` / `RequireHostKeyPinning`, `UserRoleSource:StrictIdentityLinking`, DataStaging `AllowedClientNetworks`, compose `HOST_BIND_ADDRESS` (default `0.0.0.0`, `127.0.0.1` recommended).
 - **Temp Copy:** Temp directory name is derived from the session code instead of containing it; API unchanged.
 - **Tunnels:** Target must be a node allocated to the task (IP, node name or FQDN) where the scheduler reports allocated nodes.
+- **Log Format:** Every log line (including system events, anonymous requests and the rate limit log) carries the token claims as `sub:<value> sid:<value>`, `-` when not known; JSON log has `userSid`. Replaces the unlabelled sub column and `ANONYMOUS` placeholder.
+- **UserOrg Identity Linking:** When the token passed introspection, the account is matched by its `sub` first; the subject reported by UserOrg and e-mail remain as fallback, so existing accounts and flows without introspection are unaffected.
+- **Identity:** `AdaptorUser.IdpSid` renamed to `IdpSub` in code (database column unchanged). `ListDetailedJobsForAdmin` returns `Submitter.IdpSub`; `Submitter.IdpSid` is deprecated and carries the same value.
 
 ### Fixed
 - **Temp Copy:** Swapped arguments in QScheduler and HyperQueue adapters.

@@ -37,20 +37,20 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
             ClaimTypes.Name, "preferred_username", "username");
         var email = ResolveClaimValue(claims, OpenIdClaimsConfiguration.EmailClaim,
             ClaimTypes.Email, "email");
-        var idpSid = ResolveClaimValue(claims, "sub", ClaimTypes.NameIdentifier);
+        var idpSub = ResolveClaimValue(claims, "sub", ClaimTypes.NameIdentifier);
 
         if (string.IsNullOrWhiteSpace(username))
         {
             if (!string.IsNullOrWhiteSpace(email))
                 username = email;
-            else if (!string.IsNullOrWhiteSpace(idpSid))
-                username = idpSid;
+            else if (!string.IsNullOrWhiteSpace(idpSub))
+                username = idpSub;
             else
                 throw new AuthenticationTypeException("InvalidToken");
         }
 
         var emailVerified = string.Equals(ResolveClaimValue(claims, "email_verified"), "true", StringComparison.OrdinalIgnoreCase);
-        var user = await GetOrRegisterUserAsync(username, email, emailVerified, idpSid, unitOfWork, logger);
+        var user = await GetOrRegisterUserAsync(username, email, emailVerified, idpSub, unitOfWork, logger);
 
         if (user.IsBlocked)
         {
@@ -99,28 +99,28 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
         string username,
         string? email,
         bool emailVerified,
-        string? idpSid,
+        string? idpSub,
         IUnitOfWork unitOfWork,
         ILogger logger)
     {
         DateTime now = DateTime.UtcNow;
-        var user = await ExternalIdentityLinker.FindUserAsync(idpSid, username, email, emailVerified,
+        var user = await ExternalIdentityLinker.FindUserAsync(idpSub, username, email, emailVerified,
             UserRoleSourceConfiguration.StrictIdentityLinking, unitOfWork, logger, "[OpenIdClaimsProvider]");
 
         if (user == null)
         {
             if (!OpenIdClaimsConfiguration.AutoCreateUser)
             {
-                logger.LogWarning($"[OpenIdClaimsProvider] User with IdP sub '{LogSanitizer.Sanitize(idpSid)}' does not exist and AutoCreateUser is false.");
+                logger.LogWarning($"[OpenIdClaimsProvider] User with IdP sub '{LogSanitizer.Sanitize(idpSub)}' does not exist and AutoCreateUser is false.");
                 throw new AuthenticationTypeException("UserNotRegisteredInHEAppE", username);
             }
 
-            logger.LogInformation($"[OpenIdClaimsProvider] Creating new AdaptorUser account for IdP sub '{LogSanitizer.Sanitize(idpSid)}'.");
+            logger.LogInformation($"[OpenIdClaimsProvider] Creating new AdaptorUser account for IdP sub '{LogSanitizer.Sanitize(idpSub)}'.");
             user = new AdaptorUser
             {
                 Username = username,
                 Email = email ?? string.Empty,
-                IdpSid = idpSid,
+                IdpSub = idpSub,
                 CreatedAt = now,
                 ModifiedAt = null,
                 UserType = AdaptorUserType.OpenId,
@@ -134,9 +134,9 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
         else
         {
             bool modified = false;
-            if (!string.IsNullOrEmpty(idpSid) && user.IdpSid != idpSid)
+            if (!string.IsNullOrEmpty(idpSub) && user.IdpSub != idpSub)
             {
-                user.IdpSid = idpSid;
+                user.IdpSub = idpSub;
                 modified = true;
             }
             if (!string.IsNullOrEmpty(email) && !string.Equals(user.Email, email, StringComparison.OrdinalIgnoreCase))

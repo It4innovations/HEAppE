@@ -27,7 +27,8 @@ namespace HEAppE.DomainObjects.UserAndLimitationManagement
         public string Email { get; set; }
 
         [StringLength(250)]
-        public string? IdpSid { get; set; }
+        [Column("IdpSid")]
+        public string? IdpSub { get; set; }
         public bool Synchronize { get; set; }
 
         public bool IsDeleted { get; set; } = false;
@@ -52,9 +53,9 @@ namespace HEAppE.DomainObjects.UserAndLimitationManagement
             {
                 return Username;
             }
-            if (!string.IsNullOrEmpty(this.IdpSid))
+            if (!string.IsNullOrEmpty(this.IdpSub))
             {
-                return IdpSid;
+                return IdpSub;
             }
             return Id.ToString();
         }
@@ -92,7 +93,7 @@ namespace HEAppE.DomainObjects.UserAndLimitationManagement
 
         public override string ToString()
         {
-            return string.Format("AdaptorUser: Id={0}, Username={1}, IdpSid={2}", Id, Username, IdpSid);
+            return string.Format("AdaptorUser: Id={0}, Username={1}, IdpSub={2}", Id, Username, IdpSub);
         }
     }
 }
