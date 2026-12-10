@@ -1,0 +1,205 @@
+# HEAppE Helm Chart
+
+Deploys the HEAppE Middleware to Kubernetes / OpenShift: the REST API, the
+DataStaging API, a Microsoft SQL Server database, HashiCorp Vault and, optionally,
+OpenTelemetry Collector with Jaeger.
+
+> The chart has been developed and tested on OpenShift. It creates an OpenShift
+> `Route` unconditionally, so it does not install on a plain Kubernetes cluster
+> without removing or replacing that template. See [Known limitations](#known-limitations).
+
+## Components and image sources
+
+Everything maintained by the HEAppE team is published from this repository to
+`ghcr.io/it4innovations`. Third-party software is pulled from its vendor.
+
+| Component | Image / chart | Source |
+|---|---|---|
+| HEAppE REST API | `ghcr.io/it4innovations/heappe` | this repository |
+| DataStaging API | `ghcr.io/it4innovations/datastagingapi` | this repository |
+| Vault bootstrapper | `ghcr.io/it4innovations/vault-bootstrapper` | this repository (`HashiCorpVaultScripts/K8SVersion`) |
+| HEAppE chart | `oci://ghcr.io/it4innovations/charts/heappe` | this repository (`deploy/helm/heappe`) |
+| SQL Server | `mcr.microsoft.com/mssql/server` | Microsoft |
+| SQL tools (init container) | `mcr.microsoft.com/mssql-tools` | Microsoft |
+| Vault, Vault Agent | `registry.connect.redhat.com/hashicorp/vault` | HashiCorp (Red Hat certified) |
+| Vault chart (dependency) | `https://helm.releases.hashicorp.com` | HashiCorp |
+| OpenTelemetry Collector | `otel/opentelemetry-collector-contrib` | OpenTelemetry |
+| Jaeger | `cr.jaegertracing.io/jaegertracing/jaeger` | Jaeger |
+
+Images of the three HEAppE components default to the chart `appVersion`, so a
+chart of version `X.Y.Z` deploys HEAppE `X.Y.Z`.
+
+## Prerequisites
+
+- OpenShift 4.x (or Kubernetes with the `route.openshift.io/v1` API available)
+- Helm 3.8 or newer (OCI registry support)
+- A default `StorageClass`, or one set explicitly in the values
+- A Secret with the OIDC client used for token introspection. The API pod does
+  not start without it:
+
+  ```bash
+  kubectl create secret generic <release>-oidc -n <namespace> \
+    --from-literal=ClientId=<client-id> \
+    --from-literal=ClientSecret=<client-secret>
+  ```
+
+  The Secret name is `<fullname>-oidc`, where `<fullname>` is the release name
+  when it contains `heappe`, otherwise `<release>-heappe`.
+
+## Installation
+
+### From the published chart
+
+```bash
+helm install heappe oci://ghcr.io/it4innovations/charts/heappe \
+  --version <version> \
+  --namespace heappe --create-namespace \
+  --set api.route.host=heappe.apps.example.com
+```
+
+### From the sources
+
+```bash
+helm dependency update deploy/helm/heappe
+helm install heappe deploy/helm/heappe \
+  --namespace heappe --create-namespace \
+  --set api.route.host=heappe.apps.example.com
+```
+
+Prefer a values file over `--set` for anything beyond a quick test:
+
+```bash
+helm install heappe deploy/helm/heappe -n heappe -f my-values.yaml
+```
+
+## First login
+
+The chart creates a local `admin` user with the Administrator role. Its password
+is generated randomly on the first install and kept across upgrades:
+
+```bash
+kubectl get secret <release>-admin -n <namespace> -o jsonpath='{.data.password}' | base64 -d
+```
+
+The generated seed contains only the admin user, its group and the user roles.
+Clusters, projects and command templates are added afterwards through the
+Management API.
+
+## Configuration
+
+The full list of options with comments is in [values.yaml](values.yaml). The most
+relevant ones:
+
+| Key | Default | Description |
+|---|---|---|
+| `global.imageRegistry` | `""` | Registry prefix for the HEAppE and DataStaging images (for mirrors) |
+| `global.imagePullSecrets` | `[]` | Image pull secrets |
+| `api.image.tag` | chart `appVersion` | HEAppE REST API image tag |
+| `api.route.host` | `heappe-testing.example.tld` | Host name of the OpenShift Route; **must be changed** |
+| `api.containerPort` | `8080` | Port the API listens on inside the pod |
+| `api.appsettings` | see values | HEAppE `appsettings.json` as structured YAML |
+| `api.autoscaling.enabled` | `false` | Horizontal Pod Autoscaler for the API |
+| `datastaging.appSettings` | see values | DataStaging API `appsettings.json` |
+| `mssql.enabled` | `true` | Deploy SQL Server with the chart |
+| `mssql.image.tag` | `2022-latest` | SQL Server image tag |
+| `mssql.edition` | `Express` | SQL Server edition (`MSSQL_PID`) |
+| `mssql.saPassword` | `""` | SA password; empty generates a random one |
+| `mssql.existingSecret` | `""` | Existing Secret with key `mssql-root-password` |
+| `mssql.persistence.size` | `8Gi` | Database volume size |
+| `mssql.persistence.storageClass` | `""` | Storage class; empty uses the cluster default |
+| `vault.vaultBootstrapper.enabled` | `true` | Initialise and auto-unseal Vault (experimental) |
+| `telemetry.enabled` | `false` | Deploy OpenTelemetry Collector and Jaeger |
+
+Secrets such as the OIDC client secret are passed through Kubernetes Secrets and
+environment variables, not through `api.appsettings`, which ends up in a ConfigMap.
+
+### SQL Server
+
+A single SQL Server instance runs as a StatefulSet with one persistent volume.
+By using it you accept the Microsoft SQL Server EULA (`mssql.acceptEula`).
+
+The security context in the default values (`runAsUser`, `fsGroup`) is set for
+one particular OpenShift project. Adjust `mssql.podSecurityContext` and
+`mssql.containerSecurityContext` to the UID range of your namespace, or clear
+them on clusters that assign the UID themselves.
+
+The SA password is stored in the Secret `<fullname>-mssql`:
+
+```bash
+kubectl get secret <release>-mssql -n <namespace> -o jsonpath='{.data.mssql-root-password}' | base64 -d
+```
+
+To use a database managed elsewhere, set `mssql.enabled=false` and provide a
+Service and a Secret named `<fullname>-mssql` (key `mssql-root-password`)
+pointing to it.
+
+### Vault
+
+Vault is deployed through the official HashiCorp chart; a Vault Agent sidecar in
+the API pod provides HEAppE with access to cluster credentials.
+
+The Vault bootstrapper is a small operator that initialises Vault, stores the
+unseal keys and root token in Kubernetes Secrets and unseals Vault after a
+restart. This is convenient for testing, but it keeps the unseal keys next to
+the data they protect and is **not recommended for production**. Disable it with
+`vault.vaultBootstrapper.enabled=false` and initialise and unseal Vault manually
+instead.
+
+### Telemetry
+
+`telemetry.enabled=true` adds an OpenTelemetry Collector and Jaeger and points
+both APIs at the collector.
+
+## Upgrade
+
+```bash
+helm upgrade heappe oci://ghcr.io/it4innovations/charts/heappe \
+  --version <new-version> -n heappe -f my-values.yaml
+```
+
+The generated admin and SA passwords are preserved.
+
+Installations created with a chart version that used the external `mssql`
+subchart need one manual step, because the StatefulSet selector changed and
+Kubernetes does not allow changing it in place. Back up the database, delete the
+old StatefulSet and then upgrade:
+
+```bash
+kubectl delete statefulset <release>-mssql -n <namespace>
+```
+
+The persistent volume claim is not deleted with the StatefulSet. It is reused
+when the release name contains `heappe` (the claim name stays
+`data-<release>-mssql-0`); otherwise a new, empty volume is created and the
+database has to be restored from the backup.
+
+## Uninstall
+
+```bash
+helm uninstall heappe -n heappe
+```
+
+Persistent volume claims of SQL Server and Vault are not removed by Helm. Delete
+them explicitly if the data is no longer needed.
+
+## Releasing
+
+The release workflow (`.github/workflows/release.yml`) reads the version from
+`CHANGELOG.md` and publishes, under that version:
+
+- the `heappe`, `datastagingapi` and `vault-bootstrapper` images
+- this chart, with both `version` and `appVersion` set to the release version
+
+Running the workflow in dry-run mode builds the images and packages the chart
+without pushing anything.
+
+## Known limitations
+
+- The OpenShift `Route` is always created; there is no switch to turn it off.
+  `api.ingress` exists for plain Kubernetes, but the Route template still has to
+  be removed there.
+- The `<fullname>-oidc` Secret is mandatory even when external authentication is
+  not used.
+- The connection string always targets the in-cluster SQL Server Service and the
+  `sa` login.
+- SQL Server runs as a single instance without replication or scheduled backups.
