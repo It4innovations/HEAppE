@@ -19,6 +19,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Seed:** `seed.njson` is optional in Docker mode.
 - **Instance Identifier:** Characters in `InstanceIdentifierPath` that are unsafe for file paths and shell commands (anything except letters, digits, `.`, `_`, `-`, with `/` as separator) are replaced with `_` in cluster paths, e.g. `core|dev` uses the directory `core_dev`; UserOrg, QScheduler, health check and `User-Agent` still get the configured value. Identifiers made of allowed characters are unaffected.
 
+### Security
+- **Token Exchange:** The subject token is introspected before the exchange cache is consulted, on every request, and the per-user cache key is used only for tokens that were validated or come from another exchange target. Previously a token with a forged `sub` could be served another user's cached exchanged token.
+
 ### Fixed
 - **Validation:** Missing `UserScriptPath` or `TaskFileOffsets` no longer causes an unhandled error.
 - **Database Seeding:** An unreachable Vault no longer aborts startup; a warning is logged instead.
