@@ -22,6 +22,13 @@ spec:
           env:
           - name: VAULT_CONFIG_SECRET_NAME
             value: {{ include "heappe.fullname" . }}-vault-config
+          - name: VAULT_UNSEAL_KEY_SECRET_NAME
+            value: {{ include "heappe.vault.fullname" . }}-unseal-key
+          - name: VAULT_UNSEAL_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.vault.vaultBootstrapper.unsealPassword.existingSecret | default (printf "%s-unseal-password" (include "heappe.vault.fullname" .)) }}
+                key: {{ if .Values.vault.vaultBootstrapper.unsealPassword.existingSecret }}{{ .Values.vault.vaultBootstrapper.unsealPassword.existingSecretKey }}{{ else }}password{{ end }}
           command: [ "uv", "run", "--no-cache", "kopf", "run", "--namespace", {{ .Release.Namespace }}, "vault-bootstrapper.py"]
           resources:
             requests:

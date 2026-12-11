@@ -730,13 +730,20 @@ mssql:
 vault:
   vaultBootstrapper:
     #
-    # Experimental feature
-    # Automatically unseal Vault using Kubernetes secrets.
-    # This stores the unseal keys in a Kubernetes secret and uses them to unseal Vault automatically.
-    # Due to the nature of this feature, it is not recommended for production use, as it may compromise
-    # the security of the Vault unseal keys.
+    # Initialises Vault, unseals it after every restart and configures it for HEAppE.
+    # The unseal key is stored in a Kubernetes Secret encrypted with the unseal password below;
+    # no root token is stored. Anyone who can read both the key Secret and the password can
+    # unseal Vault, so restrict access to Secrets in the namespace. Set enabled to false to
+    # initialise and unseal Vault manually.
     #
     enabled: true
+    unsealPassword:
+      # Existing Secret holding the password that protects the unseal key. Empty generates a
+      # random password once and keeps it. Use an existing Secret with Argo CD or
+      # `helm template`, where a generated value cannot be preserved. Losing the password
+      # makes the Vault data unrecoverable.
+      existingSecret: ""
+      existingSecretKey: "password"
     image:
       repository: "ghcr.io/it4innovations/vault-bootstrapper"
       tag: ""  # defaults to Chart.appVersion

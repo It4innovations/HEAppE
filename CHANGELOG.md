@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Helm Chart:** Kubernetes / OpenShift deployment in `deploy/helm/heappe` (REST API, DataStaging API, SQL Server, Vault, optional telemetry); see the chart `README.md`.
-- **Vault Bootstrapper:** Operator that initialises and auto-unseals Vault in Kubernetes (`HashiCorpVaultScripts/K8SVersion`); experimental, not for production.
+- **Vault Bootstrapper:** Operator that initialises, auto-unseals and configures Vault in Kubernetes (`HashiCorpVaultScripts/K8SVersion`); the unseal key is stored encrypted with a separate password and no root token is kept.
 - **Release:** `vault-bootstrapper` image and the Helm chart (`oci://ghcr.io/it4innovations/charts/heappe`) are published with each release.
 - **Tests:** Python REST API end-to-end tests (`Tests/RestApiTests`) with a CI compose stack.
 

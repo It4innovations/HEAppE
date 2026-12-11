@@ -122,7 +122,9 @@ relevant ones:
 | `mssql.existingSecret` | `""` | Existing Secret with key `mssql-root-password` |
 | `mssql.persistence.size` | `8Gi` | Database volume size |
 | `mssql.persistence.storageClass` | `""` | Storage class; empty uses the cluster default |
-| `vault.vaultBootstrapper.enabled` | `true` | Initialise and auto-unseal Vault (experimental) |
+| `vault.vaultBootstrapper.enabled` | `true` | Initialise, auto-unseal and configure Vault |
+| `vault.vaultBootstrapper.unsealPassword.existingSecret` | `""` | Existing Secret with the password protecting the unseal key (generated when empty) |
+| `vault.vaultBootstrapper.unsealPassword.existingSecretKey` | `password` | Key in that Secret |
 | `telemetry.enabled` | `false` | Deploy OpenTelemetry Collector and Jaeger |
 
 Secrets such as the OIDC client secret are passed through Kubernetes Secrets and
@@ -183,17 +185,75 @@ pointing to it.
 Vault is deployed through the official HashiCorp chart; a Vault Agent sidecar in
 the API pod provides HEAppE with access to cluster credentials.
 
-The Vault bootstrapper is a small operator that initialises Vault, stores the
-unseal keys and root token in Kubernetes Secrets and unseals Vault after a
-restart. This is convenient for testing, but it keeps the unseal keys next to
-the data they protect and is **not recommended for production**. Disable it with
-`vault.vaultBootstrapper.enabled=false` and initialise and unseal Vault manually
-instead.
+The Vault bootstrapper is a small operator that initialises Vault, unseals it
+after every restart and configures it for HEAppE (secrets engine, policy and an
+AppRole whose credentials end up in the Secret `<fullname>-vault-config` used by
+the Vault Agent).
+
+- **Unseal key:** stored in the Secret `<fullname>-vault-unseal-key`, encrypted
+  with the unseal password. Without the password the Secret is useless.
+- **Unseal password:** read from `vault.vaultBootstrapper.unsealPassword.existingSecret`.
+  When that is empty the chart generates a random password once and keeps it in
+  the immutable Secret `<fullname>-vault-unseal-password`, which also survives
+  `helm uninstall`. With Argo CD or `helm template` a generated value cannot be
+  preserved, so create the Secret yourself and set `existingSecret`.
+- **Root token:** never stored. The initial one is revoked after initialisation
+  and a temporary one is generated from the unseal key only while Vault is being
+  configured.
+- **Permissions:** the operator can create Secrets and read only the two Secrets
+  it owns.
+
+Back up the unseal password and the unseal key Secret together with the Vault
+volume: **losing either of them makes the Vault data unrecoverable.** Anyone who
+can read both can unseal Vault and generate a root token, so limit who may read
+Secrets in the namespace. For stricter requirements set
+`vault.vaultBootstrapper.enabled=false`, initialise and unseal Vault manually and
+create the `<fullname>-vault-config` Secret (keys `role_id`, `secret_id`) yourself.
 
 ### Telemetry
 
 `telemetry.enabled=true` adds an OpenTelemetry Collector and Jaeger and points
 both APIs at the collector.
+
+## Production checklist
+
+Before the installation:
+
+- Create the Secrets yourself instead of relying on generated values and
+  reference them with `vault.vaultBootstrapper.unsealPassword.existingSecret`,
+  `api.admin.existingSecret` and `mssql.existingSecret`. This is required with
+  Argo CD or `helm template`.
+- Create the `<fullname>-oidc` Secret (see [Prerequisites](#prerequisites)).
+- Replace the `example.com` placeholders and set `api.route.host`.
+- Pin `mssql.image.tag` to a specific SQL Server build instead of `2022-latest`.
+- Adjust `mssql.podSecurityContext` and `mssql.containerSecurityContext` to the
+  UID range of the namespace.
+- Install into a namespace used only by HEAppE.
+
+Access:
+
+- Limit who may read Secrets in the namespace. Whoever can read both the unseal
+  password and the unseal key Secret can unseal Vault, generate a root token and
+  read the cluster credentials stored there.
+- Enable encryption of Secrets at rest on the cluster.
+
+Backups:
+
+- Back up together: the unseal password, the Secret `<fullname>-vault-unseal-key`
+  and the Vault volume. Without the first two the Vault data cannot be recovered.
+- Back up the SQL Server volume (the chart does not schedule backups) and the
+  Secret `<fullname>-vault-config`.
+- Test the restore on a non-production cluster.
+
+After the installation:
+
+- Check the health endpoint of the API; it reports the state of Vault and the
+  database.
+- Restart the Vault pod once and confirm that it is unsealed again within a minute.
+- Do not edit the unseal password: the stored unseal key could no longer be
+  decrypted. The chart has no procedure for rotating it yet.
+
+Deploy to a test cluster first. See also [Known limitations](#known-limitations).
 
 ## Upgrade
 
@@ -202,7 +262,7 @@ helm upgrade heappe oci://ghcr.io/it4innovations/charts/heappe \
   --version <new-version> -n heappe -f my-values.yaml
 ```
 
-The generated admin and SA passwords are preserved.
+The generated admin, SA and Vault unseal passwords are preserved.
 
 Installations created with a chart version that used the external `mssql`
 subchart need one manual step, because the StatefulSet selector changed and
@@ -224,8 +284,18 @@ database has to be restored from the backup.
 helm uninstall heappe -n heappe
 ```
 
-Persistent volume claims of SQL Server and Vault are not removed by Helm. Delete
-them explicitly if the data is no longer needed.
+The following is left in the namespace and has to be deleted explicitly when the
+data is no longer needed:
+
+- persistent volume claims of SQL Server and Vault
+- the Secret `<fullname>-vault-unseal-password` (kept on purpose)
+- the Secrets `<fullname>-vault-unseal-key` and `<fullname>-vault-config`, which
+  are created by the Vault bootstrapper and not managed by Helm
+
+Keep the two unseal Secrets for as long as the Vault volume exists. A new
+installation over an existing Vault volume needs them to unseal Vault; if the
+volume is deleted, delete the unseal key Secret as well, otherwise the
+bootstrapper refuses to initialise the new, empty Vault.
 
 ## Releasing
 
@@ -248,3 +318,11 @@ without pushing anything.
 - The connection string always targets the in-cluster SQL Server Service and the
   `sa` login.
 - SQL Server runs as a single instance without replication or scheduled backups.
+- Vault and the APIs run as single replicas by default; a pod restart means a
+  short outage. Vault high availability is not configured.
+- The Vault Agent talks to Vault over plain HTTP inside the cluster; TLS between
+  them is not configured.
+- The init containers of the API pod use images without a pinned version
+  (`mcr.microsoft.com/mssql-tools:latest`, `alpine`).
+- The chart and the Vault bootstrapper image have not been verified on a
+  production cluster yet.

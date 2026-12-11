@@ -1,3 +1,4 @@
+{{- if .Values.vault.vaultBootstrapper.enabled }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:
@@ -20,9 +21,17 @@ rules:
     resources: ["services"]
     resourceNames: ["{{ include "heappe.vault.fullname" . }}-internal"]
     verbs: ["patch"]
+  # Secrets cannot be restricted by name on create, so creating is allowed for any name while
+  # reading is limited to the two Secrets the operator owns. It cannot read other Secrets.
   - apiGroups: [""]
     resources: ["secrets"]
-    verbs: ["get", "list", "watch", "create", "patch"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - "{{ include "heappe.vault.fullname" . }}-unseal-key"
+      - "{{ include "heappe.fullname" . }}-vault-config"
+    verbs: ["get"]
   - apiGroups: [""]
     resources: ["events"]
     verbs: ["create", "patch"]
@@ -39,3 +48,4 @@ roleRef:
   apiGroup: rbac.authorization.k8s.io
   kind: Role
   name: vault-bootstrapper
+{{- end }}

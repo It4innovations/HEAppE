@@ -6,5 +6,6 @@ requires-python = ">= 3.14"
 dependencies = [
   "kopf",
   "kubernetes",
-  "hvac"
+  "hvac",
+  "cryptography"
 ]
