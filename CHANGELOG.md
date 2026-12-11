@@ -13,6 +13,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Release:** `vault-bootstrapper` image and the Helm chart (`oci://ghcr.io/it4innovations/charts/heappe`) are published with each release.
 - **Tests:** Python REST API end-to-end tests (`Tests/RestApiTests`) with a CI compose stack.
 - **Swagger:** `ApplicationAPISettings:SwaggerDocSettings:Enabled` (default `true`); `false` stops serving the Swagger UI and the OpenAPI documents.
+- **Logging:** `Logging:JsonConsole` (default `false`, `true` in the Helm chart) writes the log of both APIs to the standard output as JSON, one entry per line, for the log collector of a container platform. The JSON log has a `jobId` field.
 
 ### Changed
 - **Container Port:** The REST API container listens on `8080` instead of `80` (override with `PORT`, `ASPNETCORE_HTTP_PORTS` or `ASPNETCORE_URLS`); `docker-compose.yml` is updated, custom compose files and reverse proxies must map to `8080`.

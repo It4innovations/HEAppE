@@ -131,6 +131,7 @@ api:
   appsettings:
     {
       "Logging": {
+        "JsonConsole": true,
         "LogLevel": {
           "Default": "Information",
           "Microsoft": "Warning",
@@ -615,6 +616,7 @@ datastaging:
   # -- appsettings.json for DataStagingAPI
   appSettings:
     Logging:
+      JsonConsole: true
       LogLevel:
         Default: "Information"
         Microsoft: "Warning"

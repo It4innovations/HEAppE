@@ -348,6 +348,13 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddValidatorsFromAssemblyContaining<IAssemblyMarker>(ServiceLifetime.Singleton);
 
 var app = builder.Build();
+
+if (HEAppE.RestApi.Logging.JsonConsoleLogging.IsEnabled(app.Configuration))
+{
+    // Resolving the factory makes the log4net provider load its configuration
+    app.Services.GetRequiredService<ILoggerFactory>();
+    HEAppE.RestApi.Logging.JsonConsoleLogging.Enable();
+}
 LogicFactory.ServiceProvider = app.Services;
 
 if (app.Environment.IsDevelopment()) app.UseDeveloperExceptionPage();

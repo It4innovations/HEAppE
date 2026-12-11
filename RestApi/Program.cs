@@ -8,6 +8,7 @@ using System.Net.Http;
 using System.Reflection;
 using HEAppE.BusinessLogicTier.Configuration;
 using HEAppE.DataAccessTier.UnitOfWork;
+using HEAppE.RestApi.Logging;
 using log4net;
 using MicroKnights.Log4NetHelper;
 using Microsoft.AspNetCore;
@@ -38,6 +39,11 @@ public class Program
             loggerFactory.AddLog4Net(localRunEnv == "Docker"
                 ? "Logging/log4netDocker.config"
                 : "Logging/log4net.config");
+
+            if (JsonConsoleLogging.IsEnabled(host.Services.GetRequiredService<IConfiguration>()))
+            {
+                JsonConsoleLogging.Enable();
+            }
 
             var rawLoggingConnString = host.Services.GetRequiredService<IConfiguration>().GetConnectionString("Logging");
             var loggingConnString = HEAppE.DataAccessTier.MiddlewareContextSettings.NormalizeConnectionString(rawLoggingConnString, defaultMaxPoolSize: 100);
@@ -127,6 +133,20 @@ public class Program
     }
 
     public static IWebHostBuilder CreateWebHostBuilder(string[] args)
+    {
+        var builder = CreateConfiguredWebHostBuilder();
+
+        // With the JSON console log the default console provider would write every entry a second time
+        return builder.ConfigureLogging((hostingContext, logging) =>
+        {
+            if (JsonConsoleLogging.IsEnabled(hostingContext.Configuration))
+            {
+                logging.ClearProviders();
+            }
+        });
+    }
+
+    private static IWebHostBuilder CreateConfiguredWebHostBuilder()
     {
         IWebHostBuilder builder;
         var localRunEnv = Environment.GetEnvironmentVariable("ASPNETCORE_RUNTYPE_ENVIRONMENT");
