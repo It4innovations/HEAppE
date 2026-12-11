@@ -29,7 +29,7 @@ spec:
               secretKeyRef:
                 name: {{ .Values.vault.vaultBootstrapper.unsealPassword.existingSecret | default (printf "%s-unseal-password" (include "heappe.vault.fullname" .)) }}
                 key: {{ if .Values.vault.vaultBootstrapper.unsealPassword.existingSecret }}{{ .Values.vault.vaultBootstrapper.unsealPassword.existingSecretKey }}{{ else }}password{{ end }}
-          command: [ "uv", "run", "--no-cache", "kopf", "run", "--namespace", {{ .Release.Namespace }}, "vault-bootstrapper.py"]
+          command: [ "kopf", "run", "--namespace", {{ .Release.Namespace }}, "vault-bootstrapper.py"]
           resources:
             requests:
               memory: 256Mi
