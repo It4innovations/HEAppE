@@ -538,7 +538,7 @@ api:
           "SubjectTokenSource": "incoming",
           "StoreAs": "expirio",
           "AutoExchange": true,
-          "AutoExchangePhase": "PreAuth"
+          "AutoExchangePhase": "PostAuth"
         }
       ],
       "VaultConnectorSettings": {

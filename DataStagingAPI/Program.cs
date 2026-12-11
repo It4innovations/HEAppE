@@ -182,7 +182,9 @@ builder.Services.AddScoped<IFirecRestTokenService, FirecRestTokenService>();
 
 builder.Services.AddHttpClient("ExpirioClient", conf =>
 {
-    conf.BaseAddress = new Uri(ExpirioSettings.BaseUrl);
+    // Expirio is optional; without a base URL the client is registered but never used.
+    if (!string.IsNullOrWhiteSpace(ExpirioSettings.BaseUrl))
+        conf.BaseAddress = new Uri(ExpirioSettings.BaseUrl);
     conf.Timeout = TimeSpan.FromSeconds(ExpirioSettings.TimeoutSeconds);
     conf.DefaultRequestHeaders.Add("Accept", "application/json");
 })
