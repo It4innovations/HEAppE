@@ -117,10 +117,29 @@ public class LexisAuthMiddleware
                         keys.Context.ExchangedTokens["idp"] = keys.Context.IdpToken;
                     }
 
-                    await tokenExchangeService.ExecuteAutoExchangesAsync(
+                    var postAuthResults = await tokenExchangeService.ExecuteAutoExchangesAsync(
                         "PostAuth",
                         keys.Context.LEXISToken ?? keys.Context.IdpToken ?? token,
                         keys.Context.ExchangedTokens);
+
+                    // A target that is configured must deliver its token; continuing with the
+                    // incoming token instead would hide a broken exchange configuration.
+                    var failedExchange = postAuthResults.Values.FirstOrDefault(r => !r.Success);
+                    if (failedExchange != null)
+                    {
+                        _logger.LogError("AuthMiddleware: PostAuth token exchange failed for target '{Target}'. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Error}",
+                            failedExchange.TargetName, JwtIntrospectionExtensions.GetClientIp(context), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Path), JwtIntrospectionExtensions.SanitizeLogValue(failedExchange.Error));
+
+                        context.Response.ContentType = "application/json";
+                        context.Response.StatusCode = StatusCodes.Status401Unauthorized;
+                        await context.Response.WriteAsJsonAsync(new Microsoft.AspNetCore.Mvc.ProblemDetails
+                        {
+                            Status = StatusCodes.Status401Unauthorized,
+                            Title = $"Token Exchange Failed ({failedExchange.TargetName})",
+                            Detail = failedExchange.Error
+                        });
+                        return;
+                    }
                 }
 
                 await keys.Authorize(sshCaService, userOrgService, expirioService);

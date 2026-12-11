@@ -171,9 +171,27 @@ public static class JwtIntrospectionExtensions
                                         requestContext.Context.LEXISToken ?? requestContext.Context.IdpToken,
                                         requestContext.Context.ExchangedTokens);
 
-                                    foreach (var result in postAuthResults.Where(r => !r.Value.Success))
+                                    // A target that is configured must deliver its token; continuing with the
+                                    // incoming token instead would hide a broken exchange configuration.
+                                    var failedExchange = postAuthResults.Values.FirstOrDefault(r => !r.Success);
+                                    if (failedExchange != null)
                                     {
-                                        log.LogWarning("[Introspection] PostAuth token exchange failed for target '{Target}': {Error}", result.Key, result.Value.Error);
+                                        log.LogError("[Introspection] PostAuth token exchange failed for target '{Target}'. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Error}",
+                                            failedExchange.TargetName, GetClientIp(context.HttpContext), SanitizeLogValue(context.HttpContext.Request.Method), SanitizeLogValue(context.HttpContext.Request.Path), SanitizeLogValue(failedExchange.Error));
+
+                                        var failedResponse = context.HttpContext.Response;
+                                        failedResponse.ContentType = "application/json";
+                                        failedResponse.StatusCode = StatusCodes.Status401Unauthorized;
+                                        await failedResponse.WriteAsJsonAsync(new ProblemDetails
+                                        {
+                                            Status = StatusCodes.Status401Unauthorized,
+                                            Title = $"Token Exchange Failed ({failedExchange.TargetName})",
+                                            Detail = failedExchange.Error
+                                        });
+
+                                        context.HttpContext.Items["AuthErrorHandled"] = true;
+                                        context.Fail($"Token exchange failed for target '{failedExchange.TargetName}'.");
+                                        return;
                                     }
                                 }
                                 catch (Exception ex)
