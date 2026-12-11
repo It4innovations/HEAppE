@@ -313,6 +313,10 @@ The release workflow (`.github/workflows/release.yml`) reads the version from
 Running the workflow in dry-run mode builds the images and packages the chart
 without pushing anything.
 
+`Chart.yaml` and the version in `values.yaml` are kept in step with `CHANGELOG.md` by the
+build of `RestApi`, the same way as `appsettings.example.json`: add the new version heading
+to the changelog, build, and commit the updated files.
+
 ## Known limitations
 
 - The OpenShift `Route` is always created; there is no switch to turn it off.
