@@ -28,7 +28,12 @@ def run_dotnet_list(solution_path: str, args: List[str]) -> Dict[str, Any]:
             return json.loads(stdout[start : end + 1])
         except json.JSONDecodeError:
             pass
-    return {}
+    # No report means the audit did not run. Reporting "nothing found" here would be a false pass.
+    print(
+        f"Error: '{' '.join(cmd)}' produced no JSON report (exit code {proc.returncode}).\n{proc.stderr}",
+        file=sys.stderr,
+    )
+    sys.exit(2)
 
 
 def parse_semver(v: str) -> Tuple[int, int, int]:
@@ -300,7 +305,8 @@ def main() -> None:
             print(f"::warning title=NuGet Package Audit::{msg}")
 
     print("\nPackage check completed.")
-    sys.exit(0)
+    # Deprecated and outdated packages are reported only; a known vulnerability fails the job.
+    sys.exit(1 if vulnerabilities else 0)
 
 
 if __name__ == "__main__":

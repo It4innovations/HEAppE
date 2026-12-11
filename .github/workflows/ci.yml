@@ -17,8 +17,6 @@ on:
 
 permissions:
   contents: read
-  packages: write
-  pull-requests: write
 
 jobs:
   package-audit:
@@ -187,6 +185,9 @@ jobs:
     needs: build-and-test
     runs-on: ubuntu-24.04
     if: (github.ref == 'refs/heads/develop' && github.event_name == 'push') || (github.event_name == 'workflow_dispatch' && inputs.build_dev_images == true)
+    permissions:
+      contents: read
+      packages: write
 
     steps:
       - name: Checkout Code

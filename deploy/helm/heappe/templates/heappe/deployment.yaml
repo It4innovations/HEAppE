@@ -20,6 +20,8 @@ spec:
         {{- include "heappe.labels" . | nindent 8 }}
         {{- include "heappe.api.selectorLabels" . | nindent 8 }}
     spec:
+      # The pod does not call the Kubernetes API, so no ServiceAccount token is mounted.
+      automountServiceAccountToken: false
       {{- with .Values.global.imagePullSecrets }}
       imagePullSecrets:
         {{- toYaml . | nindent 8 }}
