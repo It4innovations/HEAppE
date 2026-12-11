@@ -315,7 +315,9 @@ jobs:
   # 8. Re-scan the stored SBOMs of master and develop against the current vulnerability database
   # Keep the image list in sync with the container image scan (job 3).
   sbom-scheduled-scan:
-    name: Scheduled SBOM Scan (${{ matrix.branch }}, ${{ matrix.image }})
+    # No matrix expression in the name: a skipped job would show it unexpanded. GitHub appends the
+    # matrix values by itself, which is why the matrix holds only the branch and the image.
+    name: Scheduled SBOM Scan
     if: github.event.schedule == '17 * * * *'
     needs: trivy-db
     runs-on: ubuntu-24.04
@@ -324,32 +326,30 @@ jobs:
       matrix:
         branch: [master, develop]
         image: [restapi, datastagingapi, sshagent, vault-init, vault-bootstrapper]
-        include:
-          - image: restapi
-            title: HEAppE RestApi
-            dockerfile: RestApi/Dockerfile
-            context: .
-          - image: datastagingapi
-            title: HEAppE DataStaging API
-            dockerfile: DataStagingAPI/Dockerfile
-            context: .
-          - image: sshagent
-            title: SSH Agent
-            dockerfile: SshAgent/Dockerfile
-            context: .
-          - image: vault-init
-            title: Vault Init & Unseal
-            dockerfile: HashiCorpVaultScripts/DockerVersion/Dockerfile
-            context: .
-          - image: vault-bootstrapper
-            title: Vault Bootstrapper
-            dockerfile: HashiCorpVaultScripts/K8SVersion/Dockerfile
-            context: HashiCorpVaultScripts/K8SVersion
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
         with:
           ref: ${{ matrix.branch }}
+
+      - name: Resolve Image Settings
+        id: image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          case "$IMAGE" in
+            restapi)            TITLE="HEAppE RestApi";         DOCKERFILE=RestApi/Dockerfile;                             CONTEXT=. ;;
+            datastagingapi)     TITLE="HEAppE DataStaging API"; DOCKERFILE=DataStagingAPI/Dockerfile;                      CONTEXT=. ;;
+            sshagent)           TITLE="SSH Agent";              DOCKERFILE=SshAgent/Dockerfile;                            CONTEXT=. ;;
+            vault-init)         TITLE="Vault Init & Unseal";    DOCKERFILE=HashiCorpVaultScripts/DockerVersion/Dockerfile; CONTEXT=. ;;
+            vault-bootstrapper) TITLE="Vault Bootstrapper";     DOCKERFILE=HashiCorpVaultScripts/K8SVersion/Dockerfile;    CONTEXT=HashiCorpVaultScripts/K8SVersion ;;
+            *) echo "::error::No image settings for '$IMAGE'."; exit 1 ;;
+          esac
+          {
+            echo "title=$TITLE"
+            echo "dockerfile=$DOCKERFILE"
+            echo "context=$CONTEXT"
+          } >> "$GITHUB_OUTPUT"
 
       - name: Locate Latest Stored SBOM
         id: sbom
@@ -386,9 +386,9 @@ jobs:
         if: steps.sbom.outputs.found != 'true'
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - name: Build ${{ matrix.title }} Image
+      - name: Build ${{ steps.image.outputs.title }} Image
         if: steps.sbom.outputs.found != 'true'
-        run: docker build -f "${{ matrix.dockerfile }}" -t "heappe-${{ matrix.image }}:scan" "${{ matrix.context }}"
+        run: docker build -f "${{ steps.image.outputs.dockerfile }}" -t "heappe-${{ matrix.image }}:scan" "${{ steps.image.outputs.context }}"
 
       - name: Generate Image SBOM (CycloneDX)
         if: steps.sbom.outputs.found != 'true'
@@ -422,7 +422,7 @@ jobs:
       - name: Publish SBOM Scan Summary to Job Summary
         if: always()
         run: |
-          python3 ci/scripts/format-sarif-summary.py --tool trivy --sarif "trivy-${{ matrix.image }}-results.sarif" --title "Trivy SBOM Scan: ${{ matrix.title }} Image (${{ matrix.branch }})"
+          python3 ci/scripts/format-sarif-summary.py --tool trivy --sarif "trivy-${{ matrix.image }}-results.sarif" --title "Trivy SBOM Scan: ${{ steps.image.outputs.title }} Image (${{ matrix.branch }})"
 
       # Same category as the push scan, so the results replace each other on the branch
       - name: Upload Image SARIF
