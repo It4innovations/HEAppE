@@ -1,0 +1,18 @@
+{{- if .Values.mssql.enabled }}
+apiVersion: v1
+kind: Service
+metadata:
+  name: {{ include "heappe.mssql.fullname" . }}
+  labels:
+    {{- include "heappe.labels" . | nindent 4 }}
+    {{- include "heappe.mssql.selectorLabels" . | nindent 4 }}
+spec:
+  type: ClusterIP
+  ports:
+    - name: mssql
+      port: 1433
+      targetPort: mssql
+      protocol: TCP
+  selector:
+    {{- include "heappe.mssql.selectorLabels" . | nindent 4 }}
+{{- end }}

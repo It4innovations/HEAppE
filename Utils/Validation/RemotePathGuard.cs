@@ -16,6 +16,39 @@ public static class RemotePathGuard
         new(@"^t[0-9a-f]{32}$", RegexOptions.Compiled);
 
     /// <summary>
+    ///     Turns a configured identifier into a relative path that is safe to use as a directory
+    ///     name and inside unquoted shell commands. Path segments are kept; within a segment
+    ///     only ASCII letters, digits, '.', '_' and '-' survive and every other character is
+    ///     replaced with '_'. A leading '-' and the "." / ".." segments are neutralised as well.
+    ///     Values made only of allowed characters are returned unchanged.
+    /// </summary>
+    public static string SanitizeIdentifierPath(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+
+        var segments = value.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var result = new StringBuilder(value.Length);
+        foreach (var segment in segments)
+        {
+            var chars = segment.ToCharArray();
+            for (var i = 0; i < chars.Length; i++)
+            {
+                var c = chars[i];
+                var allowed = c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '_' or '-';
+                if (!allowed) chars[i] = '_';
+            }
+
+            if (chars[0] == '-') chars[0] = '_';
+            if (segment is "." or "..") Array.Fill(chars, '_');
+
+            if (result.Length > 0) result.Append('/');
+            result.Append(chars);
+        }
+
+        return result.ToString();
+    }
+
+    /// <summary>
     ///     True when the path is empty or a relative path that cannot leave its base directory:
     ///     no ".." segment, no control characters, no home-directory or variable expansion prefix.
     /// </summary>

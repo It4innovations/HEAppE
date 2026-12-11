@@ -118,8 +118,38 @@ namespace HEAppE.RestApi
     </Task>
   </UsingTask>
 
+  <UsingTask TaskName="UpdateVersionInHelmChart" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <ParameterGroup>
+      <ChartPath ParameterType="System.String" Required="true" />
+      <Version ParameterType="System.String" Required="true" />
+    </ParameterGroup>
+    <Task>
+      <Using Namespace="System.IO" />
+      <Using Namespace="System.Text.RegularExpressions" />
+      <Code Type="Fragment" Language="cs">
+        <![CDATA[
+          string fileContent = File.ReadAllText(ChartPath, System.Text.Encoding.UTF8);
+          string updated = Regex.Replace(fileContent, "(?m)^(version:[ \t]*).*$", "${1}" + Version);
+          updated = Regex.Replace(updated, "(?m)^(appVersion:[ \t]*).*$", "${1}\"" + Version + "\"");
+          if (updated != fileContent)
+          {
+              File.WriteAllText(ChartPath, updated, new System.Text.UTF8Encoding(false));
+              Log.LogMessage(MessageImportance.High, "[HEAppE] Helm chart updated to " + Version);
+          }
+        ]]>
+      </Code>
+    </Task>
+  </UsingTask>
+
+  <PropertyGroup>
+    <HelmChartDirectory>$(MSBuildThisFileDirectory)../deploy/helm/heappe/</HelmChartDirectory>
+  </PropertyGroup>
+
   <Target Name="UpdateAppSettingsVersion" BeforeTargets="BeforeBuild" Inputs="$(MSBuildThisFileDirectory)../CHANGELOG.md" Outputs="$(MSBuildThisFileDirectory)appsettings.example.json.version.stamp">
     <UpdateVersionInAppSettings AppSettingsPath="$(MSBuildThisFileDirectory)appsettings.example.json" Version="$(HeappeVersion)" />
+    <!-- The Helm chart carries the same version; the files are absent in some build contexts. -->
+    <UpdateVersionInHelmChart Condition="Exists('$(HelmChartDirectory)Chart.yaml')" ChartPath="$(HelmChartDirectory)Chart.yaml" Version="$(HeappeVersion)" />
+    <UpdateVersionInAppSettings Condition="Exists('$(HelmChartDirectory)values.yaml')" AppSettingsPath="$(HelmChartDirectory)values.yaml" Version="$(HeappeVersion)" />
     <Touch Files="$(MSBuildThisFileDirectory)appsettings.example.json.version.stamp" AlwaysCreate="true" />
   </Target>
 </Project>

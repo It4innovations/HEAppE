@@ -32,6 +32,11 @@ public sealed class SwaggerConfiguration
     }
 
     /// <summary>
+    ///     Serve the Swagger UI and the OpenAPI documents. Defaults to true; set to false to hide them.
+    /// </summary>
+    public static bool Enabled { get; set; } = true;
+
+    /// <summary>
     ///     Detailed Job Reporting API Title
     /// </summary>
     public static string DetailedJobReportingTitle { get; set; } = "Detailed Job Reporting";

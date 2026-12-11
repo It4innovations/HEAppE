@@ -5,6 +5,25 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## V6.7.8
+
+### Added
+- **Helm Chart:** Kubernetes / OpenShift deployment in `deploy/helm/heappe` (REST API, DataStaging API, SQL Server, Vault, optional telemetry); see the chart `README.md`.
+- **Vault Bootstrapper:** Operator that initialises, auto-unseals and configures Vault in Kubernetes (`HashiCorpVaultScripts/K8SVersion`); the unseal key is stored encrypted with a separate password and no root token is kept.
+- **Release:** `vault-bootstrapper` image and the Helm chart (`oci://ghcr.io/it4innovations/charts/heappe`) are published with each release.
+- **Tests:** Python REST API end-to-end tests (`Tests/RestApiTests`) with a CI compose stack.
+- **Swagger:** `ApplicationAPISettings:SwaggerDocSettings:Enabled` (default `true`); `false` stops serving the Swagger UI and the OpenAPI documents.
+
+### Changed
+- **Container Port:** The REST API container listens on `8080` instead of `80` (override with `PORT`, `ASPNETCORE_HTTP_PORTS` or `ASPNETCORE_URLS`); `docker-compose.yml` is updated, custom compose files and reverse proxies must map to `8080`.
+- **Images:** Can run under an arbitrary non-root UID (OpenShift); `/sftp` and `/opt/heappe` are world-writable inside the image.
+- **Seed:** `seed.njson` is optional in Docker mode.
+- **Instance Identifier:** Characters in `InstanceIdentifierPath` that are unsafe for file paths and shell commands (anything except letters, digits, `.`, `_`, `-`, with `/` as separator) are replaced with `_` in cluster paths, e.g. `core|dev` uses the directory `core_dev`; UserOrg, QScheduler, health check and `User-Agent` still get the configured value. Identifiers made of allowed characters are unaffected.
+
+### Fixed
+- **Validation:** Missing `UserScriptPath` or `TaskFileOffsets` no longer causes an unhandled error.
+- **Database Seeding:** An unreachable Vault no longer aborts startup; a warning is logged instead.
+
 ## V6.7.7
 
 ### Security

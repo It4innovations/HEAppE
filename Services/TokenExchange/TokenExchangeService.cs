@@ -56,9 +56,25 @@ public class TokenExchangeService : ITokenExchangeService
 
         string? cacheKey = null;
         bool isIntrospectionStrategy = string.Equals(target.Strategy, "Introspection", StringComparison.OrdinalIgnoreCase);
+
+        // A subject token taken from the request is untrusted until it has been validated. A token
+        // produced by another exchange target was obtained by HEAppE itself and is trusted.
+        bool subjectVerified = !string.IsNullOrEmpty(target.SubjectTokenSource) &&
+                               !string.Equals(target.SubjectTokenSource, "incoming", StringComparison.OrdinalIgnoreCase);
+
+        // Introspection always runs before the cache is consulted, so a cached result is never
+        // returned for a token that was not validated in this request.
+        if (target.IntrospectSubjectToken && !isIntrospectionStrategy)
+        {
+            var introspectionFailure = await IntrospectSubjectTokenAsync(target, subjectToken, cancellationToken).ConfigureAwait(false);
+            if (introspectionFailure != null) return introspectionFailure;
+            subjectVerified = true;
+        }
+
+        bool keyedByUser = false;
         if (target.EnableCaching && _memoryCache != null && !isIntrospectionStrategy)
         {
-            cacheKey = BuildCacheKey(target, subjectToken);
+            cacheKey = BuildCacheKey(target, subjectToken, subjectVerified, out keyedByUser);
 
             if (_memoryCache.TryGetValue(cacheKey, out TokenExchangeResult? cachedResult) && cachedResult != null)
             {
@@ -78,17 +94,45 @@ public class TokenExchangeService : ITokenExchangeService
                     return cachedResult.Clone();
                 }
 
-                return await ExecuteExchangeInternalAsync(target, subjectToken, cacheKey, cancellationToken).ConfigureAwait(false);
+                return await ExecuteExchangeInternalAsync(target, subjectToken, cacheKey, keyedByUser, cancellationToken).ConfigureAwait(false);
             }
         }
 
-        return await ExecuteExchangeInternalAsync(target, subjectToken, null, cancellationToken).ConfigureAwait(false);
+        return await ExecuteExchangeInternalAsync(target, subjectToken, null, false, cancellationToken).ConfigureAwait(false);
+    }
+
+    /// <summary>
+    /// Validates the subject token with the Introspection strategy.
+    /// Returns null when the token is active, otherwise the failed result to return to the caller.
+    /// </summary>
+    private async Task<TokenExchangeResult?> IntrospectSubjectTokenAsync(
+        TokenExchangeTargetConfiguration target,
+        string subjectToken,
+        CancellationToken cancellationToken)
+    {
+        string targetName = target.Name;
+        if (!_strategies.TryGetValue("Introspection", out var introspectionStrategy))
+        {
+            _logger.LogError("Strategy 'Introspection' is not registered, cannot introspect subject token for target '{TargetName}'.", targetName);
+            return TokenExchangeResult.Failed(targetName, "Strategy 'Introspection' is not registered.");
+        }
+
+        _logger.LogDebug("Introspecting subject token before exchange for target '{TargetName}'.", targetName);
+        var introspectionResult = await introspectionStrategy.ExchangeAsync(target, subjectToken, cancellationToken).ConfigureAwait(false);
+        if (!introspectionResult.Success)
+        {
+            _logger.LogWarning("Subject token introspection failed for target '{TargetName}': {Error}", targetName, introspectionResult.Error);
+            return TokenExchangeResult.Failed(targetName, $"Subject token introspection failed: {introspectionResult.Error}");
+        }
+
+        return null;
     }
 
     private async Task<TokenExchangeResult> ExecuteExchangeInternalAsync(
         TokenExchangeTargetConfiguration target,
         string subjectToken,
         string? cacheKey,
+        bool keyedByUser,
         CancellationToken cancellationToken)
     {
         string targetName = target.Name;
@@ -98,30 +142,12 @@ public class TokenExchangeService : ITokenExchangeService
             return TokenExchangeResult.Failed(targetName, $"Strategy '{target.Strategy}' is not registered.");
         }
 
-        if (target.IntrospectSubjectToken &&
-            !string.Equals(target.Strategy, "Introspection", StringComparison.OrdinalIgnoreCase))
-        {
-            if (!_strategies.TryGetValue("Introspection", out var introspectionStrategy))
-            {
-                _logger.LogError("Strategy 'Introspection' is not registered, cannot introspect subject token for target '{TargetName}'.", targetName);
-                return TokenExchangeResult.Failed(targetName, "Strategy 'Introspection' is not registered.");
-            }
-
-            _logger.LogDebug("Introspecting subject token before exchange for target '{TargetName}'.", targetName);
-            var introspectionResult = await introspectionStrategy.ExchangeAsync(target, subjectToken, cancellationToken);
-            if (!introspectionResult.Success)
-            {
-                _logger.LogWarning("Subject token introspection failed for target '{TargetName}': {Error}", targetName, introspectionResult.Error);
-                return TokenExchangeResult.Failed(targetName, $"Subject token introspection failed: {introspectionResult.Error}");
-            }
-        }
-
         _logger.LogDebug("Executing token exchange for target '{TargetName}' using strategy '{Strategy}'.", targetName, strategy.StrategyName);
         var result = await strategy.ExchangeAsync(target, subjectToken, cancellationToken);
 
         if (result.Success && !string.IsNullOrEmpty(result.AccessToken) && target.EnableCaching && _memoryCache != null && cacheKey != null)
         {
-            var ttl = CalculateCacheTtl(target, subjectToken, result);
+            var ttl = CalculateCacheTtl(target, subjectToken, result, keyedByUser);
             if (ttl > TimeSpan.FromSeconds(5))
             {
                 _memoryCache.Set(cacheKey, result.Clone(), ttl);
@@ -291,13 +317,20 @@ public class TokenExchangeService : ITokenExchangeService
         }
     }
 
-    private string BuildCacheKey(TokenExchangeTargetConfiguration target, string subjectToken)
+    /// <summary>
+    /// Builds the cache key. The per-user key relies on the 'sub' claim read from the subject token
+    /// without checking its signature, so it is used only when the token is known to be genuine.
+    /// Otherwise the key is the hash of the whole token and only the very same token can hit it.
+    /// </summary>
+    private string BuildCacheKey(TokenExchangeTargetConfiguration target, string subjectToken, bool subjectVerified, out bool keyedByUser)
     {
-        if (target.CacheByUser)
+        keyedByUser = false;
+        if (target.CacheByUser && subjectVerified)
         {
             var userId = GetUserId(subjectToken);
             if (!string.IsNullOrEmpty(userId))
             {
+                keyedByUser = true;
                 return $"token_exchange:{target.Name}:user:{userId}";
             }
         }
@@ -309,7 +342,8 @@ public class TokenExchangeService : ITokenExchangeService
     private TimeSpan CalculateCacheTtl(
         TokenExchangeTargetConfiguration target,
         string subjectToken,
-        TokenExchangeResult result)
+        TokenExchangeResult result,
+        bool keyedByUser)
     {
         if (target.CacheDurationSeconds.HasValue && target.CacheDurationSeconds.Value > 0)
         {
@@ -329,10 +363,10 @@ public class TokenExchangeService : ITokenExchangeService
         DateTime? subjectExp = GetTokenExpiration(subjectToken);
 
         DateTime expirationTime;
-        if (target.CacheByUser && exchangedExp.HasValue)
+        if (keyedByUser && exchangedExp.HasValue)
         {
             // When caching per user identity, the exchanged token is valid until the exchanged token itself expires.
-            // Any incoming request is already validated by the authentication middleware before reaching token exchange.
+            // The per-user key is used only for subject tokens that were validated before the cache lookup.
             expirationTime = exchangedExp.Value;
         }
         else if (subjectExp.HasValue && exchangedExp.HasValue)

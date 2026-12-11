@@ -116,6 +116,13 @@ public class ExceptionMiddleware
         var logLevel = LogLevel.Error;
         switch (exception)
         {
+            case not null when IsIdentityProviderFailure(exception):
+                // The library message names the provider's address; it is logged, not returned.
+                problem.Title = "External Problem (Identity provider)";
+                problem.Detail = "The identity provider is unavailable.";
+                problem.Status = StatusCodes.Status502BadGateway;
+                break;
+
             case InputValidationException:
                 problem.Title = "Validation Problem";
                 problem.Detail = GetExceptionMessage(exception);
@@ -368,7 +375,11 @@ public class ExceptionMiddleware
                 break;
             default:
                 problem.Title = "Problem";
-                problem.Detail = GetExceptionMessage(exception);
+                // Messages of exceptions HEAppE did not raise itself are not written for the caller
+                // and may expose internals; they are logged and replaced in the response.
+                problem.Detail = exception is BaseException
+                    ? GetExceptionMessage(exception)
+                    : "An unexpected error occurred.";
                 break;
         }
 
@@ -439,6 +450,18 @@ public class ExceptionMiddleware
     /// <param name="exception"></param>
     /// <param name="localizationCulture">Optional parameter to change localization culture</param>
     /// <returns></returns>
+    /// <summary>
+    ///     True when the token introspection library failed, e.g. the identity provider's
+    ///     discovery document or introspection endpoint could not be reached.
+    /// </summary>
+    private static bool IsIdentityProviderFailure(Exception exception)
+    {
+        const string introspectionLibrary = "IdentityModel.AspNetCore.OAuth2Introspection";
+        return exception is not BaseException &&
+               (exception.Source == introspectionLibrary ||
+                exception.StackTrace?.Contains(introspectionLibrary, StringComparison.Ordinal) == true);
+    }
+
     private string GetExceptionMessage(Exception exception, CultureInfo localizationCulture = null)
     {
         StringBuilder localizedMessage = new();

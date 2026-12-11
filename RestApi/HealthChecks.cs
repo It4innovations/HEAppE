@@ -60,7 +60,7 @@ public class HEAppEHealth
             IsHealthy = isHealthy,
             Timestamp = timestamp,
             Version = DeploymentInformationsConfiguration.Version,
-            InstanceIdentifier = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath,
+            InstanceIdentifier = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier,
             Component = new HealthExt.HealthComponent_ {
                 Database = new HealthExt.HealthComponent_.Database_ {
                     IsHealthy = databaseIsHealthy
