@@ -55,6 +55,21 @@ public class IntrospectionOrderingTests
         (await response.Content.ReadAsStringAsync()).Should().Contain("Token Exchange Failed (userorg)");
     }
 
+    [Fact]
+    public async Task UnreachableIdentityProvider_Returns502_WithoutItsAddress()
+    {
+        var idp = new FakeIdentityProvider(active: true, reachable: false);
+        var exchange = new RecordingTokenExchangeService();
+
+        var response = await SendAsync(idp, exchange);
+
+        response.StatusCode.Should().Be(HttpStatusCode.BadGateway);
+        var body = await response.Content.ReadAsStringAsync();
+        body.Should().Contain("The identity provider is unavailable.");
+        body.Should().NotContain("idp.test");
+        exchange.Phases.Should().NotContain("PostAuth");
+    }
+
     private static async Task<HttpResponseMessage> SendAsync(FakeIdentityProvider idp, RecordingTokenExchangeService exchange)
     {
         var enabled = JwtTokenIntrospectionConfiguration.IsEnabled;
@@ -93,14 +108,24 @@ public class IntrospectionOrderingTests
     private sealed class FakeIdentityProvider : HttpMessageHandler
     {
         private readonly bool _active;
+        private readonly bool _reachable;
         private int _introspectionCalls;
 
-        public FakeIdentityProvider(bool active) => _active = active;
+        public FakeIdentityProvider(bool active, bool reachable = true)
+        {
+            _active = active;
+            _reachable = reachable;
+        }
 
         public int IntrospectionCalls => _introspectionCalls;
 
         protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken cancellationToken)
         {
+            if (!_reachable)
+            {
+                throw new HttpRequestException($"Name or service not known ({request.RequestUri!.Host}:443)");
+            }
+
             var path = request.RequestUri!.AbsolutePath;
             string body;
             if (path.EndsWith("/.well-known/openid-configuration"))
