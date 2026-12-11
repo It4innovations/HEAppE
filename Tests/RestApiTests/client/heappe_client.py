@@ -140,7 +140,7 @@ class HEAppEClient:
         res.raise_for_status()
         return res.json()
 
-    def create_credential(self, project_id: int, username: str = "xenon", password: str = "javaclient", auth_type: int = 1) -> Dict[str, Any]:
+    def create_credential(self, project_id: int, username: str, password: str, auth_type: int = 1) -> Dict[str, Any]:
         payload = {
             "SessionCode": self.session_code,
             "ProjectId": project_id,
