@@ -110,10 +110,7 @@ public class Startup
             {
                 UserRoleSourceConfiguration.Provider = providerType;
             }
-            if (bool.TryParse(userRoleSourceSection["StrictIdentityLinking"], out var strictIdentityLinking))
-            {
-                UserRoleSourceConfiguration.StrictIdentityLinking = strictIdentityLinking;
-            }
+            UserRoleSourceConfiguration.OnBehalfOfClaim = userRoleSourceSection["OnBehalfOfClaim"] ?? string.Empty;
             userRoleSourceSection.GetSection("OpenIdClaims").Bind(UserRoleSourceConfiguration.OpenIdClaims);
             userRoleSourceSection.GetSection("Database").Bind(UserRoleSourceConfiguration.Database);
         }

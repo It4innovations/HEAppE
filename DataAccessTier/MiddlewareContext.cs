@@ -914,7 +914,7 @@ public class MiddlewareContext : DbContext
                     _logger.LogInformation(vaultData.Id > 0
                         ? $"Vault data for ClusterAuthenticationCredentials with id {clusterProjectCredentialEntity.Id} found. Setting credentials."
                         : $"Vault data for ClusterAuthenticationCredentials with id {(item as ClusterAuthenticationCredentials)!.Id} not found. Creating new credentials.");
-                    var newVaultData = (item as ClusterAuthenticationCredentials)!.ExportVaultData();
+                    var newVaultData = (item as ClusterAuthenticationCredentials)!.ExportVaultData(privateKeyMayBeFilePath: true);
                     await vaultConnector.SetClusterAuthenticationCredentialsAsync(newVaultData);
                 }
 

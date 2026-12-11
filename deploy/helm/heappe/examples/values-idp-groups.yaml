@@ -34,7 +34,9 @@ api:
     ExternalAuthenticationSettings:
       UserRoleSource:
         Provider: "OpenIdClaims"
-        StrictIdentityLinking: true
+        # Claim with the sub of the user when the token is issued on behalf of the user (e.g. for a
+        # personal access token). Honoured only together with AllowedClientIds below.
+        OnBehalfOfClaim: ""
       LexisAuthenticationConfiguration:
         BaseAddress: ""
         CheckCommandTemplatePermissions: false

@@ -93,12 +93,17 @@ public class ClusterAuthenticationCredentials : IdentifiableDbEntity, ISoftDelet
         };
     }
 
-    public ClusterProjectCredentialVaultPart ExportVaultData(bool withPrivateKeyEncode = true)
+    /// <param name="withPrivateKeyEncode">Encode the key material for the vault.</param>
+    /// <param name="privateKeyMayBeFilePath">
+    ///     When true, a private key value that is the path of an existing file is replaced with the content
+    ///     of that file. Only the seeding of the database may use it; a value received through the API is
+    ///     never treated as a path on the server.
+    /// </param>
+    public ClusterProjectCredentialVaultPart ExportVaultData(bool withPrivateKeyEncode = true, bool privateKeyMayBeFilePath = false)
     {
         if (_vaultData.Id != Id) _vaultData = _vaultData with { Id = Id };
 
-        //if PrivateKey is path then cat file and encode
-        if (PrivateKey != null && Path.Exists(PrivateKey)) PrivateKey = File.ReadAllText(PrivateKey);
+        if (privateKeyMayBeFilePath && PrivateKey != null && Path.Exists(PrivateKey)) PrivateKey = File.ReadAllText(PrivateKey);
 
         var base64PK = (PrivateKey == null) ? null :
             Convert.ToBase64String(Encoding.UTF8.GetBytes(PrivateKey.Replace("\r\n", "\n"))); // Replace CRLF with LF

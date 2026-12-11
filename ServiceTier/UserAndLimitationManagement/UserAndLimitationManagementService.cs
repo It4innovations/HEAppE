@@ -196,7 +196,7 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
 
         if (httpContextKeys?.Context?.CurrentUser != null && isSessionCodeEmpty)
         {
-            if (httpContextKeys.Context.CurrentUser.IsBlocked)
+            if (httpContextKeys.Context.CurrentUser.IsBlocked || httpContextKeys.Context.CurrentUser.IsDeleted)
                 throw new UnauthorizedAccessException("Unauthorized");
 
             return httpContextKeys.Context.CurrentUser;
@@ -208,7 +208,7 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
                 throw new UnauthorizedAccessException("Unauthorized");
 
             var userFromContext = authLogic.GetUserById(httpContextKeys.Context.AdaptorUserId);
-            if (userFromContext == null)
+            if (userFromContext == null || userFromContext.IsBlocked || userFromContext.IsDeleted)
                 throw new UnauthorizedAccessException("Unauthorized");
 
             return userFromContext;
@@ -219,7 +219,7 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
             if (httpContextKeys?.Context?.AdaptorUserId > 0)
             {
                 var userFromContext = authLogic.GetUserById(httpContextKeys.Context.AdaptorUserId);
-                if (userFromContext == null)
+                if (userFromContext == null || userFromContext.IsBlocked || userFromContext.IsDeleted)
                     throw new UnauthorizedAccessException("Unauthorized");
 
                 return userFromContext;
@@ -267,10 +267,12 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
         var now = DateTime.UtcNow;
         var groups = loggedUser.AdaptorUserUserGroupRoles
             .Where(r =>
+                !r.IsDeleted &&
                 r.AdaptorUserRole != null &&
                 r.AdaptorUserRole.ContainedRoleTypes != null &&
                 r.AdaptorUserRole.ContainedRoleTypes.Contains(allowedRole) &&
                 r.AdaptorUserGroup != null &&
+                (r.AdaptorUserGroup.Project == null || !r.AdaptorUserGroup.Project.IsDeleted) &&
                 (overrideProjectValidityCheck || (r.AdaptorUserGroup.Project == null || r.AdaptorUserGroup.Project.EndDate >= now))
             ).ToList();
         //check that at least one project is available
@@ -307,8 +309,10 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
 
         var projects = user.AdaptorUserUserGroupRoles
             .Where(role =>
+                !role.IsDeleted &&
                 role.AdaptorUserGroup != null &&
                 role.AdaptorUserGroup.Project != null &&
+                !role.AdaptorUserGroup.Project.IsDeleted &&
                 (overrideProjectValidityCheck || role.AdaptorUserGroup.Project.EndDate > now) &&
                 role.AdaptorUserRole != null &&
                 role.AdaptorUserRole.ContainedRoleTypes != null &&

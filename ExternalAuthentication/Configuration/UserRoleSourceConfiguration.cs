@@ -28,18 +28,20 @@ public class UserRoleSourceConfiguration
     }
 
     /// <summary>
-    /// Strict linking of external (OIDC) identities to HEAppE accounts. When enabled, the token must carry
-    /// a subject (<c>sub</c>), an account found by username or e-mail is used only when it is an external
-    /// account not yet bound to another subject, and e-mail matching requires <c>email_verified</c>.
-    /// Off by default to keep the behaviour of existing deployments (lookup by subject, then username,
-    /// then e-mail); cases that strict mode would refuse are logged as warnings.
+    /// Name of the access token claim that carries the subject (<c>sub</c>) of the user on whose behalf
+    /// the token was issued, for identity providers that put another identity (e.g. of a personal access
+    /// token) into <c>sub</c>. A property of a JSON claim is addressed with a dot, e.g. <c>obo.sub</c>.
+    /// When the claim is present its value is used instead of <c>sub</c> to find the HEAppE account.
+    /// Empty (default) switches the feature off. The claim is honoured only when
+    /// <c>JwtTokenIntrospectionConfiguration:AllowedClientIds</c> is set, because a client that may issue
+    /// such a claim can act as any user.
     /// </summary>
-    public static bool StrictIdentityLinking { get; set; } = false;
+    public static string OnBehalfOfClaim { get; set; } = string.Empty;
 
-    public bool StrictIdentityLinkingInstance
+    public string OnBehalfOfClaimInstance
     {
-        get => StrictIdentityLinking;
-        set => StrictIdentityLinking = value;
+        get => OnBehalfOfClaim;
+        set => OnBehalfOfClaim = value;
     }
 
     public static OpenIdClaimsConfiguration OpenIdClaims { get; set; } = new();

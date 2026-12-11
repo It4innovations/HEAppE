@@ -34,7 +34,8 @@ internal class DefaultCallbackHandler : ISchedulerCallbackHandler
         if (!string.IsNullOrEmpty(masterKey))
         {
             string expectedToken = JobManagementLogic.ComputeHmac(masterKey, candidate.Id.ToString());
-            if (expectedToken == token)
+            if (token != null && System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+                    System.Text.Encoding.UTF8.GetBytes(expectedToken), System.Text.Encoding.UTF8.GetBytes(token)))
             {
                 return true;
             }

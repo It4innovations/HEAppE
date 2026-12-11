@@ -34,7 +34,7 @@ public class ClusterDetailLevelConvertsTests
             Id = 1,
             Name = "Barbora",
             Description = "HPC Cluster Barbora",
-            MasterNodeName = "barbora.it4i.cz",
+            MasterNodeName = "cluster.example.com",
             SchedulerType = SchedulerType.Slurm,
             ConnectionProtocol = ClusterConnectionProtocol.Ssh,
             TimeZone = "UTC",

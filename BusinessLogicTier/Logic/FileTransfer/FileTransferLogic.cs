@@ -227,7 +227,7 @@ public class FileTransferLogic : IFileTransferLogic
         VerifyOwner(jobInfo, loggedUser);
         var cluster = jobInfo.Specification.Cluster;
 
-        if (jobInfo.FileTransferTemporaryKeys.Count() > BusinessLogicConfiguration.GeneratedFileTransferKeyLimitPerJob)
+        if (jobInfo.FileTransferTemporaryKeys.Count() >= BusinessLogicConfiguration.GeneratedFileTransferKeyLimitPerJob)
             throw new FileTransferTemporaryKeyException("SshKeyGenerationLimit");
 
         var publicKey = string.Empty;
@@ -243,8 +243,11 @@ public class FileTransferLogic : IFileTransferLogic
         };
 
         _logger.LogInformation($"Auth type: {jobInfo.Specification.ClusterUser.AuthenticationType}");
+        // The stored key is handed out only when the account belongs to the calling user (one-to-one
+        // mapping). For shared accounts a temporary key is generated below instead.
         if (jobInfo.Specification.ClusterUser.AuthenticationType ==
-            ClusterAuthenticationCredentialsAuthType.PrivateKeyInVaultAndInSshAgent)
+            ClusterAuthenticationCredentialsAuthType.PrivateKeyInVaultAndInSshAgent &&
+            jobInfo.Project?.IsOneToOneMapping == true)
         {
             var credentials =
                 await _unitOfWork.ClusterAuthenticationCredentialsRepository.GetByIdAsync(jobInfo.Specification.ClusterUser.Id);
@@ -317,7 +320,7 @@ public class FileTransferLogic : IFileTransferLogic
         var cluster = jobInfo.Specification.Cluster;
 
         if (jobInfo.Specification.ClusterUser.AuthenticationType is ClusterAuthenticationCredentialsAuthType
-                .PrivateKeyInVaultAndInSshAgent) return;
+                .PrivateKeyInVaultAndInSshAgent && jobInfo.Project?.IsOneToOneMapping == true) return;
 
         var temporaryKey = jobInfo.FileTransferTemporaryKeys.Find(f => f.PublicKey == publicKey);
 

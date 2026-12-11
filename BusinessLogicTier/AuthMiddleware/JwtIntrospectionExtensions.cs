@@ -53,6 +53,21 @@ public static class JwtIntrospectionExtensions
         return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
     }
 
+    /// <summary>
+    ///     True when no client restriction is configured, or the token names an allowed client in its
+    ///     <c>azp</c>, <c>client_id</c> or <c>aud</c> claim.
+    /// </summary>
+    internal static bool IsTokenForAllowedClient(System.Security.Claims.ClaimsPrincipal principal)
+    {
+        var allowed = JwtTokenIntrospectionConfiguration.AllowedClientIds;
+        if (allowed == null || allowed.Count == 0) return true;
+        if (principal == null) return false;
+
+        return principal.Claims.Any(c =>
+            (c.Type == "azp" || c.Type == "client_id" || c.Type == "aud") &&
+            allowed.Contains(c.Value, StringComparer.Ordinal));
+    }
+
     public static IServiceCollection AddSmartAuthentication(this IServiceCollection services, IConfiguration configuration)
     {
         if (true)
@@ -126,6 +141,14 @@ public static class JwtIntrospectionExtensions
                             var sub = context.Principal?.FindFirst("sub")?.Value;
                             var sid = context.Principal?.FindFirst("sid")?.Value;
                             log.LogDebug("[Introspection] Token Validated. Sub: {Sub}", sub);
+
+                            if (!IsTokenForAllowedClient(context.Principal))
+                            {
+                                log.LogWarning("[Introspection] Token of sub {Sub} was not issued for an allowed client (azp/client_id/aud). IP: {ClientIp}",
+                                    SanitizeLogValue(sub), GetClientIp(context.HttpContext));
+                                context.Fail("The token was not issued for this service.");
+                                return;
+                            }
                             HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
                                 0, null, null, sub, sid);
 

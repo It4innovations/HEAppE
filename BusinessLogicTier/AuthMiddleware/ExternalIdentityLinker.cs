@@ -1,123 +1,118 @@
 using System;
+using System.Security.Claims;
+using System.Text.Json;
 using System.Threading.Tasks;
 using HEAppE.DataAccessTier.UnitOfWork;
 using HEAppE.DomainObjects.UserAndLimitationManagement;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Enums;
 using HEAppE.Exceptions.External;
+using HEAppE.ExternalAuthentication.Configuration;
 using HEAppE.Utils;
 using Microsoft.Extensions.Logging;
 
 namespace HEAppE.BusinessLogicTier.AuthMiddleware;
 
 /// <summary>
-///     Finds the HEAppE account for an external (OIDC) identity: by its immutable subject (<c>sub</c>),
-///     then by username, then by e-mail.
-///     In strict mode (<c>UserRoleSource:StrictIdentityLinking</c>) username or e-mail may only link a
-///     pre-provisioned external account that has never been bound to a subject; local (password) accounts
-///     and accounts bound to another subject are never taken over. Without strict mode such matches are
-///     still used, as in previous versions, and a warning is logged.
+///     Links external (OIDC) identities to HEAppE accounts. An account is found only by the subject of the
+///     validated token: the configured on-behalf-of claim (<c>UserRoleSource:OnBehalfOfClaim</c>) when the
+///     token carries it, otherwise <c>sub</c>. Username and e-mail are never used to find an account.
 /// </summary>
 public static class ExternalIdentityLinker
 {
     /// <summary>
-    ///     Returns the linked account, or null when no account exists for this identity and a new one may be created.
-    ///     In strict mode throws when the username belongs to an account that this identity must not use.
+    ///     Returns the account linked to the subject, or null when there is none and a new account may be
+    ///     created. Throws when the token has no subject, or when the username of an unknown subject is
+    ///     already used by another account (it can neither be linked nor registered again).
     /// </summary>
     public static async Task<AdaptorUser?> FindUserAsync(
-        string? idpSub,
-        string username,
-        string? email,
-        bool emailVerified,
-        bool strict,
+        string? subject,
+        string? username,
         IUnitOfWork unitOfWork,
         ILogger logger,
         string logPrefix)
     {
-        if (HasSubject(idpSub))
-        {
-            var user = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(idpSub);
-            if (user != null) return user;
-        }
-        else if (strict)
+        if (!HasSubject(subject))
         {
             logger.LogWarning($"{logPrefix} Token has no subject (sub) claim; refusing to resolve a user.");
             throw new AuthenticationTypeException("InvalidToken");
         }
-        else
-        {
-            logger.LogWarning($"{logPrefix} Token has no subject (sub) claim; the user is resolved by username or e-mail only.");
-        }
+
+        var user = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(subject);
+        if (user != null) return user;
 
         var byName = string.IsNullOrEmpty(username)
             ? null
             : await unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFiltersAsync(username);
-        if (byName != null)
-        {
-            if (CanLink(byName)) return byName;
-            if (strict)
-            {
-                logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSub)}' belongs to account Id '{byName.Id}', which cannot be linked to it.");
-                throw new AuthenticationTypeException("ExternalIdentityConflict", username);
-            }
+        if (byName == null) return null;
 
-            logger.LogWarning($"{logPrefix} Username of IdP sub '{LogSanitizer.Sanitize(idpSub)}' matched account Id '{byName.Id}', a local account or an account bound to another subject; StrictIdentityLinking would refuse this sign-in.");
-            return byName;
-        }
-
-        if (string.IsNullOrEmpty(email)) return null;
-        if (strict && !emailVerified) return null;
-
-        var byEmail = await unitOfWork.AdaptorUserRepository.GetByEmailIgnoreQueryFiltersAsync(email);
-        if (byEmail == null || CanLink(byEmail)) return byEmail;
-        if (strict) return null;
-
-        logger.LogWarning($"{logPrefix} E-mail of IdP sub '{LogSanitizer.Sanitize(idpSub)}' matched account Id '{byEmail.Id}', a local account or an account bound to another subject; StrictIdentityLinking would not use it.");
-        return byEmail;
+        logger.LogWarning($"{logPrefix} No account is linked to IdP sub '{LogSanitizer.Sanitize(subject)}' and its username belongs to account Id '{byName.Id}'; accounts are linked by subject only.");
+        throw new AuthenticationTypeException("ExternalIdentityConflict", username);
     }
 
     /// <summary>
-    ///     Finds the account of a user reported by an external directory (UserOrg). The sub of an introspected
-    ///     token is matched first; the subject reported by the directory is only a fallback for accounts linked
-    ///     before the token sub became the key and for flows without introspection.
+    ///     Returns the subject that identifies the user of a validated token: the value of the configured
+    ///     on-behalf-of claim (<c>UserRoleSource:OnBehalfOfClaim</c>) when the token carries it, otherwise
+    ///     the <c>sub</c> claim. Only a principal produced by token introspection may be passed in.
     /// </summary>
-    /// <param name="verifiedSub">Sub of a token that passed introspection, or null. Never an unverified value.</param>
-    /// <param name="directorySubject">Subject of the user as reported by the external directory.</param>
-    public static async Task<AdaptorUser?> FindUserBySubjectsAsync(
-        string? verifiedSub,
-        string? directorySubject,
-        IUnitOfWork unitOfWork,
-        ILogger logger,
-        string logPrefix)
+    public static string? ResolveSubject(ClaimsPrincipal? principal, ILogger logger, string logPrefix)
     {
-        bool hasVerifiedSub = HasSubject(verifiedSub);
-        if (hasVerifiedSub)
+        var tokenSub = principal?.FindFirst("sub")?.Value
+                       ?? principal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+
+        var claimPath = UserRoleSourceConfiguration.OnBehalfOfClaim;
+        if (principal == null || string.IsNullOrWhiteSpace(claimPath)) return tokenSub;
+
+        var onBehalfOfSub = ReadClaim(principal, claimPath.Trim());
+        if (!HasSubject(onBehalfOfSub)) return tokenSub;
+
+        // Whoever may issue this claim can act as any user, so it is trusted only from the clients
+        // that the operator listed. Without the list the token is refused rather than mapped to
+        // the identity in its sub.
+        var allowedClients = JwtTokenIntrospectionConfiguration.AllowedClientIds;
+        if (allowedClients == null || allowedClients.Count == 0)
         {
-            var bySub = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(verifiedSub);
-            if (bySub != null) return bySub;
+            logger.LogError($"{logPrefix} The token carries the on-behalf-of claim '{LogSanitizer.Sanitize(claimPath)}', but JwtTokenIntrospectionConfiguration:AllowedClientIds is empty; the token is refused.");
+            throw new AuthenticationTypeException("InvalidToken");
         }
 
-        if (!HasSubject(directorySubject) || directorySubject == verifiedSub) return null;
+        logger.LogInformation($"{logPrefix} Token of sub '{LogSanitizer.Sanitize(tokenSub)}' acts on behalf of sub '{LogSanitizer.Sanitize(onBehalfOfSub)}'.");
+        return onBehalfOfSub;
+    }
 
-        var byDirectorySubject = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(directorySubject);
-        if (byDirectorySubject != null && hasVerifiedSub)
+    /// <summary>
+    ///     Reads a claim by name. "name.property" reads a string property of a claim whose value is a JSON object.
+    /// </summary>
+    private static string? ReadClaim(ClaimsPrincipal principal, string claimPath)
+    {
+        var direct = principal.FindFirst(claimPath)?.Value;
+        if (!string.IsNullOrWhiteSpace(direct)) return direct.Trim();
+
+        var separator = claimPath.IndexOf('.');
+        if (separator <= 0 || separator == claimPath.Length - 1) return null;
+
+        var json = principal.FindFirst(claimPath[..separator])?.Value;
+        if (string.IsNullOrWhiteSpace(json)) return null;
+
+        try
         {
-            logger.LogWarning($"{logPrefix} Account Id '{byDirectorySubject.Id}' is linked to subject '{LogSanitizer.Sanitize(directorySubject)}' reported by the directory, which differs from the token sub '{LogSanitizer.Sanitize(verifiedSub)}'; the stored subject is kept.");
-        }
+            using var document = JsonDocument.Parse(json);
+            var element = document.RootElement;
+            foreach (var property in claimPath[(separator + 1)..].Split('.'))
+            {
+                if (element.ValueKind != JsonValueKind.Object || !element.TryGetProperty(property, out element))
+                    return null;
+            }
 
-        return byDirectorySubject;
+            return element.ValueKind == JsonValueKind.String ? element.GetString()?.Trim() : null;
+        }
+        catch (JsonException)
+        {
+            return null;
+        }
     }
 
     public static bool HasSubject(string? idpSub)
     {
         return !string.IsNullOrWhiteSpace(idpSub) && idpSub != Guid.Empty.ToString();
-    }
-
-    /// <summary>
-    ///     True for an external account that was never bound to a subject. Only such accounts may be linked
-    ///     by username or e-mail in strict mode.
-    /// </summary>
-    public static bool CanLink(AdaptorUser user)
-    {
-        return string.IsNullOrEmpty(user.IdpSub) && user.UserType != AdaptorUserType.Default;
     }
 }

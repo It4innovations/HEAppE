@@ -49,7 +49,7 @@ public class AuthenticationLogicTests
                     {
                       "Name": "Karolina",
                       "Description": "Karolina cluster",
-                      "Url": "karolina.it4i.cz",
+                      "Url": "cluster.example.com",
                       "IsPrivate": false,
                       "ClusterType": "HPC",
                       "AllocationUnitCount": 1000,
@@ -77,7 +77,7 @@ public class AuthenticationLogicTests
         resource.ResourceName.Should().Be("ATR-25-4");
         resource.Locations.Should().ContainSingle();
         resource.Locations[0].Name.Should().Be("Karolina");
-        resource.Locations[0].Endpoint.Should().Be("karolina.it4i.cz");
+        resource.Locations[0].Endpoint.Should().Be("cluster.example.com");
         resource.Locations[0].Type.Should().Be("HPC");
     }
 

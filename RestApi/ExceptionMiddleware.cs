@@ -40,7 +40,10 @@ public class ExceptionMiddleware
         _exceptionsLocalizer = exceptionsLocalizer;
         _configuration = configuration;
         var redactingRegex = _configuration["ClusterManagementLogMessageRedactingRegex"];
-        _redactingRegex = new Regex(redactingRegex ?? "a^", RegexOptions.Compiled);
+        // Without a configured pattern the built-in one is used, so that paths and identifiers in
+        // scheduler messages are redacted by default.
+        _redactingRegex = new Regex(string.IsNullOrEmpty(redactingRegex) ? _redactingRegexPattern : redactingRegex,
+            RegexOptions.Compiled, TimeSpan.FromSeconds(2));
     }
 
     #endregion
@@ -504,10 +507,10 @@ public class ExceptionMiddleware
         
         builder.Append(message);
 
-        if (exception.InnerException is not null)
+        // Only the messages of HEAppE exceptions are meant for the client. The text of an inner
+        // framework exception (SQL, file system, network) stays in the log.
+        if (exception.InnerException is BaseException)
             FormatExceptionMessage(exception.InnerException, builder);
-        else
-            return;
     }
 
     #endregion

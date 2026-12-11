@@ -283,7 +283,8 @@ public class ClusterInformationService : IClusterInformationService
                 {
                     $"v{CacheUtils.ClusterCacheVersion}",
                     clusterNodeId.ToString(),
-                    sessionCode,
+                    loggedUser.Id.ToString(),
+                    projectId.ToString(),
                     nameof(GetCurrentClusterNodeUsage)
                 }
             );

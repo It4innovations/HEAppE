@@ -69,6 +69,20 @@ public static class RemotePathGuard
     }
 
     /// <summary>
+    ///     True when <paramref name="path" /> may be used as a task file (log or progress file) that is
+    ///     read relative to the task directory: a non-empty relative path accepted by
+    ///     <see cref="IsSafeRelativePath" /> that is not rooted and has no whitespace-only or
+    ///     option-like ("-x") first segment.
+    /// </summary>
+    public static bool IsSafeTaskFilePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        if (!IsSafeRelativePath(path)) return false;
+        if (path[0] is '/' or '\\' or '-') return false;
+        return !path.Contains('\\');
+    }
+
+    /// <summary>
     ///     Normalises a relative path (slashes, "." segments, leading slash) after checking it with
     ///     <see cref="IsSafeRelativePath" />. Throws <see cref="ArgumentException" /> for unsafe paths.
     /// </summary>
@@ -116,8 +130,20 @@ public static class RemotePathGuard
         return !string.IsNullOrEmpty(name) && TempDirectoryNameRegex.IsMatch(name);
     }
 
+    private static readonly Regex SchedulerOptionValueRegex =
+        new(@"^[A-Za-z0-9_.][A-Za-z0-9_.-]*\z", RegexOptions.Compiled);
+
+    /// <summary>
+    ///     True when <paramref name="value" /> is empty or a single word that is safe as the value of a
+    ///     scheduler command-line option (no whitespace, no leading '-', no shell metacharacters).
+    /// </summary>
+    public static bool IsSafeSchedulerOptionValue(string value)
+    {
+        return string.IsNullOrEmpty(value) || SchedulerOptionValueRegex.IsMatch(value);
+    }
+
     private static readonly Regex SchedulerReservationRegex =
-        new(@"^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*$", RegexOptions.Compiled);
+        new(@"^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*\z", RegexOptions.Compiled);
 
     /// <summary>
     ///     True when <paramref name="reservation" /> is a scheduler reservation name (or a comma-separated

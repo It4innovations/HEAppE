@@ -22,6 +22,6 @@ public class CopyJobDataFromTempModel : CreatedJobInfoModel
 
     public override string ToString()
     {
-        return $"CopyJobDataFromTempModel({base.ToString()}; TempSessionCode: {TempSessionCode})";
+        return $"CopyJobDataFromTempModel({base.ToString()})";
     }
 }

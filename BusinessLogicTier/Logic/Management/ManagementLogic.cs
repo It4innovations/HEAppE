@@ -1028,12 +1028,14 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.Save();
     }
 
-    public async Task<SecureShellKey> RegenerateSecureShellKey(string username, string password, long projectId, bool isAdministrator)
+    public async Task<SecureShellKey> RegenerateSecureShellKey(string username, string password, long projectId, bool isAdministrator, long? ownerUserId = null)
     {
+        // ownerUserId is set for projects with one-to-one mapping: a user may touch only their own account there.
         var clusterAuthenticationCredentials = (await _unitOfWork.ClusterAuthenticationCredentialsRepository.GetAllByUserNameAsync(username, _logger)).Where(
             w => 
                  w.AuthenticationType != ClusterAuthenticationCredentialsAuthType.PrivateKeyInSshAgent &&
-                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId));
+                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId &&
+                                                      (isAdministrator || ownerUserId == null || a.AdaptorUserId == ownerUserId)));
 
         var credsList = clusterAuthenticationCredentials.ToList();
 
@@ -1063,14 +1065,16 @@ public class ManagementLogic : IManagementLogic
         return secureShellKey;
     }
 
-    public async Task RemoveSecureShellKey(string username, long projectId, bool isAdministrator = false)
+    public async Task RemoveSecureShellKey(string username, long projectId, bool isAdministrator = false, long? ownerUserId = null)
     {
         var clusterAuthenticationCredentials = await _unitOfWork.ClusterAuthenticationCredentialsRepository.GetAllByUserNameAsync(username, _logger);
         
+        // ownerUserId is set for projects with one-to-one mapping: a user may touch only their own account there.
         var filteredCredentials = clusterAuthenticationCredentials.Where(
             w => 
                  !w.IsDeleted &&
-                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId)).ToList();
+                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId &&
+                                                      (isAdministrator || ownerUserId == null || a.AdaptorUserId == ownerUserId))).ToList();
 
         if (!filteredCredentials.Any()) throw new InvalidRequestException("HPCIdentityNotFound");
 

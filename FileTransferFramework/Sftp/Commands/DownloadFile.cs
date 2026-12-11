@@ -17,7 +17,7 @@ internal class DownloadFile : ICommand
 
     #region Properties
 
-    public string Command => $"get {_remotePath} {_localFile}";
+    public string Command => $"get {SftpArgument.Quote(_remotePath)} {SftpArgument.Quote(_localFile)}";
 
     #endregion
 

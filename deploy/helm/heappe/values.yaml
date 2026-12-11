@@ -192,6 +192,7 @@ api:
       "BusinessLogicSettings": {
         "SharedAccountsPoolMode": true,
         "GeneratedFileTransferKeyLimitPerJob": 5,
+        "AllowUnverifiedTunnelTargets": false,
         "ValidityOfTemporaryTransferKeysInHours": 24,
         "SessionExpirationInSeconds": 900,
         "SessionLastAccessTimeUpdateIntervalInSeconds": 60,
@@ -329,7 +330,7 @@ api:
         "HEAppEUserPrefix": "Open-Id_",
         "UserRoleSource": {
           "Provider": "UserOrg",
-          "StrictIdentityLinking": false,
+          "OnBehalfOfClaim": "",
           "OpenIdClaims": {
             "AutoCreateUser": true,
             "UsernameClaim": "preferred_username",

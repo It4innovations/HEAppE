@@ -447,7 +447,12 @@ public static class ClusterInformationConverts
         return convert;
     }
 
-    public static ClusterProxyConnectionExt ConvertIntToExt(this ClusterProxyConnection proxyConnection)
+    /// <param name="proxyConnection">Proxy connection</param>
+    /// <param name="includePassword">
+    ///     The password is returned only where the client needs it to open the connection itself
+    ///     (file transfer). Listings and management responses never contain it.
+    /// </param>
+    public static ClusterProxyConnectionExt ConvertIntToExt(this ClusterProxyConnection proxyConnection, bool includePassword = false)
     {
         var convert = new ClusterProxyConnectionExt
         {
@@ -456,7 +461,7 @@ public static class ClusterInformationConverts
             Port = proxyConnection.Port,
             Type = ConvertProxyTypeIntToExt(proxyConnection.Type),
             Username = proxyConnection.Username,
-            Password = proxyConnection.Password
+            Password = includePassword ? proxyConnection.Password : null
         };
 
         return convert;

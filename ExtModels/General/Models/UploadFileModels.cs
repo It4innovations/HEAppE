@@ -41,7 +41,7 @@ public class UploadJobScriptsToClusterProjectDirModel
     public string SessionCode { get; set; }
     public override string ToString()
     {
-        return $"UploadJobScriptsToClusterProjectDirModel(SessionCode={SessionCode};)";
+        return $"UploadJobScriptsToClusterProjectDirModel()";
     }
 }
 

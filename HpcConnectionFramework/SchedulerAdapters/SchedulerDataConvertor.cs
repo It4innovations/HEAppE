@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Globalization;
 using System.Linq;
 using System.Reflection;
+using System.Security.Cryptography;
 using System.Text.RegularExpressions;
 using HEAppE.DomainObjects.ClusterInformation;
 using HEAppE.DomainObjects.JobManagement;
@@ -92,6 +93,16 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
     public virtual object ConvertTaskSpecificationToTask(JobSpecification jobSpecification,
         TaskSpecification taskSpecification, object schedulerAllocationCmd)
     {
+        // User-supplied values that become scheduler options. They are validated when the job is
+        // created; the check is repeated here because the values are read back from the database.
+        EnsureSchedulerOptionValue("Quality of service", taskSpecification.QualityOfService);
+        EnsureSchedulerOptionValue("Placement policy", taskSpecification.PlacementPolicy);
+        EnsureSchedulerOptionValue("Standard input file", taskSpecification.StandardInputFile);
+        EnsureSchedulerOptionValue("Standard output file", taskSpecification.StandardOutputFile);
+        EnsureSchedulerOptionValue("Standard error file", taskSpecification.StandardErrorFile);
+        foreach (var requiredNode in taskSpecification.RequiredNodes ?? [])
+            EnsureSchedulerOptionValue("Required node", requiredNode?.NodeName);
+
         var taskAdapter = _conversionAdapterFactory.CreateTaskAdapter(schedulerAllocationCmd);
         taskAdapter.DependsOn = taskSpecification.DependsOn;
         taskAdapter.SetEnvironmentVariablesToTask(taskSpecification.EnvironmentVariables);
@@ -278,10 +289,11 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
                 .FirstOrDefault();
             if (taskParametersValue is not null)
             {
-                // If taskParametersValue represent already escaped string of generic key-value pairs, don't escape it again.
+                EnsureNoControlCharacters(templateParameter.Identifier, taskParametersValue.Value);
+
+                // A list of generic key-value pairs is used as it is; anything else is escaped as one argument.
                 var isStringOfGenericParameters = templateParameter.CommandTemplate.IsGeneric &&
-                                                  Regex.IsMatch(taskParametersValue.Value, @""".+""",
-                                                      RegexOptions.IgnoreCase | RegexOptions.Compiled);
+                                                  IsGenericParameterList(taskParametersValue.Value);
                 finalParameters.Add(templateParameter.Identifier,
                     isStringOfGenericParameters ? taskParametersValue.Value : ShellEscape(taskParametersValue.Value));
             }
@@ -460,6 +472,50 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
             }
         }
         return executableFile;
+    }
+
+    private static readonly Regex GenericParametersRegex = new(
+        @"^\s*(?:[A-Za-z_][A-Za-z0-9_]*=\\?""[^""\\`$;|&<>()'\p{Cc}]*\\?""\s*)+\z",
+        RegexOptions.Compiled | RegexOptions.CultureInvariant, TimeSpan.FromSeconds(1));
+
+    /// <summary>
+    ///     True when <paramref name="value" /> is nothing but a list of <c>name="value"</c> pairs (the
+    ///     format of generic command template parameters) whose values contain no shell
+    ///     metacharacters. Only such a value may be placed in a command without further escaping.
+    /// </summary>
+    public static bool IsGenericParameterList(string value)
+    {
+        return !string.IsNullOrEmpty(value) && GenericParametersRegex.IsMatch(value);
+    }
+
+    private static void EnsureSchedulerOptionValue(string description, string value)
+    {
+        if (!RemotePathGuard.IsSafeSchedulerOptionValue(value))
+            throw new ArgumentException($"{description} \"{value}\" is not a valid scheduler option value.");
+    }
+
+    /// <summary>
+    ///     Creates the terminator line of a here-document. It carries a random suffix and is checked
+    ///     against the body, so a line of the body can never end the here-document early.
+    /// </summary>
+    public static string CreateHereDocTerminator(params string[] bodyParts)
+    {
+        while (true)
+        {
+            var terminator = "EOF_HEAPPE_USER_TASK_" + Convert.ToHexString(RandomNumberGenerator.GetBytes(16));
+            if (bodyParts == null || bodyParts.All(part => string.IsNullOrEmpty(part) || !part.Contains(terminator, StringComparison.Ordinal)))
+                return terminator;
+        }
+    }
+
+    /// <summary>
+    ///     Template parameter values are substituted into a command line. Control characters (line
+    ///     breaks in particular) are never valid there.
+    /// </summary>
+    public static void EnsureNoControlCharacters(string identifier, string value)
+    {
+        if (!string.IsNullOrEmpty(value) && value.Any(char.IsControl))
+            throw new ArgumentException($"The value of the command template parameter \"{identifier}\" contains control characters.");
     }
 
     public static string ShellEscape(string value)

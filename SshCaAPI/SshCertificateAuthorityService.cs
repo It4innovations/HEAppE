@@ -115,7 +115,10 @@ namespace SshCaAPI
             }
 
             var pubKeyHash = ComputeSha256(publicKey);
-            var cacheKey = $"ssh_ca_sign:{pubKeyHash}:{resource}";
+            // The certificate carries the identity of the token owner, so the token is part of the key:
+            // a certificate issued for one user is never returned for the token of another one.
+            var tokenHash = ComputeSha256(ott ?? string.Empty);
+            var cacheKey = $"ssh_ca_sign:{pubKeyHash}:{resource}:{tokenHash}";
 
             if (_memoryCache != null && _memoryCache.TryGetValue(cacheKey, out SignResponse? cachedResponse) && cachedResponse != null)
             {
@@ -202,7 +205,10 @@ namespace SshCaAPI
         {
             if (_memoryCache == null) return;
             var pubKeyHash = ComputeSha256(publicKey);
-            var cacheKey = $"ssh_ca_sign:{pubKeyHash}:{resource}";
+            // The certificate carries the identity of the token owner, so the token is part of the key:
+            // a certificate issued for one user is never returned for the token of another one.
+            var tokenHash = ComputeSha256(ott ?? string.Empty);
+            var cacheKey = $"ssh_ca_sign:{pubKeyHash}:{resource}:{tokenHash}";
             _memoryCache.Remove(cacheKey);
         }
 

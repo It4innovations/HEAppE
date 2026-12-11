@@ -47,6 +47,23 @@ namespace HEAppE.DomainObjects.UserAndLimitationManagement
         [NotMapped]
         public List<AdaptorUserGroup> Groups => AdaptorUserUserGroupRoles?.Select(g => g.AdaptorUserGroup).ToList();
 
+        /// <summary>
+        ///     True when the user holds the role in any group through an assignment that was not removed.
+        ///     The role collection can contain soft-deleted rows, so they have to be skipped here.
+        /// </summary>
+        public bool HasActiveRole(AdaptorUserRoleType roleType)
+        {
+            return AdaptorUserUserGroupRoles?.Any(r => !r.IsDeleted && r.AdaptorUserRoleId == (long)roleType) ?? false;
+        }
+
+        /// <summary>
+        ///     True when the user holds the Administrator role through an assignment that was not removed.
+        /// </summary>
+        public bool IsAdministrator()
+        {
+            return HasActiveRole(AdaptorUserRoleType.Administrator);
+        }
+
         public string GetLogIdentification()
         {
             if (!string.IsNullOrEmpty(this.Username))

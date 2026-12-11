@@ -37,7 +37,7 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
             ClaimTypes.Name, "preferred_username", "username");
         var email = ResolveClaimValue(claims, OpenIdClaimsConfiguration.EmailClaim,
             ClaimTypes.Email, "email");
-        var idpSub = ResolveClaimValue(claims, "sub", ClaimTypes.NameIdentifier);
+        var idpSub = ExternalIdentityLinker.ResolveSubject(claimsPrincipal, logger, "[OpenIdClaimsProvider]");
 
         if (string.IsNullOrWhiteSpace(username))
         {
@@ -104,8 +104,7 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
         ILogger logger)
     {
         DateTime now = DateTime.UtcNow;
-        var user = await ExternalIdentityLinker.FindUserAsync(idpSub, username, email, emailVerified,
-            UserRoleSourceConfiguration.StrictIdentityLinking, unitOfWork, logger, "[OpenIdClaimsProvider]");
+        var user = await ExternalIdentityLinker.FindUserAsync(idpSub, username, unitOfWork, logger, "[OpenIdClaimsProvider]");
 
         if (user == null)
         {
@@ -134,7 +133,8 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
         else
         {
             bool modified = false;
-            if (!string.IsNullOrEmpty(idpSub) && user.IdpSub != idpSub)
+            // Bind the subject only on the first sign-in. A subject that is already stored is never replaced.
+            if (ExternalIdentityLinker.HasSubject(idpSub) && string.IsNullOrEmpty(user.IdpSub))
             {
                 user.IdpSub = idpSub;
                 modified = true;
@@ -353,7 +353,10 @@ public class OpenIdClaimsUserRoleSourceProvider : IUserRoleSourceProvider
             }
         }
 
-        if (Enum.TryParse<AdaptorUserRoleType>(roleName, true, out var parsedRoleType))
+        // Only role names are accepted. Enum.TryParse would also take a number ("1" = Administrator).
+        if (!char.IsDigit(roleName[0]) && roleName[0] != '-' && roleName[0] != '+' &&
+            Enum.TryParse<AdaptorUserRoleType>(roleName, true, out var parsedRoleType) &&
+            Enum.IsDefined(parsedRoleType))
         {
             return new List<AdaptorUserRoleType> { parsedRoleType };
         }

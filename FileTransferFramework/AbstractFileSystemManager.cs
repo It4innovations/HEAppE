@@ -9,6 +9,7 @@ using HEAppE.DomainObjects.JobManagement;
 using HEAppE.DomainObjects.JobManagement.JobInformation;
 using HEAppE.HpcConnectionFramework.Configuration;
 using HEAppE.Utils;
+using HEAppE.Utils.Validation;
 using Microsoft.Extensions.Logging;
 
 namespace HEAppE.FileTransferFramework;
@@ -285,16 +286,28 @@ public abstract class AbstractFileSystemManager : IRexFileSystemManager
                 fileInfo.SynchronizationType = FileSynchronizationType.IncrementalAppend;
                 break;
             case SynchronizableFiles.LogFile:
+                EnsureSafeTaskFilePath(task.LogFile.RelativePath);
                 fileInfo.RelativePath = task.LogFile.RelativePath;
                 fileInfo.NameSpecification = task.LogFile.NameSpecification;
                 fileInfo.SynchronizationType = task.LogFile.SynchronizationType;
                 break;
             case SynchronizableFiles.ProgressFile:
+                EnsureSafeTaskFilePath(task.ProgressFile.RelativePath);
                 fileInfo.RelativePath = task.ProgressFile.RelativePath;
                 fileInfo.NameSpecification = task.ProgressFile.NameSpecification;
                 fileInfo.SynchronizationType = task.ProgressFile.SynchronizationType;
                 break;
         }
+    }
+
+    /// <summary>
+    ///     Log and progress file paths come from the job specification. Values stored before the
+    ///     input validation was tightened may still point outside the task directory.
+    /// </summary>
+    private static void EnsureSafeTaskFilePath(string relativePath)
+    {
+        if (!RemotePathGuard.IsSafeTaskFilePath(relativePath))
+            throw new ArgumentException("The task file path is not a relative path inside the task directory.");
     }
 
     protected virtual Task<ICollection<JobFileContent>> SynchronizeAllFilesOfTypeAsync(SynchronizableFiles fileType)

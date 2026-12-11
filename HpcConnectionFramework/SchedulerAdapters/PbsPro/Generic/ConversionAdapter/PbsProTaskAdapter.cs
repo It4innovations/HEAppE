@@ -452,7 +452,7 @@ public class PbsProTaskAdapter : ISchedulerTaskAdapter
             _taskAppender.Append(" -v ");
             foreach (var variable in variables)
             {
-                if (!System.Text.RegularExpressions.Regex.IsMatch(variable.Name, @"^[a-zA-Z_][a-zA-Z0-9_]*$"))
+                if (!System.Text.RegularExpressions.Regex.IsMatch(variable.Name, @"^[a-zA-Z_][a-zA-Z0-9_]*\z"))
                     throw new ArgumentException($"Invalid environment variable name: {variable.Name}");
 
                 var escapedValue = SchedulerDataConvertor.EscapeEnvironmentValueForDoubleQuotes(variable.Value);
@@ -497,7 +497,8 @@ public class PbsProTaskAdapter : ISchedulerTaskAdapter
                 sb.Append($"echo \"{CallbackSecret}\" > \"{normWorkDir}/.heappe/callback_token\" && ");
                 sb.Append($"chmod 600 \"{normWorkDir}/.heappe/callback_token\" && ");
                 
-                sb.Append($"cat << \"EOF_HEAPPE_USER_TASK\" > \"{normWorkDir}/.heappe/heappe_user_task.sh\"\n");
+                var hereDoc = HEAppE.HpcConnectionFramework.SchedulerAdapters.SchedulerDataConvertor.CreateHereDocTerminator(preparationScript, commandLine);
+                sb.Append($"cat << \"{hereDoc}\" > \"{normWorkDir}/.heappe/heappe_user_task.sh\"\n");
                 if (!string.IsNullOrEmpty(preparationScript))
                 {
                     sb.Append(preparationScript.Last().Equals('\n') ? preparationScript : $"{preparationScript}\n");
@@ -506,7 +507,7 @@ public class PbsProTaskAdapter : ISchedulerTaskAdapter
                 {
                     sb.Append(commandLine.Last().Equals('\n') ? commandLine : $"{commandLine}\n");
                 }
-                sb.Append("EOF_HEAPPE_USER_TASK\n");
+                sb.Append($"{hereDoc}\n");
                 
                 sb.Append($"chmod +x \"{normWorkDir}/.heappe/heappe_user_task.sh\" && ");
                 sb.Append($"echo 'cd \"{normWorkDir}\"; rm -f \"{normStdOut}\" \"{normStdErr}\"; touch \"{normStdOut}\" \"{normStdErr}\"; exec bash \"{normWrapper}\" \"{CallbackUrl}\" \"pbs\" 1>> \"{normStdOut}\" 2>> \"{normStdErr}\"' | {qsubPart}{pbsSignalArg}");
@@ -527,7 +528,8 @@ public class PbsProTaskAdapter : ISchedulerTaskAdapter
                 {
                     _taskAppender.AppendLine(recursiveSymlinkCommand.Last().Equals(';') ? recursiveSymlinkCommand : $"{recursiveSymlinkCommand};");
                 }
-                _taskAppender.AppendLine("cat << \"EOF_HEAPPE_USER_TASK\" > .heappe/heappe_user_task.sh");
+                var scriptHereDoc = HEAppE.HpcConnectionFramework.SchedulerAdapters.SchedulerDataConvertor.CreateHereDocTerminator(preparationScript, commandLine);
+                _taskAppender.AppendLine($"cat << \"{scriptHereDoc}\" > .heappe/heappe_user_task.sh");
                 if (!string.IsNullOrEmpty(preparationScript))
                 {
                     _taskAppender.AppendLine(preparationScript);
@@ -536,7 +538,7 @@ public class PbsProTaskAdapter : ISchedulerTaskAdapter
                 {
                     _taskAppender.AppendLine(commandLine);
                 }
-                _taskAppender.AppendLine("EOF_HEAPPE_USER_TASK");
+                _taskAppender.AppendLine(scriptHereDoc);
                 _taskAppender.AppendLine("chmod +x .heappe/heappe_user_task.sh");
                 _taskAppender.AppendLine($"rm -f \"{normStdOut}\" \"{normStdErr}\"; touch \"{normStdOut}\" \"{normStdErr}\"");
                 _taskAppender.AppendLine($"exec bash \"{normWrapper}\" \"{CallbackUrl}\" \"pbs\" 1>> \"{normStdOut}\" 2>> \"{normStdErr}\"");

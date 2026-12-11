@@ -315,7 +315,7 @@ public class DataTransferLogic : IDataTransferLogic
     ///     Refuses a tunnel target that is not one of the nodes allocated to the task. The target may be given
     ///     as the node's IP address (as returned by AllocatedNodesIPs), its node name or its FQDN.
     ///     When the scheduler cannot report allocated nodes (e.g. HyperQueue, QScheduler) the target cannot be
-    ///     verified; the tunnel is then allowed as before and a warning is logged.
+    ///     verified; the tunnel is then refused unless BusinessLogicSettings:AllowUnverifiedTunnelTargets is set.
     /// </summary>
     private async Task EnsureNodeAllocatedToTaskAsync(IRexScheduler scheduler, Cluster cluster, SubmittedTaskInfo taskInfo, string nodeIPAddress)
     {
@@ -346,7 +346,8 @@ public class DataTransferLogic : IDataTransferLogic
         if (known.Count == 0)
         {
             _logger.LogWarning($"Nodes allocated to task {taskInfo.Id} are not known for scheduler {cluster.SchedulerType}; tunnel target \"{LogSanitizer.Sanitize(target)}\" could not be verified.");
-            return;
+            if (BusinessLogicConfiguration.AllowUnverifiedTunnelTargets) return;
+            throw new UnableToCreateConnectionException("NodeNotAllocatedToTask", nodeIPAddress, taskInfo.Id);
         }
 
         if (known.Contains(target)) return;

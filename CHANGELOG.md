@@ -13,16 +13,24 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Release:** `vault-bootstrapper` image and the Helm chart (`oci://ghcr.io/it4innovations/charts/heappe`) are published with each release.
 - **Tests:** Python REST API end-to-end tests (`Tests/RestApiTests`) with a CI compose stack.
 - **Swagger:** `ApplicationAPISettings:SwaggerDocSettings:Enabled` (default `true`); `false` stops serving the Swagger UI and the OpenAPI documents.
+- **Configuration:** `JwtTokenIntrospectionConfiguration:AllowedClientIds`, `UserRoleSource:OnBehalfOfClaim` and `BusinessLogicSettings:AllowUnverifiedTunnelTargets` (see `appsettings.example.json`).
 - **Logging:** `Logging:JsonConsole` (default `false`, `true` in the Helm chart) writes the log of both APIs to the standard output as JSON, one entry per line, for the log collector of a container platform. The JSON log has a `jobId` field.
 
 ### Changed
+- **Configuration Defaults:** Published ports in `docker-compose.yml` bind to `127.0.0.1` when `HOST_BIND_ADDRESS` is not set.
+- **Identity Linking:** External (OIDC) accounts are linked by the token subject only (`sub`, or the claim named in `UserRoleSource:OnBehalfOfClaim`); username and e-mail are no longer used and `UserRoleSource:StrictIdentityLinking` is removed. An account without a stored subject has to get it set before its user can sign in.
+- **Validation:** Stricter validation of job specification fields.
 - **Container Port:** The REST API container listens on `8080` instead of `80` (override with `PORT`, `ASPNETCORE_HTTP_PORTS` or `ASPNETCORE_URLS`); `docker-compose.yml` is updated, custom compose files and reverse proxies must map to `8080`.
 - **Images:** Can run under an arbitrary non-root UID (OpenShift); `/sftp` and `/opt/heappe` are world-writable inside the image.
 - **Seed:** `seed.njson` is optional in Docker mode.
 - **Instance Identifier:** Characters in `InstanceIdentifierPath` that are unsafe for file paths and shell commands (anything except letters, digits, `.`, `_`, `-`, with `/` as separator) are replaced with `_` in cluster paths, e.g. `core|dev` uses the directory `core_dev`; UserOrg, QScheduler, health check and `User-Agent` still get the configured value. Identifiers made of allowed characters are unaffected.
 - **Logging:** the user name is written to the log only for local HEAppE accounts; an account that comes from an identity provider is identified by its ID and the token `sub`.
 
+### Security
+- **Hardening:** General security hardening of the REST API, DataStaging API and deployment files.
+
 ### Fixed
+- **Docker Compose:** The health check of the REST API container uses port `8080`.
 - **Validation:** Missing `UserScriptPath` or `TaskFileOffsets` no longer causes an unhandled error.
 - **Database Seeding:** An unreachable Vault no longer aborts startup; a warning is logged instead.
 

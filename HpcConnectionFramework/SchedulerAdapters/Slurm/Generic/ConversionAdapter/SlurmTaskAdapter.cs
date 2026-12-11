@@ -413,7 +413,7 @@ public class SlurmTaskAdapter : ISchedulerTaskAdapter
             _taskAppender.Append(" --export ");
             foreach (var variable in variables)
             {
-                if (!System.Text.RegularExpressions.Regex.IsMatch(variable.Name, @"^[a-zA-Z_][a-zA-Z0-9_]*$"))
+                if (!System.Text.RegularExpressions.Regex.IsMatch(variable.Name, @"^[a-zA-Z_][a-zA-Z0-9_]*\z"))
                     throw new ArgumentException($"Invalid environment variable name: {variable.Name}");
 
                 var escapedValue = SchedulerDataConvertor.EscapeEnvironmentValueForDoubleQuotes(variable.Value);
@@ -463,7 +463,8 @@ public class SlurmTaskAdapter : ISchedulerTaskAdapter
                         ? escapedSymlink
                         : $"{escapedSymlink};");
                 }
-                _taskAppender.Append("cat << \"EOF\" > .heappe/heappe_user_task.sh\n");
+                var wrapHereDoc = HEAppE.HpcConnectionFramework.SchedulerAdapters.SchedulerDataConvertor.CreateHereDocTerminator(escapedPrep, escapedCmd);
+                _taskAppender.Append($"cat << \"{wrapHereDoc}\" > .heappe/heappe_user_task.sh\n");
                 if (!string.IsNullOrEmpty(escapedPrep))
                 {
                     _taskAppender.Append(escapedPrep.Last().Equals('\n') ? escapedPrep : $"{escapedPrep}\n");
@@ -472,7 +473,7 @@ public class SlurmTaskAdapter : ISchedulerTaskAdapter
                 {
                     _taskAppender.Append(escapedCmd.Last().Equals('\n') ? escapedCmd : $"{escapedCmd}\n");
                 }
-                _taskAppender.Append("EOF\n");
+                _taskAppender.Append($"{wrapHereDoc}\n");
                 _taskAppender.Append("chmod +x .heappe/heappe_user_task.sh;");
                 _taskAppender.Append($"rm -f \"{normStdOut}\" \"{normStdErr}\"; touch \"{normStdOut}\" \"{normStdErr}\";");
                 _taskAppender.Append($"exec bash \"{normWrapper}\" \"{CallbackUrl}\" \"slurm\" 1>> \"{normStdOut}\" 2>> \"{normStdErr}\";\'");
@@ -486,7 +487,8 @@ public class SlurmTaskAdapter : ISchedulerTaskAdapter
                 sb.Append($"echo \"{CallbackSecret}\" > \"{normWorkDir}/.heappe/callback_token\" && ");
                 sb.Append($"chmod 600 \"{normWorkDir}/.heappe/callback_token\" && ");
                 
-                sb.Append($"cat << \"EOF_HEAPPE_USER_TASK\" > \"{normWorkDir}/.heappe/heappe_user_task.sh\"\n");
+                var hereDoc = HEAppE.HpcConnectionFramework.SchedulerAdapters.SchedulerDataConvertor.CreateHereDocTerminator(recursiveSymlinkCommand, preparationScript, commandLine);
+                sb.Append($"cat << \"{hereDoc}\" > \"{normWorkDir}/.heappe/heappe_user_task.sh\"\n");
                 if (!string.IsNullOrEmpty(recursiveSymlinkCommand))
                 {
                     sb.Append(recursiveSymlinkCommand.Last().Equals('\n') ? recursiveSymlinkCommand : $"{recursiveSymlinkCommand}\n");
@@ -499,7 +501,7 @@ public class SlurmTaskAdapter : ISchedulerTaskAdapter
                 {
                     sb.Append(commandLine.Last().Equals('\n') ? commandLine : $"{commandLine}\n");
                 }
-                sb.Append("EOF_HEAPPE_USER_TASK\n");
+                sb.Append($"{hereDoc}\n");
                 
                 sb.Append($"chmod +x \"{normWorkDir}/.heappe/heappe_user_task.sh\" && ");
                 sb.Append(sbatchPart);

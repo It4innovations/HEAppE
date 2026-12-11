@@ -349,9 +349,10 @@ public class VaultConnector : IVaultConnector
                 }
             }
         }
-        catch (HttpRequestException)
+        catch (HttpRequestException e) when (e.StatusCode == System.Net.HttpStatusCode.NotFound)
         {
-            // Path doesn't exist yet, which is fine
+            // Path doesn't exist yet, which is fine. Any other failure propagates: writing now would
+            // replace the secrets that could not be read.
         }
 
         secrets[secretKey] = secretValue;

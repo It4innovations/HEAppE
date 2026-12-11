@@ -55,9 +55,9 @@ public interface IManagementLogic
     Task<List<SecureShellKey>> CreateSecureShellKey(IEnumerable<(string, string)> credentials, long projectId,
         long? adaptorUserId, ClusterAuthenticationCredentialsAuthType? preferredAuthType = null);
     
-    Task<SecureShellKey> RegenerateSecureShellKey(string username, string password, long projectId, bool isAdministrator);
+    Task<SecureShellKey> RegenerateSecureShellKey(string username, string password, long projectId, bool isAdministrator, long? ownerUserId = null);
     
-    Task RemoveSecureShellKey(string publicKey, long projectId, bool isAdministrator);
+    Task RemoveSecureShellKey(string publicKey, long projectId, bool isAdministrator, long? ownerUserId = null);
 
     Task<CredentialResponse> CreateCredential(string? username, string? password, ClusterAuthenticationCredentialsAuthType? authType, 
                                               bool? generateNewKey, string? privateKey, string? passphrase, long projectId, long? adaptorUserId);
