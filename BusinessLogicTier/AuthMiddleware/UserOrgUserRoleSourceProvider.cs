@@ -48,7 +48,7 @@ public class UserOrgUserRoleSourceProvider : IUserRoleSourceProvider
             unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, logger);
 
         // The principal is only set after successful token introspection, so its sub is verified.
-        var verifiedSub = claimsPrincipal?.FindFirst("sub")?.Value;
+        var verifiedSub = ExternalIdentityLinker.ResolveSubject(claimsPrincipal, logger, "[UserOrgUserRoleSourceProvider]");
 
         return await userLogic.HandleTokenAsApiKeyAuthenticationAsync(new LexisCredentials
         {

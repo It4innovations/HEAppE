@@ -63,6 +63,6 @@ public class FileTransferKeyCredentialsExt : AuthenticationCredentialsExt
 
     public override string ToString()
     {
-        return $"""AsymmetricKeyCredentialsExt(Username="{Username}";CipherType="{CipherType}"; CredentialsAuthType="{CredentialsAuthType}"; PublicKey="{PublicKey}; Passphrase={Passphrase}")""";
+        return $"""AsymmetricKeyCredentialsExt(Username="{Username}";CipherType="{CipherType}"; CredentialsAuthType="{CredentialsAuthType}"; PublicKey="{PublicKey}")""";
     }
 }

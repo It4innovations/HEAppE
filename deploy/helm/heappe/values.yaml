@@ -1,0 +1,855 @@
+# =============================================================================
+# HEAppE Helm Chart - Default Values
+# =============================================================================
+
+nameOverride: ""
+fullnameOverride: ""
+
+# -- Global image settings
+global:
+  # -- Container image registry prefix (e.g., "registry.example.com/heappe")
+  imageRegistry: ""
+  # -- Image pull secrets
+  imagePullSecrets: []
+
+# =============================================================================
+# HEAppE REST API
+# =============================================================================
+api:
+  # -- Number of replicas
+  replicaCount: 1
+
+  image:
+    repository: ghcr.io/it4innovations/heappe
+    tag: ""  # defaults to Chart.appVersion
+    pullPolicy: IfNotPresent
+
+  containerPort: 8080
+
+  service:
+    type: ClusterIP
+    port: 80
+
+  ingress:
+    enabled: false
+    className: ""
+    annotations: {}
+      # kubernetes.io/ingress.class: nginx
+      # cert-manager.io/cluster-issuer: letsencrypt
+    hosts:
+      - host: heappe.local
+        paths:
+          - path: /
+            pathType: Prefix
+    tls: []
+    #  - secretName: heappe-tls
+    #    hosts:
+    #      - heappe.local
+
+  route:
+    # -- Public host name of the Route. Empty lets OpenShift generate one.
+    host: ""
+
+  # -- HPA (Horizontal Pod Autoscaler) settings
+  autoscaling:
+    enabled: false
+    minReplicas: 1
+    maxReplicas: 5
+    targetCPUUtilizationPercentage: 80
+    targetMemoryUtilizationPercentage: 80
+
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 500m
+    limits:
+      memory: 2Gi
+      cpu: 500m
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+  # -- Additional environment variables for the HEAppE API container
+  extraEnv: []
+
+  # -- Additional volume mounts for the HEAppE API container
+  extraVolumeMounts: []
+
+  # -- Startup, liveness and readiness probes
+  startupProbe:
+    httpGet:
+      path: /heappe/Health
+      port: api
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+
+  livenessProbe:
+    httpGet:
+      path: /heappe/Health
+      port: api
+    initialDelaySeconds: 15
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /heappe/Health
+      port: api
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  vaultAgent:
+    image:
+      repository: "registry.connect.redhat.com/hashicorp/vault"
+      tag: "2.0.4-ubi"
+    resources:
+      requests:
+        memory: 256Mi
+        cpu: 250m
+      limits:
+        memory: 256Mi
+        cpu: 250m
+
+  # -- Local "admin" account seeded on the first start
+  admin:
+    # -- Existing Secret with keys "password" (plain text) and "createdAt"
+    # ("yyyy-MM-dd HH:mm:ss", used as the hash salt). Empty generates a random
+    # password on first install. Required with tools that only render the chart
+    # (Argo CD, helm template), where generated values change on every render.
+    existingSecret: ""
+
+  # -- HEAppE appsettings.json. Keys not listed fall back to the application defaults.
+  # Do not put secrets here (the content ends up in a ConfigMap); pass them through
+  # api.extraEnv from a Secret instead, e.g. TokenExchangeTargets__0__ClientSecret,
+  # MigrationSettings__EncryptionKey. The database connection string is set by the chart.
+  appsettings:
+    {
+      "Logging": {
+        "JsonConsole": true,
+        "LogLevel": {
+          "Default": "Information",
+          "Microsoft": "Warning",
+          "System.Net.Http.HttpClient": "Warning",
+          "Microsoft.Hosting.Lifetime": "Information"
+        }
+      },
+      "DatabaseMigrationSettings": {
+        "AutoMigrateDatabase": true
+      },
+      "ApplicationAPISettings": {
+        "AllowedHosts": "",
+        "DeploymentSettings": {
+          "Name": "HEAppE instance",
+          "Description": "HEAppE Kubernetes deployment",
+          "Version": "v6.7.8",
+          "DeployedIPAddress": "0.0.0.0",
+          "Port": 0,
+          "Host": "",
+          "HostPostfix": "",
+          "DeploymentEnvironmentType": "",
+          "ResourceAllocationInfrastructureTypes": [
+            "HPC"
+          ]
+        },
+        "SwaggerDocSettings": {
+          # Set to false in production to stop serving the Swagger UI and the OpenAPI documents.
+          "Enabled": true,
+          "Title": "HEAppE Web API",
+          "DetailedJobReportingTitle": "Detailed Job Reporting API",
+          "DictionaryTitle": "Dictionary API",
+          "Description": "HEAppE middleware API v6.7.8",
+          "PrefixDocPath": "swagger",
+          "TermOfUsageUrl": "https://heappe.eu",
+          "License": "GNU General Public License v3.0",
+          "LicenseUrl": "https://www.gnu.org/licenses/gpl-3.0.html",
+          "ContactName": "IT4Innovations",
+          "ContactEmail": "support.heappe@it4i.cz",
+          "ContactUrl": "https://twitter.com/it4innovations"
+        }
+      },
+      "BackGroundThreadSettings": {
+        "GetAllJobsInformationCheck": 30,
+        "CloseConnectionToFinishedJobsCheck": 30,
+        "ClusterAccountRotationJobCheck": 30,
+        "FileTransferKeyRemovalCheck": 10800,
+        "ClusterProjectCredentialsCheckConfiguration": {
+          "IsEnabled": false,
+          "IntervalMinutes": 60
+        },
+        "RoleAssignmentSyncCheck": 3600,
+        "ExternalServiceHealthMonitoringSettings": {
+          "IsEnabled": true,
+          "IntervalSeconds": 60,
+          "RetentionDays": 30
+        }
+      },
+      "BusinessLogicSettings": {
+        "SharedAccountsPoolMode": true,
+        "GeneratedFileTransferKeyLimitPerJob": 5,
+        "AllowUnverifiedTunnelTargets": false,
+        "ValidityOfTemporaryTransferKeysInHours": 24,
+        "SessionExpirationInSeconds": 900,
+        "SessionLastAccessTimeUpdateIntervalInSeconds": 60,
+        "HTTPRequestConnectionTimeoutInSeconds": 10,
+        "AutoInitializeProjectCredentialsOnFirstUse": true
+      },
+      "CertificateGeneratorSettings": {
+        "GeneratedKeysDirectory": "/opt/heappe/keys/",
+        "GeneratedKeyPrefix": "key",
+        "CipherSettings": {
+          "TypeName": "ED25519",
+          "Size": 0
+        }
+      },
+      "HPCConnectionFrameworkSettings": {
+        "GenericCommandKeyParameter": "#HEAPPE_PARAM",
+        "JobArrayDbDelimiter": "<JOB_ARRAY_ITERATION>",
+        "TunnelSettings": {
+          "LocalhostName": "127.0.0.1",
+          "MinLocalPort": 4000,
+          "MaxLocalPort": 4100
+        },
+        "ClustersConnectionPoolSettings": {
+          "ConnectionPoolCleaningInterval": 60,
+          "ConnectionPoolMaxUnusedInterval": 1800,
+          "MaxConnectionsPerUser": 10,
+          "MaxSessionsPerConnection": 8,
+          "ConnectionAcquireTimeoutMs": 30000
+        },
+        "SshClientSettings": {
+          "ConnectionRetryAttempts": 3,
+          "ConnectionTimeout": 30000,
+          "HostKeyFingerprints": {},
+          "RequireHostKeyPinning": false
+        },
+        "ScriptsSettings": {
+          "ClusterScriptsRepository": "https://github.com/It4innovations/HEAppE-scripts.git",
+          "ClusterScriptsRepositoryBranch": "master",
+          "KeyScriptsDirectoryInRepository": "HEAppE-scripts/HPC/.key_scripts/",
+          "InstanceIdentifierPath": "Identifier",
+          "SubExecutionsPath": "HEAppE/Executions",
+          "JobLogArchiveSubPath": "HEAppE/Jobs",
+          "SubScriptsPath": "HEAppE/Scripts",
+          "ScriptsBasePath": "~/.HEAppE",
+          "EventualConsistencyRetryCount": 3,
+          "EventualConsistencyRetryDelayMs": 1000,
+          "EnableCallback": false,
+          "CallbackUrl": "https://localhost:5000/heappe/JobManagement/TaskCallback",
+          "EnableGracefulTimeout": false,
+          "GracefulTimeoutSeconds": 30,
+          "SshCommandPrefix": "",
+          "SyncScriptsViaSftp": false,
+          "CommandScriptsPathSettings": {
+            "AddFiletransferKeyCmdScriptName": "add_key.sh",
+            "RemoveFiletransferKeyCmdScriptName": "remove_key.sh",
+            "CreateJobDirectoryCmdScriptName": "create_job_directory.sh",
+            "ExecuteCmdScriptName": "run_command.sh",
+            "CopyDataFromTempCmdScriptName": "copy_data_from_temp.sh",
+            "CopyDataToTempCmdScriptName": "copy_data_to_temp.sh"
+          },
+          "LinuxLocalCommandScriptPathSettings": {
+            "ScriptsBasePath": "~/.local_hpc_scripts",
+            "PrepareJobDirCmdScriptName": "prepare_job_dir.sh",
+            "RunLocalCmdScriptName": "run_local.sh",
+            "GetJobInfoCmdScriptName": "get_job_info.sh",
+            "CountJobsCmdScriptName": "count_jobs.sh",
+            "CancelJobCmdScriptName": "cancel_job.sh"
+          }
+        }
+      },
+      "IpRateLimiting": {
+        "EnableEndpointRateLimiting": true,
+        "StackBlockedRequests": false,
+        "RealIpHeader": "X-Real-IP",
+        "ClientIdHeader": "X-ClientId",
+        "HttpStatusCode": 429,
+        "EndpointWhitelist": [
+          "get:/swagger/*"
+        ],
+        "ClientWhitelist": [
+          "127.0.0.1"
+        ],
+        "DisableRateLimitHeaders": false,
+        "GeneralRules": [
+          {
+            "Endpoint": "*:/heappe/Management/*",
+            "Period": "1m",
+            "Limit": 120
+          },
+          {
+            "Endpoint": "post:/heappe/UserAndLimitationManagement/Authenticate*",
+            "Period": "1m",
+            "Limit": 20
+          },
+          {
+            "Endpoint": "*:/heappe/UserAndLimitationManagement/*",
+            "Period": "1m",
+            "Limit": 300
+          },
+          {
+            "Endpoint": "*",
+            "Period": "1h",
+            "Limit": 1000000
+          }
+        ]
+      },
+      "IpRateLimitPolicies": {
+        "IpRules": [
+          {
+            "Ip": "127.0.0.1",
+            "Rules": [
+              {
+                "Endpoint": "*",
+                "Period": "1h",
+                "Limit": 1000000
+              }
+            ]
+          }
+        ]
+      },
+      "ExternalAuthenticationSettings": {
+        "BaseUrl": "",
+        "Protocol": "openid-connect",
+        "RealmName": "",
+        "ClientId": "",
+        "SecretId": "",
+        "ConnectionTimeout": 15,
+        "AllowedClientIds": [],
+        "RoleMapping": {
+          "prj_list": "Maintainer",
+          "prj_read": "Reporter",
+          "prj_write": "Submitter"
+        },
+        "Projects": [],
+        "HEAppEUserPrefix": "Open-Id_",
+        "UserRoleSource": {
+          "Provider": "UserOrg",
+          "OnBehalfOfClaim": "",
+          "OpenIdClaims": {
+            "AutoCreateUser": true,
+            "UsernameClaim": "preferred_username",
+            "EmailClaim": "email",
+            "GroupClaimName": "groups",
+            "GroupRegexPattern": "^/(?:hpda/|heappe/)?(?:heappe-)?(?<project>[a-zA-Z0-9_-]+)-(?<role>[a-zA-Z0-9]+)$|^/(?:projects/|dss/)?(?<project>[a-zA-Z0-9_-]+)(?:/(?<role>[a-zA-Z0-9]+))?$",
+            "NotationPattern": "",
+            "DefaultRoles": [
+              "Submitter",
+              "Reporter"
+            ],
+            "AssignToAllActiveProjects": false,
+            "RoleMapping": {
+              "Submitter": [
+                "Submitter"
+              ],
+              "Manager": [
+                "Manager"
+              ],
+              "Reporter": [
+                "Reporter"
+              ]
+            }
+          },
+          "Database": {
+            "AutoCreateUser": true,
+            "AllowUnassignedUsers": false
+          }
+        },
+        "LexisAuthenticationConfiguration": {
+          "ApiVersion": "auto",
+          "UseBearerAuth": true,
+          "BaseAddress": "https://api.lexis.example.com",
+          "EndpointPrefix": "userorg",
+          "ExtendedUserInfoEndpoint": "/api/UserInfo/Extended",
+          "ExtendedUserInfoV2Endpoint": "/api/v2/UserInfo/Extended",
+          "CommandTemplatePermissions": "/api/Heappe/CommandTemplatePermissions/",
+          "CommandTemplatePermissionsV2Endpoint": "/api/Heappe/CommandTemplatePermissions/",
+          "CheckCommandTemplatePermissions": false,
+          "HEAppEGroupNamePrefix": "LEXIS ",
+          "HEAppEUserPrefix": "LEXIS_",
+          "RoleMapping": {
+            "Submitter": "perm:heappe:exec",
+            "Manager": "perm:heappe:manager"
+          },
+          "ConnectionTimeoutInSeconds": 10
+        },
+        "JwtTokenIntrospectionConfiguration": {
+          "IsEnabled": true,
+          "Authority": "",
+          # "ClientId" and "ClientSecret" are injected from the "<fullname>-oidc" Secret, do not set them here.
+          "RequireHttps": true,
+          "ValidateIssuerName": true,
+          "ValidateEndpoints": true,
+          "TokenExchangeConfiguration": {
+            "ClientId": "",
+            "ClientSecret": "",
+            "GrantType": "urn:ietf:params:oauth:grant-type:token-exchange",
+            "SubjectTokenType": "urn:ietf:params:oauth:token-type:access_token",
+            "Audience": ""
+          },
+          "LexisTokenFlowConfiguration": {
+            "IsEnabled": false,
+            "UseExpirioServiceForTokenExchange": true,
+            "IntrospectLexisToken": false,
+            "Authority": "",
+            "IntrospectionEndpoint": "",
+            "BaseUrl": "",
+            "Realm": "",
+            "Broker": "",
+            "Scope": "openid profile email",
+            "PollIntervalSeconds": 5,
+            "ClientId": "heappe",
+            "ClientSecret": "",
+            "ConnectionTimeoutInSeconds": 15
+          }
+        }
+      },
+      "OpenStackSettings": {
+        "IdentityPort": 5000,
+        "ConnectionTimeout": 15,
+        "OpenStackVersion": 3,
+        "OpenStackSessionExpiration": 1800
+      },
+      "SshCaSettings": {
+        "UseCertificateAuthorityForAuthentication": false,
+        "UsePosixAccountFromCertificate": true,
+        "BaseUri": "https://sshca.example.com",
+        "CAName": "",
+        "ConnectionTimeoutInSeconds": 15
+      },
+      "ClusterManagementLogMessageRedactingRegex": "(/[^ ]+)|(\\b[0-9a-fA-F]{8}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{4}-[0-9a-fA-F]{12}\\b)",
+      "HealthCheckSettings": {
+        "HealthChecksCacheExpirationMs": 10000
+      },
+      "ExpirioSettings": {
+        "BaseUrl": "https://expirio.example.com/api",
+        "TimeoutSeconds": 30,
+        "MaxRetries": 3,
+        "RetryInitialDelayMs": 200,
+        "ProviderName": "",
+        "TokenName": ""
+      },
+      "DatabaseFullBackupSettings": {
+        "ScheduledBackupEnabled": false,
+        "ScheduledRuntime": "02:00:00",
+        "LocalPath": "/opt/heappe/backups/database",
+        "NASPath": null,
+        "BackupFileNamePrefix": "HEAppE",
+        "RetentionPolicy": {
+          "Daily": 7,
+          "Weekly": 14,
+          "Monthly": 12
+        }
+      },
+      "DatabaseTransactionLogBackupSettings": {
+        "ScheduledBackupEnabled": false,
+        "BackupScheduleIntervalInMinutes": 60,
+        "LocalPath": "/opt/heappe/backups/database/logs",
+        "NASPath": null,
+        "BackupFileNamePrefix": "HEAppE",
+        "RetentionPolicy": {
+          "Daily": 7,
+          "Weekly": 14,
+          "Monthly": 12
+        }
+      },
+      "MigrationSettings": {
+        "EncryptionKey": ""
+      },
+      "RoleAssignments": {
+        "Administrators": [
+          "admin",
+          "sys_admin"
+        ],
+        "Maintainers": [
+          "sys_maintainer"
+        ],
+        "Submitters": [
+          "sys_submitter"
+        ],
+        "GroupReporters": [
+          "sys_reporter"
+        ],
+        "Reporters": [
+          "sys_reporter"
+        ],
+        "ManagementAdmins": [
+          "sys_mgmtadmin"
+        ],
+        "Managers": [
+          "sys_manager"
+        ]
+      },
+      "TokenExchangeTargets": [
+        {
+          "Name": "idp",
+          "IsEnabled": false,
+          "Strategy": "KeycloakBroker",
+          "Authority": "",
+          "ClientId": "heappe",
+          "ClientSecret": "",
+          "BrokerAlias": "target-idp",
+          "IntrospectSubjectToken": false,
+          "IntrospectionAuthority": "",
+          "IntrospectionEndpoint": "",
+          "IntrospectionClientId": "",
+          "IntrospectionClientSecret": "",
+          "SubjectTokenSource": "incoming",
+          "StoreAs": "idp",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PreAuth"
+        },
+        {
+          "Name": "sshca",
+          "IsEnabled": false,
+          "Strategy": "Rfc8693",
+          "ClientId": "",
+          "ClientSecret": "",
+          "Audience": "ssh-ca-service",
+          "SubjectTokenSource": "idp",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PostAuth",
+          "AutoExchangeCondition": "SshCaSettings:UseCertificateAuthorityForAuthentication"
+        },
+        {
+          "Name": "userorg",
+          "IsEnabled": false,
+          "Strategy": "Rfc8693",
+          "Authority": "",
+          "ClientId": "",
+          "ClientSecret": "",
+          "Audience": "userorg-service",
+          "SubjectTokenSource": "incoming",
+          "StoreAs": "userorg",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PostAuth"
+        },
+        {
+          "Name": "expirio",
+          "IsEnabled": false,
+          "Strategy": "Rfc8693",
+          "Authority": "",
+          "ClientId": "",
+          "ClientSecret": "",
+          "Audience": "expirio-service",
+          "SubjectTokenSource": "incoming",
+          "StoreAs": "expirio",
+          "AutoExchange": true,
+          "AutoExchangePhase": "PostAuth"
+        }
+      ],
+      "VaultConnectorSettings": {
+        "VaultBaseAddress": "http://vaultagent:8100",
+        "ClusterVaultAuthenticationCredentialsPath": "v1/HEAppE/data/ClusterAuthenticationCredentials",
+        "ConnectionTimeoutInSeconds": 15
+      }
+    }
+  
+# =============================================================================
+# DataStaging API
+# =============================================================================
+datastaging:
+  # -- Number of replicas
+  replicaCount: 1
+
+  image:
+    repository: ghcr.io/it4innovations/datastagingapi
+    tag: ""  # defaults to Chart.appVersion
+    pullPolicy: IfNotPresent
+
+  containerPort: 8080
+
+  environmentType: "Docker"
+
+  service:
+    type: ClusterIP
+    port: 8080
+
+  resources:
+    requests:
+      memory: 256Mi
+      cpu: 250m
+    limits:
+      memory: 1Gi
+      cpu: 500m
+
+  nodeSelector: {}
+  tolerations: []
+  affinity: {}
+
+  extraEnv: []
+  extraVolumeMounts: []
+  extraVolumes: []
+
+  # -- Startup, liveness and readiness probes
+  startupProbe:
+    httpGet:
+      path: /swagger/index.html
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 30
+
+  livenessProbe:
+    httpGet:
+      path: /swagger/index.html
+      port: http
+    initialDelaySeconds: 15
+    periodSeconds: 30
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  readinessProbe:
+    httpGet:
+      path: /swagger/index.html
+      port: http
+    initialDelaySeconds: 10
+    periodSeconds: 10
+    timeoutSeconds: 5
+    failureThreshold: 3
+
+  # -- appsettings.json for DataStagingAPI
+  appSettings:
+    Logging:
+      JsonConsole: true
+      LogLevel:
+        Default: "Information"
+        Microsoft: "Warning"
+        Microsoft.AspNetCore: "Warning"
+        Microsoft.Hosting.Lifetime: "Information"
+    IpRateLimiting:
+      EnableEndpointRateLimiting: true
+      StackBlockedRequests: false
+      RealIpHeader: "X-Real-IP"
+      ClientIdHeader: "X-ClientId"
+      HttpStatusCode: 429
+      EndpointWhitelist:
+        - "get:/swagger/*"
+      ClientWhitelist:
+        - "127.0.0.1"
+      DisableRateLimitHeaders: false
+      GeneralRules:
+        - Endpoint: "*:/api/DataStaging/*"
+          Period: "1h"
+          Limit: 200000
+    IpRateLimitPolicies:
+      IpRules:
+        - Ip: "127.0.0.1"
+          Rules:
+            - Endpoint: "*:/api/DataStaging/*"
+              Period: "1h"
+              Limit: 500000
+    ApplicationAPIConfiguration:
+      AllowedHosts:
+        - "http://localhost:8080"
+      # -- Client networks (CIDR) allowed to call the API; empty allows all
+      AllowedClientNetworks: []
+      # -- Proxy networks (CIDR) whose forwarded headers are trusted
+      TrustedProxyNetworks: []
+      AuthenticationParamHeaderName: "AuthKey"
+      AuthenticationToken: ""
+      DeploymentConfiguration:
+        Name: "HEAppE DataStaging"
+        Description: "Data Staging API"
+        Version: "v6.5.0"
+        DeployedIPAddress: "0.0.0.0"
+      SwaggerConfiguration:
+        Version: "v1.0.0"
+        Title: "Data-Staging API"
+        Description: "Data-Staging API"
+        Host: "http://localhost:8080"
+        HostPostfix: ""
+        PrefixDocPath: "swagger"
+        TermOfUsageUrl: "https://heappe.eu"
+        License: "GNU General Public License v3.0"
+        LicenseUrl: "https://www.gnu.org/licenses/gpl-3.0.html"
+        ContactName: "IT4Innovations"
+        ContactEmail: "support.heappe@it4i.cz"
+        ContactUrl: "https://twitter.com/it4innovations"
+
+# =============================================================================
+# Microsoft SQL Server
+# =============================================================================
+mssql:
+  # -- Deploy a single-instance Microsoft SQL Server alongside HEAppE.
+  # When disabled, provide a Service and a Secret (key "mssql-root-password")
+  # named "<release fullname>-mssql" yourself.
+  enabled: true
+
+  image:
+    repository: mcr.microsoft.com/mssql/server
+    tag: "2022-latest"
+    pullPolicy: IfNotPresent
+
+  # -- Must be "Y" to accept the Microsoft SQL Server EULA
+  acceptEula: "Y"
+  # -- SQL Server edition (MSSQL_PID)
+  edition: Express
+
+  # -- SA password. Leave empty to generate a random one on first install
+  # (kept across upgrades). Ignored when existingSecret is set.
+  saPassword: ""
+  # -- Name of an existing Secret holding the SA password under "mssql-root-password"
+  existingSecret: ""
+
+  persistence:
+    size: 8Gi
+    # -- Storage class; empty uses the cluster default
+    storageClass: ""
+
+  podSecurityContext:
+    fsGroup: 1000850000
+
+  containerSecurityContext:
+    runAsUser: 1000850000
+    runAsNonRoot: true
+    allowPrivilegeEscalation: false
+    seccompProfile:
+      type: RuntimeDefault
+    # https://github.com/microsoft/mssql-docker/issues/769#issuecomment-1370324908
+    capabilities:
+      drop:
+      - ALL
+      add:
+      - NET_BIND_SERVICE
+
+  resources:
+    requests:
+      memory: 512Mi
+      cpu: 500m
+    limits:
+      memory: 4Gi
+      cpu: 500m
+
+  nodeSelector: {}
+
+# =============================================================================
+# Hashicorp Vault
+# =============================================================================
+vault:
+  vaultBootstrapper:
+    #
+    # Initialises Vault, unseals it after every restart and configures it for HEAppE.
+    # The unseal key is stored in a Kubernetes Secret encrypted with the unseal password below;
+    # no root token is stored. Anyone who can read both the key Secret and the password can
+    # unseal Vault, so restrict access to Secrets in the namespace. Set enabled to false to
+    # initialise and unseal Vault manually.
+    #
+    enabled: true
+    unsealPassword:
+      # Existing Secret holding the password that protects the unseal key. Empty generates a
+      # random password once and keeps it. Use an existing Secret with Argo CD or
+      # `helm template`, where a generated value cannot be preserved. Losing the password
+      # makes the Vault data unrecoverable.
+      existingSecret: ""
+      existingSecretKey: "password"
+    image:
+      repository: "ghcr.io/it4innovations/vault-bootstrapper"
+      tag: ""  # defaults to Chart.appVersion
+      pullPolicy: IfNotPresent
+
+  global:
+    openshift: true
+
+  injector:
+    enabled: false
+    image:
+      repository: "registry.connect.redhat.com/hashicorp/vault-k8s"
+      tag: "1.7.6-ubi"
+
+    agentImage:
+      repository: "registry.connect.redhat.com/hashicorp/vault"
+      tag: "2.0.4-ubi"
+
+  server:
+    resources:
+      requests:
+        memory: '256Mi'
+        cpu: '250m'
+      limits:
+        memory: '256Mi'
+        cpu: '250m'
+
+
+    authDelegator:
+      enabled: true
+    serviceAccount:
+      create: false
+
+    image:
+      repository: "registry.connect.redhat.com/hashicorp/vault"
+      tag: "2.0.4-ubi"
+
+    readinessProbe:
+      path: "/v1/sys/health?uninitcode=204"
+
+    service:
+      annotations:
+        "vault-bootstrapper.heappe.eu/desired-state": "initialized"
+
+
+  csi:
+    image:
+      repository: "registry.connect.redhat.com/hashicorp/vault-csi-provider"
+      tag: "1.7.4-ubi"
+
+    agent:
+      image:
+        repository: "registry.connect.redhat.com/hashicorp/vault"
+        tag: "2.0.4-ubi"
+
+# =============================================================================
+# Telemetry (OpenTelemetry + Jaeger)
+# =============================================================================
+telemetry:
+  # -- Enable telemetry components
+  enabled: false
+
+  # -- OpenTelemetry Collector
+  otelCollector:
+    image:
+      repository: otel/opentelemetry-collector-contrib
+      tag: "0.151.0"
+      pullPolicy: IfNotPresent
+
+    grpcPort: 4317
+
+    resources:
+      requests:
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+
+    # -- Custom OTEL collector config (if empty, uses built-in)
+    config: ""
+
+  # -- Jaeger
+  jaeger:
+    image:
+      repository: cr.jaegertracing.io/jaegertracing/jaeger
+      tag: "2.17.0"
+      pullPolicy: IfNotPresent
+
+    uiPort: 16686
+
+    resources:
+      requests:
+        memory: 256Mi
+      limits:
+        memory: 1Gi
+
+    service:
+      type: ClusterIP
+
+# =============================================================================
+# Shared settings
+# =============================================================================
+
+# -- OpenTelemetry service suffix ID for distinguishing instances
+otelServiceSuffixId: "0"

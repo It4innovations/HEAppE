@@ -687,6 +687,129 @@ public class TokenExchangeServiceTests
     }
 
     [Fact]
+    public async Task ExchangeAsync_CacheByUser_UnverifiedIncomingToken_DoesNotShareCacheBySub()
+    {
+        // A token from the request that was not introspected must never hit a per-user cache entry:
+        // its 'sub' claim is read without checking the signature.
+        var target = new TokenExchangeTargetConfiguration
+        {
+            Name = "idp",
+            IsEnabled = true,
+            Strategy = "Rfc8693",
+            EnableCaching = true,
+            CacheByUser = true
+        };
+
+        var genuineToken = CreateTestJwt("victim-sub", DateTime.UtcNow.AddMinutes(10));
+        var forgedToken = CreateTestJwt("victim-sub", DateTime.UtcNow.AddMinutes(30));
+
+        var strategyMock = new Mock<ITokenExchangeStrategy>();
+        strategyMock.Setup(s => s.StrategyName).Returns("Rfc8693");
+        strategyMock.Setup(s => s.ExchangeAsync(target, genuineToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TokenExchangeResult.Succeeded("idp", "victims-idp-token", expiresIn: 3600));
+        strategyMock.Setup(s => s.ExchangeAsync(target, forgedToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TokenExchangeResult.Failed("idp", "invalid token"));
+
+        var service = new TokenExchangeService(
+            new[] { strategyMock.Object },
+            new[] { target },
+            CreateConfiguration(new()),
+            _loggerMock.Object,
+            new MemoryCache(new MemoryCacheOptions()));
+
+        var genuineResult = await service.ExchangeAsync("idp", genuineToken);
+        var forgedResult = await service.ExchangeAsync("idp", forgedToken);
+
+        genuineResult.Success.Should().BeTrue();
+        forgedResult.Success.Should().BeFalse();
+        forgedResult.AccessToken.Should().NotBe("victims-idp-token");
+        strategyMock.Verify(s => s.ExchangeAsync(target, forgedToken, It.IsAny<CancellationToken>()), Times.Once);
+    }
+
+    [Fact]
+    public async Task ExchangeAsync_IntrospectSubjectToken_RunsBeforeCacheOnEveryCall()
+    {
+        var target = new TokenExchangeTargetConfiguration
+        {
+            Name = "idp",
+            IsEnabled = true,
+            Strategy = "Expirio",
+            IntrospectSubjectToken = true,
+            EnableCaching = true,
+            CacheByUser = true
+        };
+
+        var token = CreateTestJwt("user-abc-123", DateTime.UtcNow.AddMinutes(10));
+
+        var introspectionStrategy = new Mock<ITokenExchangeStrategy>();
+        introspectionStrategy.Setup(s => s.StrategyName).Returns("Introspection");
+        introspectionStrategy.Setup(s => s.ExchangeAsync(target, token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TokenExchangeResult.Succeeded("idp", token));
+
+        var expirioStrategy = new Mock<ITokenExchangeStrategy>();
+        expirioStrategy.Setup(s => s.StrategyName).Returns("Expirio");
+        expirioStrategy.Setup(s => s.ExchangeAsync(target, token, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TokenExchangeResult.Succeeded("idp", "idp-token", expiresIn: 3600));
+
+        var service = new TokenExchangeService(
+            new[] { introspectionStrategy.Object, expirioStrategy.Object },
+            new[] { target },
+            CreateConfiguration(new()),
+            _loggerMock.Object,
+            new MemoryCache(new MemoryCacheOptions()));
+
+        (await service.ExchangeAsync("idp", token)).AccessToken.Should().Be("idp-token");
+        (await service.ExchangeAsync("idp", token)).AccessToken.Should().Be("idp-token");
+
+        // The exchange is served from the cache the second time, the introspection is not.
+        expirioStrategy.Verify(s => s.ExchangeAsync(target, token, It.IsAny<CancellationToken>()), Times.Once);
+        introspectionStrategy.Verify(s => s.ExchangeAsync(target, token, It.IsAny<CancellationToken>()), Times.Exactly(2));
+    }
+
+    [Fact]
+    public async Task ExchangeAsync_IntrospectSubjectToken_ForgedTokenWithCachedSub_IsRejected()
+    {
+        var target = new TokenExchangeTargetConfiguration
+        {
+            Name = "idp",
+            IsEnabled = true,
+            Strategy = "Expirio",
+            IntrospectSubjectToken = true,
+            EnableCaching = true,
+            CacheByUser = true
+        };
+
+        var genuineToken = CreateTestJwt("victim-sub", DateTime.UtcNow.AddMinutes(10));
+        var forgedToken = CreateTestJwt("victim-sub", DateTime.UtcNow.AddMinutes(30));
+
+        var introspectionStrategy = new Mock<ITokenExchangeStrategy>();
+        introspectionStrategy.Setup(s => s.StrategyName).Returns("Introspection");
+        introspectionStrategy.Setup(s => s.ExchangeAsync(target, genuineToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TokenExchangeResult.Succeeded("idp", genuineToken));
+        introspectionStrategy.Setup(s => s.ExchangeAsync(target, forgedToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TokenExchangeResult.Failed("idp", "Token introspection failed: token is not active."));
+
+        var expirioStrategy = new Mock<ITokenExchangeStrategy>();
+        expirioStrategy.Setup(s => s.StrategyName).Returns("Expirio");
+        expirioStrategy.Setup(s => s.ExchangeAsync(target, genuineToken, It.IsAny<CancellationToken>()))
+            .ReturnsAsync(TokenExchangeResult.Succeeded("idp", "victims-idp-token", expiresIn: 3600));
+
+        var service = new TokenExchangeService(
+            new[] { introspectionStrategy.Object, expirioStrategy.Object },
+            new[] { target },
+            CreateConfiguration(new()),
+            _loggerMock.Object,
+            new MemoryCache(new MemoryCacheOptions()));
+
+        (await service.ExchangeAsync("idp", genuineToken)).Success.Should().BeTrue();
+        var forgedResult = await service.ExchangeAsync("idp", forgedToken);
+
+        forgedResult.Success.Should().BeFalse();
+        forgedResult.AccessToken.Should().BeNullOrEmpty();
+        expirioStrategy.Verify(s => s.ExchangeAsync(target, forgedToken, It.IsAny<CancellationToken>()), Times.Never);
+    }
+
+    [Fact]
     public async Task ExchangeAsync_CacheByUser_MultipleDifferentTokensForSameUser_SharesCache()
     {
         // Arrange
@@ -696,7 +819,8 @@ public class TokenExchangeServiceTests
             IsEnabled = true,
             Strategy = "Rfc8693",
             EnableCaching = true,
-            CacheByUser = true
+            CacheByUser = true,
+            SubjectTokenSource = "idp" // trusted: produced by another exchange target
         };
 
         var token1 = CreateTestJwt("user-abc-123", DateTime.UtcNow.AddMinutes(10));

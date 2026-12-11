@@ -21,7 +21,7 @@ internal class DeleteDirectory : ICommand
 
     #region Properties
 
-    public string Command => $"rmdir {_remotePath}";
+    public string Command => $"rmdir {SftpArgument.Quote(_remotePath)}";
 
     #endregion
 

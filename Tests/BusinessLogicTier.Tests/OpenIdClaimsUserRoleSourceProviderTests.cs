@@ -41,12 +41,13 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
 
     public void Dispose()
     {
-        UserRoleSourceConfiguration.StrictIdentityLinking = false;
         ResetConfiguration();
     }
 
     private static void ResetConfiguration()
     {
+        UserRoleSourceConfiguration.OnBehalfOfClaim = string.Empty;
+        JwtTokenIntrospectionConfiguration.AllowedClientIds = new List<string>();
         UserRoleSourceConfiguration.Provider = UserRoleSourceType.UserOrg;
         OpenIdClaimsConfiguration.AutoCreateUser = true;
         OpenIdClaimsConfiguration.UsernameClaim = "preferred_username";
@@ -279,13 +280,13 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task ResolveAndSyncUserAsync_WhenExistingUserHasUpdatedEmailOrSub_UpdatesUserInDatabase()
+    public async Task ResolveAndSyncUserAsync_WhenUserFoundBySubHasUpdatedEmail_UpdatesEmail()
     {
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
             new Claim("preferred_username", "existing_user"),
             new Claim("email", "new_email@example.com"),
-            new Claim("sub", "new-sub-guid"),
+            new Claim("sub", "old-sub-guid"),
             new Claim("groups", "/hpda/heappe-proj01-Submitter")
         }));
 
@@ -300,24 +301,20 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
             AdaptorUserUserGroupRoles = new List<AdaptorUserUserGroupRole>()
         };
 
-        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("new-sub-guid"))
-            .ReturnsAsync((AdaptorUser?)null);
-        _mockUserRepo.Setup(r => r.GetByNameIgnoreQueryFiltersAsync("existing_user"))
+        _mockUserRepo.Setup(r => r.GetByIdpSubIgnoreQueryFiltersAsync("old-sub-guid"))
             .ReturnsAsync(existingUser);
 
         var provider = new OpenIdClaimsUserRoleSourceProvider();
         var user = await provider.ResolveAndSyncUserAsync(principal, null, _mockUnitOfWork.Object, _mockLogger.Object);
 
         user.Email.Should().Be("new_email@example.com");
-        user.IdpSub.Should().Be("new-sub-guid");
+        user.IdpSub.Should().Be("old-sub-guid");
         _mockUserRepo.Verify(r => r.Update(existingUser), Times.Once);
     }
 
     [Fact]
-    public async Task ResolveAndSyncUserAsync_WhenUsernameBelongsToAccountLinkedToOtherSub_ThrowsConflictInStrictMode()
+    public async Task ResolveAndSyncUserAsync_WhenUsernameBelongsToAccountLinkedToOtherSub_ThrowsConflict()
     {
-        UserRoleSourceConfiguration.StrictIdentityLinking = true;
-
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
             new Claim("preferred_username", "existing_user"),
@@ -350,10 +347,8 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
     }
 
     [Fact]
-    public async Task ResolveAndSyncUserAsync_WhenUsernameBelongsToLocalAccount_ThrowsConflictInStrictMode()
+    public async Task ResolveAndSyncUserAsync_WhenUsernameBelongsToLocalAccount_ThrowsConflict()
     {
-        UserRoleSourceConfiguration.StrictIdentityLinking = true;
-
         var principal = new ClaimsPrincipal(new ClaimsIdentity(new[]
         {
             new Claim("preferred_username", "admin"),
@@ -827,5 +822,58 @@ public class OpenIdClaimsUserRoleSourceProviderTests : IDisposable
             .ReturnsAsync(new List<AdaptorUserGroup> { group });
 
         return (project, group);
+    }
+
+    private static ClaimsPrincipal PrincipalWith(params (string Type, string Value)[] claims)
+    {
+        return new ClaimsPrincipal(new ClaimsIdentity(claims.Select(c => new Claim(c.Type, c.Value)), "introspection"));
+    }
+
+    [Fact]
+    public void ResolveSubject_WithoutConfiguredClaim_ReturnsTokenSub()
+    {
+        var principal = PrincipalWith(("sub", "pat-sub"), ("heappe_test_obo", "user-sub"));
+
+        ExternalIdentityLinker.ResolveSubject(principal, _mockLogger.Object, "[test]").Should().Be("pat-sub");
+    }
+
+    [Fact]
+    public void ResolveSubject_WithClaimAndAllowedClients_ReturnsOnBehalfOfSub()
+    {
+        UserRoleSourceConfiguration.OnBehalfOfClaim = "heappe_test_obo";
+        JwtTokenIntrospectionConfiguration.AllowedClientIds = new List<string> { "portal" };
+        var principal = PrincipalWith(("sub", "pat-sub"), ("heappe_test_obo", "user-sub"));
+
+        ExternalIdentityLinker.ResolveSubject(principal, _mockLogger.Object, "[test]").Should().Be("user-sub");
+    }
+
+    [Fact]
+    public void ResolveSubject_WithJsonClaimPath_ReturnsNestedSub()
+    {
+        UserRoleSourceConfiguration.OnBehalfOfClaim = "heappe_test_obo.sub";
+        JwtTokenIntrospectionConfiguration.AllowedClientIds = new List<string> { "portal" };
+        var principal = PrincipalWith(("sub", "pat-sub"), ("heappe_test_obo", "{\"sub\":\"user-sub\",\"name\":\"x\"}"));
+
+        ExternalIdentityLinker.ResolveSubject(principal, _mockLogger.Object, "[test]").Should().Be("user-sub");
+    }
+
+    [Fact]
+    public void ResolveSubject_WhenTokenHasNoOnBehalfOfClaim_ReturnsTokenSub()
+    {
+        UserRoleSourceConfiguration.OnBehalfOfClaim = "heappe_test_obo";
+        var principal = PrincipalWith(("sub", "user-sub"));
+
+        ExternalIdentityLinker.ResolveSubject(principal, _mockLogger.Object, "[test]").Should().Be("user-sub");
+    }
+
+    [Fact]
+    public void ResolveSubject_WithClaimButNoAllowedClients_RefusesToken()
+    {
+        UserRoleSourceConfiguration.OnBehalfOfClaim = "heappe_test_obo";
+        var principal = PrincipalWith(("sub", "pat-sub"), ("heappe_test_obo", "user-sub"));
+
+        var act = () => ExternalIdentityLinker.ResolveSubject(principal, _mockLogger.Object, "[test]");
+
+        act.Should().Throw<AuthenticationTypeException>();
     }
 }

@@ -93,6 +93,7 @@ public sealed class ClusterRuntimeConfiguration
     // Shortcuts for frequently used values
     public string ScriptsBasePath        => Scripts.ScriptsBasePath;
     public string InstanceIdentifierPath => Scripts.InstanceIdentifierPath;
+    public string InstanceIdentifier     => Scripts.InstanceIdentifier;
     public string SubExecutionsPath      => Scripts.SubExecutionsPath;
     public string JobLogArchiveSubPath   => Scripts.JobLogArchiveSubPath;
     public CommandScriptPathConfiguration CommandScriptsPathSettings => Scripts.CommandScriptsPathSettings;
@@ -173,7 +174,7 @@ public sealed class ClusterRuntimeConfiguration
     ///     <para>
     ///         If <paramref name="username" /> is provided, any <c>$USER</c> / <c>${USER}</c>
     ///         placeholders in <c>ScriptsBasePath</c> are expanded (e.g.
-    ///         <c>/storage/brno2/home/$USER/.HEAppE</c> → <c>/storage/brno2/home/kon0379/.HEAppE</c>).
+    ///         <c>/storage/home/$USER/.HEAppE</c> → <c>/storage/home/testuser/.HEAppE</c>).
     ///     </para>
     /// </summary>
     public string GetPathToScript(string projectAccountingString, string scriptName, string username = null) =>

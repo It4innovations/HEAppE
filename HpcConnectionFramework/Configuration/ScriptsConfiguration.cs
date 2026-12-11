@@ -1,3 +1,5 @@
+using HEAppE.Utils.Validation;
+
 namespace HEAppE.HpcConnectionFramework.Configuration;
 
 /// <summary>
@@ -7,6 +9,7 @@ public sealed class ScriptsConfiguration
 {
     #region Instances
 
+    private string _instanceIdentifier = "Identifier";
     private string _instanceIdentifierPath = "Identifier";
     private string _subExecutionPath = "HEAppE/Executions";
     private string _jobLogArchiveSubPath = "HEAppE/JobLogs";
@@ -36,16 +39,27 @@ public sealed class ScriptsConfiguration
     public string KeyScriptsDirectoryInRepository { get; set; }
 
     /// <summary>
-    ///     HEAppE Instance Identifier Path
+    ///     HEAppE instance identifier as a directory path on the cluster. Setting it stores the
+    ///     configured value in <see cref="InstanceIdentifier" />; reading it returns a variant in
+    ///     which characters unsafe for file paths and shell commands are replaced with '_'.
     /// </summary>
     public string InstanceIdentifierPath
     {
         get => _instanceIdentifierPath;
         set
         {
-            if (!string.IsNullOrEmpty(value)) _instanceIdentifierPath = value.Replace("\\", "/").TrimStart('/').TrimEnd('/');
+            if (string.IsNullOrEmpty(value)) return;
+
+            _instanceIdentifier = value.Replace("\\", "/").TrimStart('/').TrimEnd('/');
+            _instanceIdentifierPath = RemotePathGuard.SanitizeIdentifierPath(_instanceIdentifier);
         }
     }
+
+    /// <summary>
+    ///     HEAppE instance identifier exactly as configured. Use it wherever the instance is named
+    ///     towards other services; use <see cref="InstanceIdentifierPath" /> for file paths.
+    /// </summary>
+    public string InstanceIdentifier => _instanceIdentifier;
 
     /// <summary>
     ///     Sub Execution Path
@@ -157,7 +171,7 @@ public sealed class ScriptsConfiguration
             ClusterScriptsRepositoryBranch = ClusterScriptsRepositoryBranch,
             ClusterScriptsRepositoryCommit = ClusterScriptsRepositoryCommit,
             KeyScriptsDirectoryInRepository = KeyScriptsDirectoryInRepository,
-            InstanceIdentifierPath = InstanceIdentifierPath,
+            InstanceIdentifierPath = InstanceIdentifier,
             SubExecutionsPath = SubExecutionsPath,
             JobLogArchiveSubPath = JobLogArchiveSubPath,
             SubScriptsPath = SubScriptsPath,

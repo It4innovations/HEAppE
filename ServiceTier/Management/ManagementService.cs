@@ -353,7 +353,7 @@ public class ManagementService : IManagementService
                 loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             long? adaptorUserId = project.IsOneToOneMapping ? loggedUser.Id : (long?)null;
             return (await managementLogic.GetSecureShellKeys(projectId,
@@ -382,7 +382,7 @@ public class ManagementService : IManagementService
                 loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return (await managementLogic.RenameClusterAuthenticationCredentials(oldUsername, newUsername, newPassword, projectId, project.IsOneToOneMapping ? loggedUser.Id : null, isAdministrator)).
                 Select(x => x.ConvertIntToExt()).
@@ -444,9 +444,10 @@ public class ManagementService : IManagementService
                 loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
-            return (await managementLogic.RegenerateSecureShellKey(username, password, projectId, isAdministrator)).ConvertIntToExt();
+            long? ownerUserId = project.IsOneToOneMapping ? loggedUser.Id : null;
+            return (await managementLogic.RegenerateSecureShellKey(username, password, projectId, isAdministrator, ownerUserId)).ConvertIntToExt();
         }
     }
 
@@ -472,9 +473,10 @@ public class ManagementService : IManagementService
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
             
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
-            await managementLogic.RemoveSecureShellKey(username, projectId, isAdministrator);
+            long? ownerUserId = project.IsOneToOneMapping ? loggedUser.Id : null;
+            await managementLogic.RemoveSecureShellKey(username, projectId, isAdministrator, ownerUserId);
         }
     }
     
@@ -491,7 +493,7 @@ public class ManagementService : IManagementService
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
             
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
             bool isSubmitter = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Submitter, projectId, true);
 
@@ -509,6 +511,7 @@ public class ManagementService : IManagementService
                 {
                     throw new UnauthorizedAccessException("Unauthorized");
                 }
+                EnsureCanManageSharedCredentials(project, loggedUser, isAdministrator);
                 adaptorUserId = project.IsOneToOneMapping ? loggedUser.Id : (long?)null;
             }
 
@@ -516,6 +519,18 @@ public class ManagementService : IManagementService
             return (await managementLogic.CreateCredential(username, password, authType, generateNewKey, privateKey, passphrase, 
                                                            projectId, adaptorUserId)).ConvertIntToExt();
         }
+    }
+
+    /// <summary>
+    ///     In a project with shared cluster accounts the credentials belong to every user of the project.
+    ///     Changing them is therefore reserved to an administrator or a ManagementAdmin of the project,
+    ///     the same as for the secure shell key management methods.
+    /// </summary>
+    private static void EnsureCanManageSharedCredentials(Project project, AdaptorUser loggedUser, bool isAdministrator)
+    {
+        if (project.IsOneToOneMapping || isAdministrator) return;
+        if (!UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.ManagementAdmin, project.Id, true))
+            throw new InsufficientRoleException("MissingRoleForProject", AdaptorUserRoleType.ManagementAdmin.ToString(), project.Id);
     }
 
     public async Task<List<CredentialResponseExt>> GetCredentials(long projectId, string sessionCode, long? adaptorUserId = null)
@@ -530,7 +545,7 @@ public class ManagementService : IManagementService
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
             
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
             bool isSubmitter = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Submitter, projectId, true);
 
@@ -579,7 +594,7 @@ public class ManagementService : IManagementService
                 unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
 
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
             bool isSubmitter = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Submitter, projectId, true);
 
@@ -620,7 +635,7 @@ public class ManagementService : IManagementService
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
             
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
             bool isSubmitter = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Submitter, projectId, true);
 
@@ -638,6 +653,7 @@ public class ManagementService : IManagementService
                 {
                     throw new UnauthorizedAccessException("Unauthorized");
                 }
+                EnsureCanManageSharedCredentials(project, loggedUser, isAdministrator);
                 adaptorUserId = project.IsOneToOneMapping ? loggedUser.Id : (long?)null;
             }
             
@@ -659,7 +675,7 @@ public class ManagementService : IManagementService
             var authLogic = LogicFactory.GetLogicFactory().CreateUserAndLimitationManagementLogic(unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             var loggedUser = UserAndLimitationManagementService.AuthenticateUser(sessionCode, authLogic, _httpContextKeys);
             
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             bool isManager = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Manager, projectId, true);
             bool isSubmitter = UserAndLimitationManagementService.CheckIfUserHasRoleForProject(loggedUser, AdaptorUserRoleType.Submitter, projectId, true);
 
@@ -677,6 +693,7 @@ public class ManagementService : IManagementService
                 {
                     throw new UnauthorizedAccessException("Unauthorized");
                 }
+                EnsureCanManageSharedCredentials(project, loggedUser, isAdministrator);
                 adaptorUserId = project.IsOneToOneMapping ? loggedUser.Id : (long?)null;
             }
             
@@ -707,7 +724,7 @@ public class ManagementService : IManagementService
                 loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return (await managementLogic.InitializeClusterScriptDirectory(projectId, overwriteExistingProjectRootDirectory,
                 adaptorUserId: loggedUser.Id, username: username, isAdministrator:isAdministrator)).Select(x => x.ConvertIntToExt()).ToList();
@@ -736,7 +753,7 @@ public class ManagementService : IManagementService
                 loggedUser = UserAndLimitationManagementService.GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys,
                     _logger, AdaptorUserRoleType.ManagementAdmin, projectId, _expirioService, true);
             }
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             return (await managementLogic.TestClusterAccessForAccount(projectId, username, loggedUser.Id, isAdministrator))
                 .Select(x => x.ConvertIntToExt())
@@ -774,7 +791,7 @@ public class ManagementService : IManagementService
                 projects.AddRange(managementAdminProjects);
             }
             //get all user projects for conversion
-            bool isAdministrator = loggedUser.AdaptorUserUserGroupRoles.Any(r => r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator);
+            bool isAdministrator = loggedUser.IsAdministrator();
             var managementLogic = LogicFactory.GetLogicFactory().CreateManagementLogic(unitOfWork, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
             long? adaptorUserId = project.IsOneToOneMapping ? loggedUser.Id : (long?)null;
             return (await managementLogic.ClusterAccountStatus(projectId, username, adaptorUserId, isAdministrator))

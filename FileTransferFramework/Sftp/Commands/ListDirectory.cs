@@ -23,7 +23,7 @@ internal class ListDirectory : ICommand<IEnumerable<SftpFile>>
 
     #region Properties
 
-    public string Command => "ls -l " + _remotePath;
+    public string Command => "ls -l " + SftpArgument.Quote(_remotePath);
 
     #endregion
 

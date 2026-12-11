@@ -33,7 +33,7 @@ public static class FileTransferConverts
             SharedBasepath = fileTransferMethod.SharedBasePath,
             Protocol = ConvertFileTransferProtocolIntToExt(fileTransferMethod.Protocol),
             Port = fileTransferMethod.Port,
-            ProxyConnection = fileTransferMethod.Cluster?.ProxyConnection?.ConvertIntToExt(),
+            ProxyConnection = fileTransferMethod.Cluster?.ProxyConnection?.ConvertIntToExt(includePassword: true),
             Credentials = fileTransferMethod.Credentials.ConvertIntToExt()
         };
         return convert;

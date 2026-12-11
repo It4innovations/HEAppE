@@ -106,6 +106,8 @@ public class NoAuthenticationSshClient : SshClient
         proc.StartInfo.ArgumentList.Add("-q");
         foreach (var hostKeyOption in SshHostKeyVerifier.GetOpenSshHostKeyOptions())
             proc.StartInfo.ArgumentList.Add(hostKeyOption);
+        // "--" ends the options, so the destination is never read as an ssh option.
+        proc.StartInfo.ArgumentList.Add("--");
         proc.StartInfo.ArgumentList.Add($"{_userName}@{_masterNodeName}");
         proc.StartInfo.ArgumentList.Add(commandText);
 

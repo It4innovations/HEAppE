@@ -196,7 +196,7 @@ public class HyperQueueTaskAdapter : ISchedulerTaskAdapter
     {
         foreach (var variable in variables)
         {
-            if (!System.Text.RegularExpressions.Regex.IsMatch(variable.Name, @"^[a-zA-Z_][a-zA-Z0-9_]*$"))
+            if (!System.Text.RegularExpressions.Regex.IsMatch(variable.Name, @"^[a-zA-Z_][a-zA-Z0-9_]*\z"))
                 throw new ArgumentException($"Invalid environment variable name: {variable.Name}");
 
             var escapedValue = SchedulerDataConvertor.EscapeEnvironmentValueForDoubleQuotes(variable.Value);
@@ -219,14 +219,15 @@ public class HyperQueueTaskAdapter : ISchedulerTaskAdapter
         {
             _taskBuilder.Append($" bash \"{normWrapper}\" \"{CallbackUrl}\" \"hq\"");
             
+            var hereDoc = HEAppE.HpcConnectionFramework.SchedulerAdapters.SchedulerDataConvertor.CreateHereDocTerminator(preparationScript, commandLine);
             _callbackPrepCommands = $"cd \"{normWorkDir}\"; " +
                                     "mkdir -p .heappe; " +
                                     $"echo \"{CallbackSecret}\" > .heappe/callback_token; chmod 600 .heappe/callback_token; " +
                                     (string.IsNullOrEmpty(recursiveSymlinkCommand) ? "" : (recursiveSymlinkCommand.Last() == ';' ? recursiveSymlinkCommand : recursiveSymlinkCommand + ";")) +
-                                    "cat << \"EOF\" > .heappe/heappe_user_task.sh\n" +
+                                    $"cat << \"{hereDoc}\" > .heappe/heappe_user_task.sh\n" +
                                     (string.IsNullOrEmpty(preparationScript) ? "" : (preparationScript.Last() == '\n' ? preparationScript.Replace("'", "'\\''") : preparationScript.Replace("'", "'\\''") + "\n")) +
                                     (string.IsNullOrEmpty(commandLine) ? "" : (commandLine.Last() == '\n' ? commandLine.Replace("'", "'\\''") : commandLine.Replace("'", "'\\''") + "\n")) +
-                                    "EOF\n" +
+                                    $"{hereDoc}\n" +
                                     "chmod +x .heappe/heappe_user_task.sh; " +
                                     $"rm -f \"{normStdOut}\" \"{normStdErr}\"; touch \"{normStdOut}\" \"{normStdErr}\";";
             return;

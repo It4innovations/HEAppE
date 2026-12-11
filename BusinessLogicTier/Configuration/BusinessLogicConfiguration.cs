@@ -18,6 +18,13 @@ public sealed class BusinessLogicConfiguration
     public static int GeneratedFileTransferKeyLimitPerJob { get; set; } = 5;
 
     /// <summary>
+    ///     Allows a data transfer tunnel to a target that cannot be checked against the nodes allocated to
+    ///     the task, because the scheduler does not report them (e.g. HyperQueue, QScheduler). Off by
+    ///     default: an unverifiable target is refused.
+    /// </summary>
+    public static bool AllowUnverifiedTunnelTargets { get; set; } = false;
+
+    /// <summary>
     ///     Validity of temporary transfer keys in hours
     /// </summary>
     public static int ValidityOfTemporaryTransferKeysInHours { get; set; } = 24;

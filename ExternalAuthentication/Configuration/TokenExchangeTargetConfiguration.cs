@@ -196,6 +196,9 @@ public class TokenExchangeTargetConfiguration
     /// Whether to cache exchanged tokens per user identity ('sub' claim in JWT) instead of per access token.
     /// When true, multiple clients or refreshed tokens from the same user share the cached exchanged token.
     /// Defaults to true.
+    /// Applies only when the subject token is trusted: it was introspected (IntrospectSubjectToken) or it is
+    /// the output of another target. A token taken from the request without introspection is always cached
+    /// per access token, because its 'sub' claim is not verified at that point.
     /// </summary>
     public bool CacheByUser { get; set; } = true;
 }

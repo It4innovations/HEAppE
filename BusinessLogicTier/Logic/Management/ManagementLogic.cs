@@ -1,4 +1,5 @@
 #nullable enable
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Globalization;
@@ -426,7 +427,7 @@ public class ManagementLogic : IManagementLogic
                 _unitOfWork.Save();
                 
                 _logger.LogInformation($"Created project with id {project.Id}.");
-                _logger.LogInformation($"Assigned user '{userToUpdate.Username}' to project '{project.Name}' with roles: {string.Join(", ", userToUpdate.AdaptorUserUserGroupRoles.Where(r => r.AdaptorUserGroupId == adaptorUserGroup.Id).Select(r => r.AdaptorUserRoleId))}");
+                _logger.LogInformation($"Assigned user {userToUpdate.LogLabel()} to project '{project.Name}' with roles: {string.Join(", ", userToUpdate.AdaptorUserUserGroupRoles.Where(r => r.AdaptorUserGroupId == adaptorUserGroup.Id).Select(r => r.AdaptorUserRoleId))}");
                 transactionScope.Complete();
             }
         });
@@ -1027,12 +1028,14 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.Save();
     }
 
-    public async Task<SecureShellKey> RegenerateSecureShellKey(string username, string password, long projectId, bool isAdministrator)
+    public async Task<SecureShellKey> RegenerateSecureShellKey(string username, string password, long projectId, bool isAdministrator, long? ownerUserId = null)
     {
+        // ownerUserId is set for projects with one-to-one mapping: a user may touch only their own account there.
         var clusterAuthenticationCredentials = (await _unitOfWork.ClusterAuthenticationCredentialsRepository.GetAllByUserNameAsync(username, _logger)).Where(
             w => 
                  w.AuthenticationType != ClusterAuthenticationCredentialsAuthType.PrivateKeyInSshAgent &&
-                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId));
+                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId &&
+                                                      (isAdministrator || ownerUserId == null || a.AdaptorUserId == ownerUserId)));
 
         var credsList = clusterAuthenticationCredentials.ToList();
 
@@ -1062,14 +1065,16 @@ public class ManagementLogic : IManagementLogic
         return secureShellKey;
     }
 
-    public async Task RemoveSecureShellKey(string username, long projectId, bool isAdministrator = false)
+    public async Task RemoveSecureShellKey(string username, long projectId, bool isAdministrator = false, long? ownerUserId = null)
     {
         var clusterAuthenticationCredentials = await _unitOfWork.ClusterAuthenticationCredentialsRepository.GetAllByUserNameAsync(username, _logger);
         
+        // ownerUserId is set for projects with one-to-one mapping: a user may touch only their own account there.
         var filteredCredentials = clusterAuthenticationCredentials.Where(
             w => 
                  !w.IsDeleted &&
-                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId)).ToList();
+                 w.ClusterProjectCredentials.Any(a => a.ClusterProject.ProjectId == projectId &&
+                                                      (isAdministrator || ownerUserId == null || a.AdaptorUserId == ownerUserId))).ToList();
 
         if (!filteredCredentials.Any()) throw new InvalidRequestException("HPCIdentityNotFound");
 
@@ -3408,7 +3413,7 @@ public class ManagementLogic : IManagementLogic
             if (credential.AdaptorUser != null)
             {
                 HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
-                    credential.AdaptorUser.Id, credential.AdaptorUser.Username, credential.AdaptorUser.Email);
+                    credential.AdaptorUser.Id, credential.AdaptorUser.LogName(), credential.AdaptorUser.Email);
             }
 
             var clusterProject = credential.ClusterProject;
@@ -3529,7 +3534,7 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.Save();
         EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
-        _logger.LogInformation($"SetAdaptorUserBlockStatus: User '{LogSanitizer.Sanitize(username)}' block status set to {isBlocked}.");
+        _logger.LogInformation($"SetAdaptorUserBlockStatus: User {adaptorUser.LogLabel()} block status set to {isBlocked}.");
 
         return new AdaptorUserCreated
         {

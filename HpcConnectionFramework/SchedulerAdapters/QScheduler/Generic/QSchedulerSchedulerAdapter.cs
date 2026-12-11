@@ -140,7 +140,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
             return configNotifier;
         }
 
-        var instanceId = clusterConfig.InstanceIdentifierPath;
+        var instanceId = clusterConfig.InstanceIdentifier;
         if (!string.IsNullOrWhiteSpace(instanceId))
         {
             if (instanceId.Length > 256)

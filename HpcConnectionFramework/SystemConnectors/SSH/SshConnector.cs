@@ -465,6 +465,7 @@ public class SshConnector : IPoolableAdapter
                 : credentials.PrivateKeyPassphrase;
 
             string connectHost = await ResolveResponsiveHostAsync(masterNodeName, port ?? 22, _logger);
+            SshHostKeyVerifier.RegisterHostAlias(connectHost, masterNodeName);
 
             var connectionInfo = port switch
             {
@@ -547,6 +548,7 @@ public class SshConnector : IPoolableAdapter
                 : credentials.PrivateKeyPassphrase;
 
             string connectHost = await ResolveResponsiveHostAsync(masterNodeName, port ?? 22, _logger);
+            SshHostKeyVerifier.RegisterHostAlias(connectHost, masterNodeName);
 
             var connectionInfo = port switch
             {

@@ -49,6 +49,16 @@ internal class DatabaseBackupService : IDatabaseBackupService
     ///     Full backup database.
     /// </summary>
     /// <returns>Path to created backup.</returns>
+    private static bool IsVaultAgentCredentialFile(string relativePath)
+    {
+        var normalized = relativePath.Replace('\\', '/');
+        var fileName = Path.GetFileName(normalized);
+        return normalized.Contains("vault/agent/", StringComparison.OrdinalIgnoreCase) &&
+               (fileName.Equals("role_id", StringComparison.OrdinalIgnoreCase) ||
+                fileName.Equals("secret_id", StringComparison.OrdinalIgnoreCase) ||
+                fileName.EndsWith("token", StringComparison.OrdinalIgnoreCase));
+    }
+
     public async Task<string> BackupDatabase()
     {
         try
@@ -100,6 +110,10 @@ internal class DatabaseBackupService : IDatabaseBackupService
                 foreach (var fileInfo in allFiles)
                 {
                     string relativePath = Path.GetRelativePath(dirInfo.FullName, fileInfo.FullName);
+
+                    // The Vault AppRole credentials open the whole secret store. They can be created
+                    // again by the bootstrap scripts, so they are never copied to a backup location.
+                    if (IsVaultAgentCredentialFile(relativePath)) continue;
 
                     string localDestFile = Path.Combine(backupConfsDirectory, relativePath);
                     Directory.CreateDirectory(Path.GetDirectoryName(localDestFile)!);

@@ -1,0 +1,51 @@
+{{- if .Values.vault.vaultBootstrapper.enabled }}
+apiVersion: v1
+kind: ServiceAccount
+metadata:
+  name: vault-bootstrapper
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: Role
+metadata:
+  name: vault-bootstrapper
+rules:
+  - apiGroups: [""]
+    resources: ["namespaces"]
+    verbs: ["get", "list", "watch"]
+  - apiGroups: [""]
+    resources: ["services"]
+    verbs: ["get", "list", "watch"]
+  # The operator framework (kopf) stores its handler state in annotations of the
+  # watched object, so it needs to patch the internal Vault service, and only that one.
+  - apiGroups: [""]
+    resources: ["services"]
+    resourceNames: ["{{ include "heappe.vault.fullname" . }}-internal"]
+    verbs: ["patch"]
+  # Secrets cannot be restricted by name on create, so creating is allowed for any name while
+  # reading is limited to the two Secrets the operator owns. It cannot read other Secrets.
+  - apiGroups: [""]
+    resources: ["secrets"]
+    verbs: ["create"]
+  - apiGroups: [""]
+    resources: ["secrets"]
+    resourceNames:
+      - "{{ include "heappe.vault.fullname" . }}-unseal-key"
+      - "{{ include "heappe.fullname" . }}-vault-config"
+    verbs: ["get"]
+  - apiGroups: [""]
+    resources: ["events"]
+    verbs: ["create", "patch"]
+---
+apiVersion: rbac.authorization.k8s.io/v1
+kind: RoleBinding
+metadata:
+  name: vault-bootstrapper
+subjects:
+  - kind: ServiceAccount
+    name: vault-bootstrapper
+    namespace: {{ .Release.Namespace }}
+roleRef:
+  apiGroup: rbac.authorization.k8s.io
+  kind: Role
+  name: vault-bootstrapper
+{{- end }}

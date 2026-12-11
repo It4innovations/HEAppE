@@ -16,6 +16,39 @@ public static class RemotePathGuard
         new(@"^t[0-9a-f]{32}$", RegexOptions.Compiled);
 
     /// <summary>
+    ///     Turns a configured identifier into a relative path that is safe to use as a directory
+    ///     name and inside unquoted shell commands. Path segments are kept; within a segment
+    ///     only ASCII letters, digits, '.', '_' and '-' survive and every other character is
+    ///     replaced with '_'. A leading '-' and the "." / ".." segments are neutralised as well.
+    ///     Values made only of allowed characters are returned unchanged.
+    /// </summary>
+    public static string SanitizeIdentifierPath(string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+
+        var segments = value.Replace('\\', '/').Split('/', StringSplitOptions.RemoveEmptyEntries);
+        var result = new StringBuilder(value.Length);
+        foreach (var segment in segments)
+        {
+            var chars = segment.ToCharArray();
+            for (var i = 0; i < chars.Length; i++)
+            {
+                var c = chars[i];
+                var allowed = c is >= 'a' and <= 'z' or >= 'A' and <= 'Z' or >= '0' and <= '9' or '.' or '_' or '-';
+                if (!allowed) chars[i] = '_';
+            }
+
+            if (chars[0] == '-') chars[0] = '_';
+            if (segment is "." or "..") Array.Fill(chars, '_');
+
+            if (result.Length > 0) result.Append('/');
+            result.Append(chars);
+        }
+
+        return result.ToString();
+    }
+
+    /// <summary>
     ///     True when the path is empty or a relative path that cannot leave its base directory:
     ///     no ".." segment, no control characters, no home-directory or variable expansion prefix.
     /// </summary>
@@ -33,6 +66,20 @@ public static class RemotePathGuard
 
         var trimmed = normalized.TrimStart('/');
         return !trimmed.StartsWith('~') && !trimmed.StartsWith('$');
+    }
+
+    /// <summary>
+    ///     True when <paramref name="path" /> may be used as a task file (log or progress file) that is
+    ///     read relative to the task directory: a non-empty relative path accepted by
+    ///     <see cref="IsSafeRelativePath" /> that is not rooted and has no whitespace-only or
+    ///     option-like ("-x") first segment.
+    /// </summary>
+    public static bool IsSafeTaskFilePath(string path)
+    {
+        if (string.IsNullOrWhiteSpace(path)) return false;
+        if (!IsSafeRelativePath(path)) return false;
+        if (path[0] is '/' or '\\' or '-') return false;
+        return !path.Contains('\\');
     }
 
     /// <summary>
@@ -83,8 +130,20 @@ public static class RemotePathGuard
         return !string.IsNullOrEmpty(name) && TempDirectoryNameRegex.IsMatch(name);
     }
 
+    private static readonly Regex SchedulerOptionValueRegex =
+        new(@"^[A-Za-z0-9_.][A-Za-z0-9_.-]*\z", RegexOptions.Compiled);
+
+    /// <summary>
+    ///     True when <paramref name="value" /> is empty or a single word that is safe as the value of a
+    ///     scheduler command-line option (no whitespace, no leading '-', no shell metacharacters).
+    /// </summary>
+    public static bool IsSafeSchedulerOptionValue(string value)
+    {
+        return string.IsNullOrEmpty(value) || SchedulerOptionValueRegex.IsMatch(value);
+    }
+
     private static readonly Regex SchedulerReservationRegex =
-        new(@"^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*$", RegexOptions.Compiled);
+        new(@"^[A-Za-z0-9_.-]+(,[A-Za-z0-9_.-]+)*\z", RegexOptions.Compiled);
 
     /// <summary>
     ///     True when <paramref name="reservation" /> is a scheduler reservation name (or a comma-separated

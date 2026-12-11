@@ -33,8 +33,7 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
                            ?? claimsPrincipal?.FindFirst("username")?.Value;
         string? email = claimsPrincipal?.FindFirst(ClaimTypes.Email)?.Value
                         ?? claimsPrincipal?.FindFirst("email")?.Value;
-        string? idpSub = claimsPrincipal?.FindFirst("sub")?.Value
-                         ?? claimsPrincipal?.FindFirst(ClaimTypes.NameIdentifier)?.Value;
+        string? idpSub = ExternalIdentityLinker.ResolveSubject(claimsPrincipal, logger, "[DatabaseUserRoleSourceProvider]");
 
         if (string.IsNullOrWhiteSpace(username))
         {
@@ -53,8 +52,7 @@ public class DatabaseUserRoleSourceProvider : IUserRoleSourceProvider
         }
 
         var emailVerified = string.Equals(claimsPrincipal.FindFirst("email_verified")?.Value, "true", StringComparison.OrdinalIgnoreCase);
-        var user = await ExternalIdentityLinker.FindUserAsync(idpSub, username, email, emailVerified,
-            UserRoleSourceConfiguration.StrictIdentityLinking, unitOfWork, logger, "[DatabaseUserRoleSourceProvider]");
+        var user = await ExternalIdentityLinker.FindUserAsync(idpSub, username, unitOfWork, logger, "[DatabaseUserRoleSourceProvider]");
 
         if (user == null)
         {

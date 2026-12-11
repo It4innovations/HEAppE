@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Threading;
 using System.Threading.Tasks;
@@ -69,7 +70,7 @@ internal class ClusterAccountRotationJobBackgroundService : BackgroundService
                                 if (job.Submitter != null)
                                 {
                                     HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
-                                        job.Submitter.Id, job.Submitter.Username, job.Submitter.Email);
+                                        job.Submitter.Id, job.Submitter.LogName(), job.Submitter.Email);
                                 }
 
                                 _logger.LogInformation($"Trying to submit waiting job {job.Id} for user {job.Submitter}");

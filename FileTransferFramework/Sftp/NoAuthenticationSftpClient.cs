@@ -70,6 +70,8 @@ public class NoAuthenticationSftpClient : SftpClient
             proc.StartInfo.ArgumentList.Add("-q");
             foreach (var hostKeyOption in SshHostKeyVerifier.GetOpenSshHostKeyOptions())
                 proc.StartInfo.ArgumentList.Add(hostKeyOption);
+            // "--" ends the options, so the destination is never read as an sftp option.
+            proc.StartInfo.ArgumentList.Add("--");
             proc.StartInfo.ArgumentList.Add($"{_userName}@{_masterNodeName}");
             proc.StartInfo.UseShellExecute = false;
             proc.StartInfo.RedirectStandardInput = true;

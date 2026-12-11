@@ -79,6 +79,17 @@ public abstract class AbstractValidator
     /// </summary>
     /// <param name="text">text</param>
     /// <returns></returns>
+    /// <summary>
+    ///     True when the text cannot be used as one value of a scheduler command-line option: it has to
+    ///     be made of letters, digits, '_', '.', '-' only, must not start with '-' and must not contain
+    ///     whitespace (which would start another option).
+    /// </summary>
+    protected static bool ContainsIllegalCharactersForSchedulerOption(string text)
+    {
+        if (string.IsNullOrEmpty(text)) return false;
+        return text[0] == '-' || !Regex.IsMatch(text, @"^[a-zA-Z0-9_\-\.]+\z", RegexOptions.Compiled);
+    }
+
     protected static bool ContainsIllegalCharacters(string text)
     {
         return Regex.IsMatch(text, @"[^a-zA-Z0-9_\-\ \.]+", RegexOptions.Compiled);
@@ -125,7 +136,7 @@ public abstract class AbstractValidator
     /// <returns></returns>
     protected static bool IsEmailAddress(string text)
     {
-        return Regex.IsMatch(text, @"^[-0-9a-zA-Z.+_]+@[-0-9a-zA-Z.+_]+\.[a-zA-Z]{2,4}$", RegexOptions.Compiled);
+        return Regex.IsMatch(text, @"^[-0-9a-zA-Z.+_]+@[-0-9a-zA-Z.+_]+\.[a-zA-Z]{2,4}\z", RegexOptions.Compiled);
     }
 
     /// <summary>

@@ -311,16 +311,36 @@ public class JobManagementService : IJobManagementService
         var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(
             unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
-        bool isPrivileged = loggedUser.AdaptorUserUserGroupRoles.Any(r =>
-            r.AdaptorUserRole != null &&
-            r.AdaptorUserRole.ContainedRoleTypes != null &&
-            (r.AdaptorUserRole.ContainedRoleTypes.Contains(AdaptorUserRoleType.Administrator) ||
-             r.AdaptorUserRole.ContainedRoleTypes.Contains(AdaptorUserRoleType.Manager)));
+        // An Administrator sees every job. A Manager sees the jobs of the projects managed by them and
+        // their own jobs; everybody else sees only their own jobs.
+        var managedProjectIds = loggedUser.AdaptorUserUserGroupRoles
+            .Where(r => !r.IsDeleted &&
+                        r.AdaptorUserRole != null &&
+                        r.AdaptorUserRole.ContainedRoleTypes != null &&
+                        r.AdaptorUserRole.ContainedRoleTypes.Contains(AdaptorUserRoleType.Manager) &&
+                        r.AdaptorUserGroup != null &&
+                        r.AdaptorUserGroup.Project != null &&
+                        !r.AdaptorUserGroup.Project.IsDeleted)
+            .Select(r => r.AdaptorUserGroup.ProjectId)
+            .Where(id => id.HasValue)
+            .Select(id => id.Value)
+            .Distinct()
+            .ToList();
 
         IQueryable<SubmittedJobInfo> query;
-        if (isPrivileged)
+        if (loggedUser.IsAdministrator())
         {
             query = unitOfWork.SubmittedJobInfoRepository.GetJobsQuery();
+            if (userId.HasValue)
+            {
+                query = query.Where(x => x.Submitter.Id == userId.Value);
+            }
+        }
+        else if (managedProjectIds.Count > 0)
+        {
+            var loggedUserId = loggedUser.Id;
+            query = unitOfWork.SubmittedJobInfoRepository.GetJobsQuery()
+                .Where(x => x.Submitter.Id == loggedUserId || managedProjectIds.Contains(x.Project.Id));
             if (userId.HasValue)
             {
                 query = query.Where(x => x.Submitter.Id == userId.Value);

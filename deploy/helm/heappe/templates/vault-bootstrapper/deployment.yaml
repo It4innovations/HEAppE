@@ -1,0 +1,40 @@
+{{ if .Values.vault.vaultBootstrapper.enabled }}
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: vault-bootstrapper
+  namespace: {{ .Release.Namespace }}
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: vault-bootstrapper
+  template:
+    metadata:
+      labels:
+        app: vault-bootstrapper
+    spec:
+      serviceAccountName: vault-bootstrapper  
+      containers:
+        - name: vault-bootstrapper
+          image: {{ .Values.vault.vaultBootstrapper.image.repository }}:{{ .Values.vault.vaultBootstrapper.image.tag | default .Chart.AppVersion }}
+          imagePullPolicy: {{ .Values.vault.vaultBootstrapper.image.pullPolicy }}
+          env:
+          - name: VAULT_CONFIG_SECRET_NAME
+            value: {{ include "heappe.fullname" . }}-vault-config
+          - name: VAULT_UNSEAL_KEY_SECRET_NAME
+            value: {{ include "heappe.vault.fullname" . }}-unseal-key
+          - name: VAULT_UNSEAL_PASSWORD
+            valueFrom:
+              secretKeyRef:
+                name: {{ .Values.vault.vaultBootstrapper.unsealPassword.existingSecret | default (printf "%s-unseal-password" (include "heappe.vault.fullname" .)) }}
+                key: {{ if .Values.vault.vaultBootstrapper.unsealPassword.existingSecret }}{{ .Values.vault.vaultBootstrapper.unsealPassword.existingSecretKey }}{{ else }}password{{ end }}
+          command: [ "kopf", "run", "--namespace", {{ .Release.Namespace }}, "vault-bootstrapper.py"]
+          resources:
+            requests:
+              memory: 256Mi
+              cpu: 250m
+            limits:
+              memory: 1Gi
+              cpu: 500m  
+{{ end}}

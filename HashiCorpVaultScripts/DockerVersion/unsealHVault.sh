@@ -20,7 +20,6 @@ fi
 
 # Check if the required arguments are provided
 if [ -z "$VAULT_PASSWORD" ]; then
-    echo $VAULT_PASSWORD
     echo -e "${RED}Error:${NC} vault_password is a required argument."
     exit 1
 fi
@@ -32,7 +31,6 @@ fi
 
 # Check if the Ansible Vault file exists
 if [ ! -f "$ANSIBLE_VAULT_FILE" ]; then
-    echo $VAULT_PASSWORD
     echo -e "${RED}Error:${NC} Ansible Vault file does not exist at the specified path: $ANSIBLE_VAULT_FILE"
     exit 1
 fi
@@ -53,9 +51,7 @@ fi
 echo -e "${GREEN}Success${NC}"
 
 UNSEAL_KEYS=($(echo "$DECRYPTED_CONTENT" | jq -r ".HashiCorpVault_$INSTANCE_NAME.Unseal_Keys[]"))
-for key in "${UNSEAL_KEYS[@]}"; do
-    echo "$key"
-done
+# The keys are never printed: the output of this script ends up in the container log.
 
 # After using the unseal keys
 KEY_COUNT=${#UNSEAL_KEYS[@]}

@@ -10,8 +10,14 @@ on:
       - develop
       - master
   schedule:
-    # Run every Monday at 04:00 UTC to catch newly disclosed CVEs (like zero-days & base image bugs)
+    # Full scan every Monday at 04:00 UTC; it also rebuilds the image so the SBOM picks up base image updates
     - cron: '0 4 * * 1'
+    # SBOM-only scan every hour: re-checks the stored SBOMs of master and develop for newly disclosed
+    # CVEs without rebuilding anything. The Trivy database is published about every 6 hours, so an
+    # hourly run picks up a new database within an hour of its release; the database itself is
+    # downloaded only when a new one is published.
+    # Keep in sync with the job conditions below.
+    - cron: '17 * * * *'
   workflow_dispatch:
 
 permissions:
@@ -26,6 +32,7 @@ jobs:
   # 1. Audit .NET / NuGet dependencies for known CVEs
   nuget-vulnerability-audit:
     name: NuGet Dependency Audit (CVE Check)
+    if: github.event.schedule != '17 * * * *'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout Code
@@ -53,6 +60,7 @@ jobs:
   # 2. Trivy scan for Filesystem, Configs & Dockerfiles
   trivy-repo-and-dockerfiles:
     name: Trivy Repo & Dockerfile Misconfiguration Scan
+    if: github.event.schedule != '17 * * * *'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout Code
@@ -82,10 +90,36 @@ jobs:
           sarif_file: 'trivy-fs-results.sarif'
           category: 'trivy-filesystem'
 
-  # 3. Trivy scan for Built Application & Support Container Images
+  # 3. Trivy scan for Built Application Container Images
+  # Keep the image list in sync with the scheduled SBOM scan (job 8).
   trivy-container-images:
-    name: Trivy Container Image Scan
+    name: Trivy Container Image Scan (${{ matrix.image }})
+    if: github.event.schedule != '17 * * * *'
     runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - image: restapi
+            title: HEAppE RestApi
+            dockerfile: RestApi/Dockerfile
+            context: .
+          - image: datastagingapi
+            title: HEAppE DataStaging API
+            dockerfile: DataStagingAPI/Dockerfile
+            context: .
+          - image: sshagent
+            title: SSH Agent
+            dockerfile: SshAgent/Dockerfile
+            context: .
+          - image: vault-init
+            title: Vault Init & Unseal
+            dockerfile: HashiCorpVaultScripts/DockerVersion/Dockerfile
+            context: .
+          - image: vault-bootstrapper
+            title: Vault Bootstrapper
+            dockerfile: HashiCorpVaultScripts/K8SVersion/Dockerfile
+            context: HashiCorpVaultScripts/K8SVersion
     steps:
       - name: Checkout Code
         uses: actions/checkout@v4
@@ -93,18 +127,59 @@ jobs:
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
-      - name: Build HEAppE RestApi Image
-        run: docker build -f RestApi/Dockerfile -t heappe-restapi:scan .
+      - name: Build ${{ matrix.title }} Image
+        run: docker build -f "${{ matrix.dockerfile }}" -t "heappe-${{ matrix.image }}:scan" "${{ matrix.context }}"
 
-      - name: Scan RestApi Image with Trivy
+      # The image is scanned through its SBOM so that the scheduled SBOM-only scan reports identical results
+      - name: Generate Image SBOM (CycloneDX)
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
-          image-ref: 'heappe-restapi:scan'
+          image-ref: 'heappe-${{ matrix.image }}:scan'
+          format: 'cyclonedx'
+          output: '${{ matrix.image }}-sbom.cdx.json'
+
+      - name: Scan Image SBOM with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'sbom'
+          scan-ref: '${{ matrix.image }}-sbom.cdx.json'
           format: 'sarif'
-          output: 'trivy-restapi-results.sarif'
+          output: 'trivy-${{ matrix.image }}-results.sarif'
           severity: 'CRITICAL,HIGH'
           ignore-unfixed: true
           trivyignores: '.trivyignore'
+
+      - name: Store Image SBOM for Scheduled Scans
+        if: github.event_name != 'pull_request' && (github.ref_name == 'master' || github.ref_name == 'develop')
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ matrix.image }}-sbom-${{ github.ref_name }}
+          path: ${{ matrix.image }}-sbom.cdx.json
+          retention-days: 90
+
+      - name: Publish Container Image Summary to Job Summary
+        if: always()
+        run: |
+          python3 ci/scripts/format-sarif-summary.py --tool trivy --sarif "trivy-${{ matrix.image }}-results.sarif" --title "Trivy Container Scan: ${{ matrix.title }} Image"
+
+      - name: Upload Image SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        if: always()
+        with:
+          sarif_file: 'trivy-${{ matrix.image }}-results.sarif'
+          category: 'trivy-${{ matrix.image }}-image'
+
+  # 4. Trivy scan for the CI Support Container Image
+  trivy-ci-images:
+    name: Trivy CI Image Scan
+    if: github.event.schedule != '17 * * * *'
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+
+      - name: Set up Docker Buildx
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       - name: Build SSH Node CI Image
         run: docker build -f ci/docker/sshnode/Dockerfile -t heappe-sshnode:scan ci/docker/sshnode
@@ -120,18 +195,10 @@ jobs:
           ignore-unfixed: true
           trivyignores: '.trivyignore'
 
-      - name: Publish Container Images Summary to Job Summary
+      - name: Publish Container Image Summary to Job Summary
         if: always()
         run: |
-          python3 ci/scripts/format-sarif-summary.py --tool trivy --sarif trivy-restapi-results.sarif --title "Trivy Container Scan: HEAppE RestApi Image"
           python3 ci/scripts/format-sarif-summary.py --tool trivy --sarif trivy-sshnode-results.sarif --title "Trivy Container Scan: SSH Node CI Image"
-
-      - name: Upload RestApi Image SARIF
-        uses: github/codeql-action/upload-sarif@v4
-        if: always()
-        with:
-          sarif_file: 'trivy-restapi-results.sarif'
-          category: 'trivy-restapi-image'
 
       - name: Upload SSH Node Image SARIF
         uses: github/codeql-action/upload-sarif@v4
@@ -140,9 +207,10 @@ jobs:
           sarif_file: 'trivy-sshnode-results.sarif'
           category: 'trivy-sshnode-image'
 
-  # 4. Semgrep Static Application Security Testing (SAST)
+  # 5. Semgrep Static Application Security Testing (SAST)
   semgrep-sast:
     name: Semgrep SAST Scan
+    if: github.event.schedule != '17 * * * *'
     runs-on: ubuntu-24.04
     container:
       image: semgrep/semgrep
@@ -169,9 +237,10 @@ jobs:
           sarif_file: 'semgrep-results.sarif'
           category: 'semgrep-sast'
 
-  # 5. Gitleaks Secret Detection
+  # 6. Gitleaks Secret Detection
   gitleaks-secret-scan:
     name: Gitleaks Secret & Token Detection
+    if: github.event.schedule != '17 * * * *'
     runs-on: ubuntu-24.04
     steps:
       - name: Checkout Code
@@ -203,3 +272,163 @@ jobs:
         with:
           sarif_file: 'gitleaks.sarif'
           category: 'gitleaks-secret-scan'
+
+  # 7. Fetch the Trivy vulnerability database once per scheduled SBOM scan
+  # The database is cached under the digest of the published one, so it is downloaded only when it changes.
+  trivy-db:
+    name: Trivy Vulnerability Database
+    if: github.event.schedule == '17 * * * *'
+    runs-on: ubuntu-24.04
+    outputs:
+      cache-key: ${{ steps.db.outputs.cache-key }}
+    steps:
+      - name: Resolve Published Database Digest
+        id: db
+        run: |
+          DIGEST=$(curl -fsS --retry 3 -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+            https://mirror.gcr.io/v2/aquasec/trivy-db/manifests/2 | jq -r '.layers[0].digest // empty' | tr -cd 'a-z0-9:' || true)
+          if [ -z "$DIGEST" ]; then
+            # The registry did not answer: fall back to one download for this run
+            DIGEST="run-${GITHUB_RUN_ID}"
+            echo "::warning::Could not resolve the Trivy database digest; downloading the database for this run."
+          fi
+          echo "cache-key=trivy-db-${DIGEST//:/-}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Database from Cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/trivy
+          key: ${{ steps.db.outputs.cache-key }}
+
+      - name: Install Trivy
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
+        with:
+          version: v0.70.0
+          cache: true
+
+      - name: Download Database
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: trivy image --download-db-only --no-progress --cache-dir .cache/trivy
+
+  # 8. Re-scan the stored SBOMs of master and develop against the current vulnerability database
+  # Keep the image list in sync with the container image scan (job 3).
+  sbom-scheduled-scan:
+    # No matrix expression in the name: a skipped job would show it unexpanded. GitHub appends the
+    # matrix values by itself, which is why the matrix holds only the branch and the image.
+    name: Scheduled SBOM Scan
+    if: github.event.schedule == '17 * * * *'
+    needs: trivy-db
+    runs-on: ubuntu-24.04
+    strategy:
+      fail-fast: false
+      matrix:
+        branch: [master, develop]
+        image: [restapi, datastagingapi, sshagent, vault-init, vault-bootstrapper]
+    steps:
+      - name: Checkout Code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ matrix.branch }}
+
+      - name: Resolve Image Settings
+        id: image
+        env:
+          IMAGE: ${{ matrix.image }}
+        run: |
+          case "$IMAGE" in
+            restapi)            TITLE="HEAppE RestApi";         DOCKERFILE=RestApi/Dockerfile;                             CONTEXT=. ;;
+            datastagingapi)     TITLE="HEAppE DataStaging API"; DOCKERFILE=DataStagingAPI/Dockerfile;                      CONTEXT=. ;;
+            sshagent)           TITLE="SSH Agent";              DOCKERFILE=SshAgent/Dockerfile;                            CONTEXT=. ;;
+            vault-init)         TITLE="Vault Init & Unseal";    DOCKERFILE=HashiCorpVaultScripts/DockerVersion/Dockerfile; CONTEXT=. ;;
+            vault-bootstrapper) TITLE="Vault Bootstrapper";     DOCKERFILE=HashiCorpVaultScripts/K8SVersion/Dockerfile;    CONTEXT=HashiCorpVaultScripts/K8SVersion ;;
+            *) echo "::error::No image settings for '$IMAGE'."; exit 1 ;;
+          esac
+          {
+            echo "title=$TITLE"
+            echo "dockerfile=$DOCKERFILE"
+            echo "context=$CONTEXT"
+          } >> "$GITHUB_OUTPUT"
+
+      - name: Locate Latest Stored SBOM
+        id: sbom
+        env:
+          GH_TOKEN: ${{ github.token }}
+          BRANCH: ${{ matrix.branch }}
+          ARTIFACT: ${{ matrix.image }}-sbom-${{ matrix.branch }}
+        run: |
+          LATEST=$(gh api --paginate "repos/${GITHUB_REPOSITORY}/actions/artifacts?name=${ARTIFACT}&per_page=100" \
+            --jq '.artifacts[] | select(.expired == false and .workflow_run.head_branch == env.BRANCH) | "\(.created_at) \(.workflow_run.id) \(.workflow_run.head_sha)"' \
+            | sort | tail -n 1)
+          if [ -n "$LATEST" ]; then
+            read -r _ RUN_ID SHA <<< "$LATEST"
+            echo "found=true" >> "$GITHUB_OUTPUT"
+            echo "run_id=$RUN_ID" >> "$GITHUB_OUTPUT"
+            echo "sha=$SHA" >> "$GITHUB_OUTPUT"
+            echo "Using the SBOM of commit $SHA (run $RUN_ID)."
+          else
+            echo "found=false" >> "$GITHUB_OUTPUT"
+            echo "sha=$(git rev-parse HEAD)" >> "$GITHUB_OUTPUT"
+            echo "::warning::No stored SBOM ${ARTIFACT}; building the image to generate one."
+          fi
+
+      - name: Download Stored SBOM
+        if: steps.sbom.outputs.found == 'true'
+        uses: actions/download-artifact@v4
+        with:
+          name: ${{ matrix.image }}-sbom-${{ matrix.branch }}
+          run-id: ${{ steps.sbom.outputs.run_id }}
+          github-token: ${{ github.token }}
+
+      # Fallback when the stored SBOM has expired (no build of the branch within the artifact retention)
+      - name: Set up Docker Buildx
+        if: steps.sbom.outputs.found != 'true'
+        uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
+
+      - name: Build ${{ steps.image.outputs.title }} Image
+        if: steps.sbom.outputs.found != 'true'
+        run: docker build -f "${{ steps.image.outputs.dockerfile }}" -t "heappe-${{ matrix.image }}:scan" "${{ steps.image.outputs.context }}"
+
+      - name: Generate Image SBOM (CycloneDX)
+        if: steps.sbom.outputs.found != 'true'
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          image-ref: 'heappe-${{ matrix.image }}:scan'
+          format: 'cyclonedx'
+          output: '${{ matrix.image }}-sbom.cdx.json'
+          cache: 'false'
+
+      # The database fetched by the trivy-db job is used instead of the daily cache of the Trivy action,
+      # which refreshes the database only once a day. Without a restored database Trivy downloads it.
+      - name: Restore Trivy Database
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/trivy
+          key: ${{ needs.trivy-db.outputs.cache-key }}
+
+      - name: Scan Image SBOM with Trivy
+        uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
+        with:
+          scan-type: 'sbom'
+          scan-ref: '${{ matrix.image }}-sbom.cdx.json'
+          format: 'sarif'
+          output: 'trivy-${{ matrix.image }}-results.sarif'
+          severity: 'CRITICAL,HIGH'
+          ignore-unfixed: true
+          trivyignores: '.trivyignore'
+          cache: 'false'
+
+      - name: Publish SBOM Scan Summary to Job Summary
+        if: always()
+        run: |
+          python3 ci/scripts/format-sarif-summary.py --tool trivy --sarif "trivy-${{ matrix.image }}-results.sarif" --title "Trivy SBOM Scan: ${{ steps.image.outputs.title }} Image (${{ matrix.branch }})"
+
+      # Same category as the push scan, so the results replace each other on the branch
+      - name: Upload Image SARIF
+        uses: github/codeql-action/upload-sarif@v4
+        with:
+          sarif_file: 'trivy-${{ matrix.image }}-results.sarif'
+          category: 'trivy-${{ matrix.image }}-image'
+          ref: refs/heads/${{ matrix.branch }}
+          sha: ${{ steps.sbom.outputs.sha }}

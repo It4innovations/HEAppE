@@ -695,8 +695,15 @@ public class MiddlewareContext : DbContext
         var _vaultConnector = new VaultConnector(_logger);
         foreach (var item in materialized)
         {
-            var vaultData = await _vaultConnector.GetClusterAuthenticationCredentials(item.Id);
-            item.ImportVaultData(vaultData);
+            try
+            {
+                var vaultData = await _vaultConnector.GetClusterAuthenticationCredentials(item.Id);
+                item.ImportVaultData(vaultData);
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Could not retrieve Vault data for credential Id {Id} during database seeding: {Message}", item.Id, ex.Message);
+            }
         }
 
         return materialized;
@@ -907,7 +914,7 @@ public class MiddlewareContext : DbContext
                     _logger.LogInformation(vaultData.Id > 0
                         ? $"Vault data for ClusterAuthenticationCredentials with id {clusterProjectCredentialEntity.Id} found. Setting credentials."
                         : $"Vault data for ClusterAuthenticationCredentials with id {(item as ClusterAuthenticationCredentials)!.Id} not found. Creating new credentials.");
-                    var newVaultData = (item as ClusterAuthenticationCredentials)!.ExportVaultData();
+                    var newVaultData = (item as ClusterAuthenticationCredentials)!.ExportVaultData(privateKeyMayBeFilePath: true);
                     await vaultConnector.SetClusterAuthenticationCredentialsAsync(newVaultData);
                 }
 

@@ -20,6 +20,20 @@ public static class SshHostKeyVerifier
     private static readonly ILog Log = LogManager.GetLogger(typeof(SshHostKeyVerifier));
     private static readonly ConcurrentDictionary<string, string> WarnedHosts = new(StringComparer.OrdinalIgnoreCase);
 
+    private static readonly ConcurrentDictionary<string, string> HostAliases = new(StringComparer.OrdinalIgnoreCase);
+
+    /// <summary>
+    ///     Remembers that <paramref name="connectHost" /> (for example one resolved address of a host with
+    ///     several addresses) stands for <paramref name="configuredHost" />, so that the fingerprints
+    ///     configured for the host name are applied to the connection as well.
+    /// </summary>
+    public static void RegisterHostAlias(string connectHost, string configuredHost)
+    {
+        if (string.IsNullOrEmpty(connectHost) || string.IsNullOrEmpty(configuredHost)) return;
+        if (string.Equals(connectHost, configuredHost, StringComparison.OrdinalIgnoreCase)) return;
+        HostAliases[connectHost] = configuredHost;
+    }
+
     /// <summary>
     ///     Handler for <see cref="BaseClient.HostKeyReceived" />.
     /// </summary>
@@ -40,6 +54,11 @@ public static class SshHostKeyVerifier
             Log.Error("SSH host key rejected: host name or fingerprint is unknown.");
             return false;
         }
+
+        if (settings?.HostKeyFingerprints != null &&
+            !settings.HostKeyFingerprints.ContainsKey(host) &&
+            HostAliases.TryGetValue(host, out var configuredHost))
+            host = configuredHost;
 
         if (settings?.HostKeyFingerprints != null &&
             settings.HostKeyFingerprints.TryGetValue(host, out var expected) &&

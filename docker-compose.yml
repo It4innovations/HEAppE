@@ -43,7 +43,7 @@ services:
       - "${DATABASE_FULL_BACKUP_HOST_MAP_FOLD_NAME}:/opt/heappe/backups/database"
       - "${DATABASE_LOGS_BACKUP_HOST_MAP_FOLD_NAME}:/opt/heappe/backups/database/logs"
     ports:
-      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${HOST_MSSQL_PORT:-6000}:1433"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_MSSQL_PORT:-6000}:1433"
     environment:
       ACCEPT_EULA: "Y"
       MSSQL_PID: "${HOST_MSSQL_PID:-Developer}"
@@ -83,7 +83,7 @@ services:
       - app_volume:/app/shared
       - "${HOST_DATA_STAGING_HOST_MAP_FOLD_NAME}:${HOST_DATA_STAGING_CONTAINER_MAP_FOLD_PATH}"
     ports:
-      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${HOST_DATA_STAGING_PORT:-5001}:8080"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_DATA_STAGING_PORT:-5001}:8080"
     environment:
       ASPNETCORE_RUNTYPE_ENVIRONMENT: "Docker"
       TZ: "UTC"
@@ -163,7 +163,7 @@ services:
       - "${DATABASE_FULL_BACKUP_HOST_MAP_FOLD_NAME}:/opt/heappe/backups/database"
       - "${DATABASE_LOGS_BACKUP_HOST_MAP_FOLD_NAME}:/opt/heappe/backups/database/logs"
     ports:
-      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${HOST_APP_PORT:-5000}:80"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_APP_PORT:-5000}:8080"
     environment:
       ASPNETCORE_RUNTYPE_ENVIRONMENT: "Docker"
       SSH_AUTH_SOCK: "/app/shared/agentsocket"
@@ -178,7 +178,7 @@ services:
           cpus: "${HOST_APP_CPUS:-4}"
           memory: "${HOST_APP_MEMORY:-4G}"
     healthcheck:
-      test: ["CMD-SHELL", "curl -f http://localhost:80/heappe/Health | grep -q '\"IsHealthy\":true' || exit 1"]
+      test: ["CMD-SHELL", "curl -f http://localhost:8080/heappe/Health | grep -q '\"IsHealthy\":true' || exit 1"]
       interval: 15s
       timeout: 5s
       retries: 3
@@ -225,7 +225,7 @@ services:
     command: --config /etc/otel/config.yaml
     restart: unless-stopped
     ports:
-      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${OTEL_HOST_GRPC_PORT:-4317}:${OTEL_HOST_GRPC_PORT:-4317}"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${OTEL_HOST_GRPC_PORT:-4317}:${OTEL_HOST_GRPC_PORT:-4317}"
     networks:
       - otelnet
     profiles:
@@ -240,7 +240,7 @@ services:
     image: cr.jaegertracing.io/jaegertracing/jaeger:2.17.0
     container_name: "${INSTANCE_NAME}_jaeger"
     ports:
-      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${OTEL_JAEGER_CLIENT_PORT:-16686}:16686"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${OTEL_JAEGER_CLIENT_PORT:-16686}:16686"
     networks:
       - otelnet
     profiles:
@@ -256,7 +256,7 @@ services:
     container_name: "${INSTANCE_NAME}_vault"
     restart: unless-stopped
     ports:
-      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${HOST_VAULT_PORT:-8200}:8200"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_VAULT_PORT:-8200}:8200"
     environment:
       VAULT_ADDR: "http://localhost:8200"
     volumes:
@@ -286,12 +286,12 @@ services:
     depends_on:
       - vault
     ports:
-      - "${HOST_BIND_ADDRESS:-0.0.0.0}:${HOST_VAULT_AGENT_PORT:-8100}:8100"
+      - "${HOST_BIND_ADDRESS:-127.0.0.1}:${HOST_VAULT_AGENT_PORT:-8100}:8100"
     volumes:
       - vault-agent-volume:/vault/agent
       - "${BASE_PATH}/vault/agent:/vault/config"
       - ../app/logs/Vault/:/vault/logs
-    command: proxy -config=/vault/config/vault-agent.hcl -log-level debug -log-file=/vault/logs/vault-agent.log
+    command: proxy -config=/vault/config/vault-agent.hcl -log-level info -log-file=/vault/logs/vault-agent.log
     cap_add:
       - IPC_LOCK
     healthcheck:

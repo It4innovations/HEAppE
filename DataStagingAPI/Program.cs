@@ -97,10 +97,7 @@ if (userRoleSourceSection.Exists())
     {
         UserRoleSourceConfiguration.Provider = providerType;
     }
-    if (bool.TryParse(userRoleSourceSection["StrictIdentityLinking"], out var strictIdentityLinking))
-    {
-        UserRoleSourceConfiguration.StrictIdentityLinking = strictIdentityLinking;
-    }
+    UserRoleSourceConfiguration.OnBehalfOfClaim = userRoleSourceSection["OnBehalfOfClaim"] ?? string.Empty;
     userRoleSourceSection.GetSection("OpenIdClaims").Bind(UserRoleSourceConfiguration.OpenIdClaims);
     userRoleSourceSection.GetSection("Database").Bind(UserRoleSourceConfiguration.Database);
 }
@@ -182,7 +179,9 @@ builder.Services.AddScoped<IFirecRestTokenService, FirecRestTokenService>();
 
 builder.Services.AddHttpClient("ExpirioClient", conf =>
 {
-    conf.BaseAddress = new Uri(ExpirioSettings.BaseUrl);
+    // Expirio is optional; without a base URL the client is registered but never used.
+    if (!string.IsNullOrWhiteSpace(ExpirioSettings.BaseUrl))
+        conf.BaseAddress = new Uri(ExpirioSettings.BaseUrl);
     conf.Timeout = TimeSpan.FromSeconds(ExpirioSettings.TimeoutSeconds);
     conf.DefaultRequestHeaders.Add("Accept", "application/json");
 })
@@ -346,6 +345,13 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddValidatorsFromAssemblyContaining<IAssemblyMarker>(ServiceLifetime.Singleton);
 
 var app = builder.Build();
+
+if (HEAppE.RestApi.Logging.JsonConsoleLogging.IsEnabled(app.Configuration))
+{
+    // Resolving the factory makes the log4net provider load its configuration
+    app.Services.GetRequiredService<ILoggerFactory>();
+    HEAppE.RestApi.Logging.JsonConsoleLogging.Enable();
+}
 LogicFactory.ServiceProvider = app.Services;
 
 if (app.Environment.IsDevelopment()) app.UseDeveloperExceptionPage();

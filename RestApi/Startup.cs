@@ -110,10 +110,7 @@ public class Startup
             {
                 UserRoleSourceConfiguration.Provider = providerType;
             }
-            if (bool.TryParse(userRoleSourceSection["StrictIdentityLinking"], out var strictIdentityLinking))
-            {
-                UserRoleSourceConfiguration.StrictIdentityLinking = strictIdentityLinking;
-            }
+            UserRoleSourceConfiguration.OnBehalfOfClaim = userRoleSourceSection["OnBehalfOfClaim"] ?? string.Empty;
             userRoleSourceSection.GetSection("OpenIdClaims").Bind(UserRoleSourceConfiguration.OpenIdClaims);
             userRoleSourceSection.GetSection("Database").Bind(UserRoleSourceConfiguration.Database);
         }
@@ -188,7 +185,9 @@ public class Startup
 
         services.AddHttpClient("ExpirioClient", conf =>
         {
-            conf.BaseAddress = new Uri(ExpirioSettings.BaseUrl);
+            // Expirio is optional; without a base URL the client is registered but never used.
+            if (!string.IsNullOrWhiteSpace(ExpirioSettings.BaseUrl))
+                conf.BaseAddress = new Uri(ExpirioSettings.BaseUrl);
             conf.Timeout = TimeSpan.FromSeconds(ExpirioSettings.TimeoutSeconds);
             conf.DefaultRequestHeaders.Add("Accept", "application/json");
         })
@@ -363,26 +362,30 @@ public class Startup
         app.UseStatusCodePages();
         app.UseStaticFiles();
         
-        app.UseSwagger(swagger =>
+        // Swagger exposes the whole API surface; it can be switched off for production deployments.
+        if (SwaggerConfiguration.Enabled)
         {
-            swagger.PreSerializeFilters.Add((swaggerDoc, httpReq) =>
+            app.UseSwagger(swagger =>
             {
-                swaggerDoc.Servers = new List<OpenApiServer> { new() { Url = $"{SwaggerConfiguration.Host}/{SwaggerConfiguration.HostPostfix}" } };
+                swagger.PreSerializeFilters.Add((swaggerDoc, httpReq) =>
+                {
+                    swaggerDoc.Servers = new List<OpenApiServer> { new() { Url = $"{SwaggerConfiguration.Host}/{SwaggerConfiguration.HostPostfix}" } };
+                });
+                swagger.RouteTemplate = $"/{SwaggerConfiguration.PrefixDocPath}/{{documentname}}/swagger.json";
+                swagger.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
             });
-            swagger.RouteTemplate = $"/{SwaggerConfiguration.PrefixDocPath}/{{documentname}}/swagger.json";
-            swagger.OpenApiVersion = OpenApiSpecVersion.OpenApi3_0;
-        });
         
-        app.UseSwaggerUI(swaggerUI =>
-        {
-            var hostPrefix = string.IsNullOrEmpty(SwaggerConfiguration.HostPostfix) ? string.Empty : "/" + SwaggerConfiguration.HostPostfix;
-            swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/{SwaggerConfiguration.Version}/swagger.json", SwaggerConfiguration.Title);
-            swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/DetailedJobReporting/swagger.json", SwaggerConfiguration.DetailedJobReportingTitle);
-            swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/Dictionary/swagger.json", SwaggerConfiguration.DictionaryTitle);
-            swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/py4heappe/swagger.json", "py4heappe API");
-            swaggerUI.RoutePrefix = SwaggerConfiguration.PrefixDocPath;
-            swaggerUI.EnableTryItOutByDefault();
-        });
+            app.UseSwaggerUI(swaggerUI =>
+            {
+                var hostPrefix = string.IsNullOrEmpty(SwaggerConfiguration.HostPostfix) ? string.Empty : "/" + SwaggerConfiguration.HostPostfix;
+                swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/{SwaggerConfiguration.Version}/swagger.json", SwaggerConfiguration.Title);
+                swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/DetailedJobReporting/swagger.json", SwaggerConfiguration.DetailedJobReportingTitle);
+                swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/Dictionary/swagger.json", SwaggerConfiguration.DictionaryTitle);
+                swaggerUI.SwaggerEndpoint($"{hostPrefix}/{SwaggerConfiguration.PrefixDocPath}/py4heappe/swagger.json", "py4heappe API");
+                swaggerUI.RoutePrefix = SwaggerConfiguration.PrefixDocPath;
+                swaggerUI.EnableTryItOutByDefault();
+            });
+        }
 
         app.UseWebSockets();
         app.UseRouting();
@@ -401,9 +404,12 @@ public class Startup
             endpoints.MapRazorPages();
         });
 
-        var option = new RewriteOptions();
-        option.AddRedirect("^$", $"{SwaggerConfiguration.HostPostfix}/swagger/index.html");
-        app.UseRewriter(option);
+        if (SwaggerConfiguration.Enabled)
+        {
+            var option = new RewriteOptions();
+            option.AddRedirect("^$", $"{SwaggerConfiguration.HostPostfix}/swagger/index.html");
+            app.UseRewriter(option);
+        }
     }
 
     private void ConfigureLog4NetLevel()

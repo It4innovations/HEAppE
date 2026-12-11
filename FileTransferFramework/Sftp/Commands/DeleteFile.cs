@@ -21,7 +21,7 @@ internal class DeleteFile : ICommand
 
     #region Properties
 
-    public string Command => $"rm {_remotePath}";
+    public string Command => $"rm {SftpArgument.Quote(_remotePath)}";
 
     #endregion
 

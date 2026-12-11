@@ -147,10 +147,10 @@ public class ClusterInformationService : IClusterInformationService
         var userOrgToken = _httpContextKeys.Context.UserOrgToken ?? _httpContextKeys.Context.LEXISToken;
         if (LexisAuthenticationConfiguration.CheckCommandTemplatePermissions && !string.IsNullOrEmpty(userOrgToken))
         {
-            string instanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+            string instanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
             lexisPermissions = await _userOrgService.GetCommandTemplatePermissionsAsync(
                 userOrgToken,
-                HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath,
+                HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier,
                 instanceId, _logger);
         }
 
@@ -283,7 +283,8 @@ public class ClusterInformationService : IClusterInformationService
                 {
                     $"v{CacheUtils.ClusterCacheVersion}",
                     clusterNodeId.ToString(),
-                    sessionCode,
+                    loggedUser.Id.ToString(),
+                    projectId.ToString(),
                     nameof(GetCurrentClusterNodeUsage)
                 }
             );

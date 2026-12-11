@@ -1,0 +1,68 @@
+# Example production values: one identity provider, roles from groups.
+#
+# The incoming token is introspected at the identity provider; no UserOrg, Expirio or token exchange.
+# Users are created on first login and their project roles follow the "groups" claim,
+# which the introspection response has to contain. With the chart's default pattern a
+# group is "/<project>-<role>" or "/projects/<project>/<role>", where <project> is the
+# accounting string or the name of a HEAppE project and <role> is Submitter, Manager or
+# Reporter; a group without a role grants Submitter and Reporter.
+#
+# Every example.com address and every <placeholder> has to be replaced. Credentials are
+# not part of this file; they come from the Secrets created by
+#   ./create-secrets.sh idp-groups
+# The release has to be installed as "heappe" in the namespace used by that script.
+
+api:
+  route:
+    host: "heappe.example.com"
+  admin:
+    existingSecret: heappe-admin-password
+  appsettings:
+    ApplicationAPISettings:
+      DeploymentSettings:
+        Name: "HEAppE <platform> <cluster>"
+        Description: "HEAppE production instance for <platform> on <cluster>"
+      SwaggerDocSettings:
+        Enabled: false
+    HPCConnectionFrameworkSettings:
+      ScriptsSettings:
+        ClusterScriptsRepository: "https://git.example.com/<group>/HEAppE-scripts.git"
+        ClusterScriptsRepositoryBranch: "<branch>"
+        # HEAppE clones the scripts itself and uploads them to the cluster over SFTP.
+        SyncScriptsViaSftp: true
+        InstanceIdentifierPath: "<platform>|<environment>|<site>|<cluster>"
+    ExternalAuthenticationSettings:
+      UserRoleSource:
+        Provider: "OpenIdClaims"
+        # Claim with the sub of the user when the token is issued on behalf of the user (e.g. for a
+        # personal access token). Honoured only together with AllowedClientIds below.
+        OnBehalfOfClaim: ""
+      LexisAuthenticationConfiguration:
+        BaseAddress: ""
+        CheckCommandTemplatePermissions: false
+      JwtTokenIntrospectionConfiguration:
+        # Client id and secret come from the heappe-oidc Secret.
+        Authority: "https://idp.example.com/realms/<realm>"
+    TokenExchangeTargets: []
+    ExpirioSettings:
+      BaseUrl: ""
+    RoleAssignments:
+      Administrators: ["admin"]
+  extraEnv:
+    # Read-only login to the scripts repository; the Secret holds an empty value while it is public.
+    - name: GIT_CONFIG_COUNT
+      value: "1"
+    - name: GIT_CONFIG_KEY_0
+      value: "http.https://git.example.com/.extraHeader"
+    - name: GIT_CONFIG_VALUE_0
+      valueFrom: { secretKeyRef: { name: heappe-scripts-repo, key: AuthHeader } }
+
+mssql:
+  existingSecret: heappe-mssql-password
+  image:
+    tag: "2022-CU27-ubuntu-22.04"
+
+vault:
+  vaultBootstrapper:
+    unsealPassword:
+      existingSecret: heappe-vault-unseal-password

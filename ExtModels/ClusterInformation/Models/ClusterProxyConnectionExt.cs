@@ -15,7 +15,7 @@ public class ClusterProxyConnectionExt
     public override string ToString()
     {
         return
-            $"ClusterProxyConnectionExt: Host={Host}, Type={Type}, Port={Port}, Username={Username}, Password={Password}";
+            $"ClusterProxyConnectionExt: Host={Host}, Type={Type}, Port={Port}, Username={Username}";
     }
 
     #endregion

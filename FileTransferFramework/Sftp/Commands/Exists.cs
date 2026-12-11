@@ -19,7 +19,7 @@ internal class Exists : ICommand<bool>
 
     #region Properties
 
-    public string Command => "ls " + _remotePath;
+    public string Command => "ls " + SftpArgument.Quote(_remotePath);
 
     #endregion
 

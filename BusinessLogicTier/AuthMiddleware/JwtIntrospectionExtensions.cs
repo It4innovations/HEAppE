@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Linq;
 using System.Net.Http;
@@ -50,6 +51,21 @@ public static class JwtIntrospectionExtensions
             return SanitizeLogValue(realIp.Trim());
 
         return context.Connection.RemoteIpAddress?.ToString() ?? "unknown";
+    }
+
+    /// <summary>
+    ///     True when no client restriction is configured, or the token names an allowed client in its
+    ///     <c>azp</c>, <c>client_id</c> or <c>aud</c> claim.
+    /// </summary>
+    internal static bool IsTokenForAllowedClient(System.Security.Claims.ClaimsPrincipal principal)
+    {
+        var allowed = JwtTokenIntrospectionConfiguration.AllowedClientIds;
+        if (allowed == null || allowed.Count == 0) return true;
+        if (principal == null) return false;
+
+        return principal.Claims.Any(c =>
+            (c.Type == "azp" || c.Type == "client_id" || c.Type == "aud") &&
+            allowed.Contains(c.Value, StringComparer.Ordinal));
     }
 
     public static IServiceCollection AddSmartAuthentication(this IServiceCollection services, IConfiguration configuration)
@@ -125,6 +141,14 @@ public static class JwtIntrospectionExtensions
                             var sub = context.Principal?.FindFirst("sub")?.Value;
                             var sid = context.Principal?.FindFirst("sid")?.Value;
                             log.LogDebug("[Introspection] Token Validated. Sub: {Sub}", sub);
+
+                            if (!IsTokenForAllowedClient(context.Principal))
+                            {
+                                log.LogWarning("[Introspection] Token of sub {Sub} was not issued for an allowed client (azp/client_id/aud). IP: {ClientIp}",
+                                    SanitizeLogValue(sub), GetClientIp(context.HttpContext));
+                                context.Fail("The token was not issued for this service.");
+                                return;
+                            }
                             HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
                                 0, null, null, sub, sid);
 
@@ -171,9 +195,27 @@ public static class JwtIntrospectionExtensions
                                         requestContext.Context.LEXISToken ?? requestContext.Context.IdpToken,
                                         requestContext.Context.ExchangedTokens);
 
-                                    foreach (var result in postAuthResults.Where(r => !r.Value.Success))
+                                    // A target that is configured must deliver its token; continuing with the
+                                    // incoming token instead would hide a broken exchange configuration.
+                                    var failedExchange = postAuthResults.Values.FirstOrDefault(r => !r.Success);
+                                    if (failedExchange != null)
                                     {
-                                        log.LogWarning("[Introspection] PostAuth token exchange failed for target '{Target}': {Error}", result.Key, result.Value.Error);
+                                        log.LogError("[Introspection] PostAuth token exchange failed for target '{Target}'. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Error}",
+                                            failedExchange.TargetName, GetClientIp(context.HttpContext), SanitizeLogValue(context.HttpContext.Request.Method), SanitizeLogValue(context.HttpContext.Request.Path), SanitizeLogValue(failedExchange.Error));
+
+                                        var failedResponse = context.HttpContext.Response;
+                                        failedResponse.ContentType = "application/json";
+                                        failedResponse.StatusCode = StatusCodes.Status401Unauthorized;
+                                        await failedResponse.WriteAsJsonAsync(new ProblemDetails
+                                        {
+                                            Status = StatusCodes.Status401Unauthorized,
+                                            Title = $"Token Exchange Failed ({failedExchange.TargetName})",
+                                            Detail = failedExchange.Error
+                                        });
+
+                                        context.HttpContext.Items["AuthErrorHandled"] = true;
+                                        context.Fail($"Token exchange failed for target '{failedExchange.TargetName}'.");
+                                        return;
                                     }
                                 }
                                 catch (Exception ex)
@@ -218,7 +260,7 @@ public static class JwtIntrospectionExtensions
 
                                 HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
                                     requestContext.Context.AdaptorUserId,
-                                    requestContext.Context.UserName,
+                                    requestContext.Context.CurrentUser?.LogName(),
                                     requestContext.Context.Email,
                                     sub ?? requestContext.Context.CurrentUser?.IdpSub, sid);
                             }
@@ -266,7 +308,7 @@ public static class JwtIntrospectionExtensions
                          
                                 string rawVersion = (GlobalContext.Properties["instanceVersion"] ?? "unknown").ToString();
                                 string sanitizedVersion = string.IsNullOrWhiteSpace(rawVersion) ? "unknown" : rawVersion.Replace('/', '-');
-                                string rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+                                string rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
                                 string sanitizedInstanceId = string.IsNullOrWhiteSpace(rawInstanceId) ? "unknown" : rawInstanceId.Replace('/', '-');
                                 //add user agent
                                 client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", $"HEAppE-{sanitizedInstanceId}/{sanitizedVersion}");
@@ -338,7 +380,7 @@ public static class JwtIntrospectionExtensions
                 {
                     var rawVersion = (GlobalContext.Properties["instanceVersion"] ?? "unknown").ToString();
                     var sanitizedVersion = string.IsNullOrWhiteSpace(rawVersion) ? "unknown" : rawVersion.Replace('/', '-');
-                    var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+                    var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
                     var sanitizedInstanceId = string.IsNullOrWhiteSpace(rawInstanceId) ? "unknown" : rawInstanceId.Replace('/', '-');
                     client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", $"HEAppE-{sanitizedInstanceId}/{sanitizedVersion}");
                 });
@@ -351,7 +393,7 @@ public static class JwtIntrospectionExtensions
                 }
                 var rawVersion = (GlobalContext.Properties["instanceVersion"] ?? "unknown").ToString();
                 var sanitizedVersion = string.IsNullOrWhiteSpace(rawVersion) ? "unknown" : rawVersion.Replace('/', '-');
-                var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+                var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
                 var sanitizedInstanceId = string.IsNullOrWhiteSpace(rawInstanceId) ? "unknown" : rawInstanceId.Replace('/', '-');
                 client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", $"HEAppE-{sanitizedInstanceId}/{sanitizedVersion}");
                 client.Timeout = TimeSpan.FromSeconds(30);

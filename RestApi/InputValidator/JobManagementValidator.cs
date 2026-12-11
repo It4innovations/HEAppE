@@ -334,12 +334,12 @@ public class JobManagementValidator : AbstractValidator
                     int max = 0;
                     var interval = splittedArray[0].Split('-');
 
-                    bool isStepValid = splittedArray.Length == 1 || (splittedArray.Length == 2 && int.TryParse(splittedArray[1], out step));
+                    bool isStepValid = splittedArray.Length == 1 || (splittedArray.Length == 2 && int.TryParse(splittedArray[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out step));
             
                     // Use existing variables 'min' and 'max' instead of 'out var'
                     bool isIntervalValid = interval.Length == 2 
-                                           && int.TryParse(interval[0], out min) 
-                                           && int.TryParse(interval[1], out max);
+                                           && int.TryParse(interval[0], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out min)
+                                           && int.TryParse(interval[1], System.Globalization.NumberStyles.None, System.Globalization.CultureInfo.InvariantCulture, out max);
 
                     if (isStepValid && isIntervalValid)
                     {
@@ -359,27 +359,35 @@ public class JobManagementValidator : AbstractValidator
             _messageBuilder.AppendLine($"TaskParalizationSpecifications count of maximal cores for task \"{task.Name}\" must be lower or equals to Maximal number of cores in task.");
 
         // Placement Policy
-        ValidateStringAttribute(task.PlacementPolicy, "Placement policy specification", task.Name, 40, checkPathChars: false, isMandatory: false);
+        ValidateStringAttribute(task.PlacementPolicy, "Placement policy specification", task.Name, 40, checkPathChars: false, isMandatory: false, isSchedulerOption: true);
 
         // Quality of Service
-        ValidateStringAttribute(task.QualityOfService, "Quality of service specification", task.Name, 1000, checkPathChars: false, isMandatory: false);
+        ValidateStringAttribute(task.QualityOfService, "Quality of service specification", task.Name, 1000, checkPathChars: false, isMandatory: false, isSchedulerOption: true);
 
         // Standard Files Validation
-        ValidateStringAttribute(task.StandardInputFile, "Standard input file", task.Name, 30, checkPathChars: false, isMandatory: false);
-        ValidateStringAttribute(task.StandardOutputFile, "Standard output file", task.Name, 30, checkPathChars: false, isMandatory: false);
-        ValidateStringAttribute(task.StandardErrorFile, "Standard error file", task.Name, 30, checkPathChars: false, isMandatory: false);
+        ValidateStringAttribute(task.StandardInputFile, "Standard input file", task.Name, 30, checkPathChars: false, isMandatory: false, isSchedulerOption: true);
+        ValidateStringAttribute(task.StandardOutputFile, "Standard output file", task.Name, 30, checkPathChars: false, isMandatory: false, isSchedulerOption: true);
+        ValidateStringAttribute(task.StandardErrorFile, "Standard error file", task.Name, 30, checkPathChars: false, isMandatory: false, isSchedulerOption: true);
 
         // Progress File
         if (string.IsNullOrEmpty(task.ProgressFile))
             _messageBuilder.AppendLine($"Progress file for task \"{task.Name}\" is not set.");
         else
+        {
             ValidateStringAttribute(task.ProgressFile, "Progress file", task.Name, 50, checkPathChars: true, isMandatory: true);
+            if (!RemotePathGuard.IsSafeTaskFilePath(task.ProgressFile))
+                _messageBuilder.AppendLine($"Progress file for task \"{task.Name}\" must be a relative path inside the task directory.");
+        }
 
         // Log File
         if (string.IsNullOrEmpty(task.LogFile))
             _messageBuilder.AppendLine($"Log file for task \"{task.Name}\" is not set.");
         else
+        {
             ValidateStringAttribute(task.LogFile, "Log file", task.Name, 50, checkPathChars: true, isMandatory: true);
+            if (!RemotePathGuard.IsSafeTaskFilePath(task.LogFile))
+                _messageBuilder.AppendLine($"Log file for task \"{task.Name}\" must be a relative path inside the task directory.");
+        }
 
         // Cluster Subdirectory
         ValidateStringAttribute(task.ClusterTaskSubdirectory, "Cluster task subdirectory", task.Name, 50, checkPathChars: false, isMandatory: false);
@@ -391,7 +399,7 @@ public class JobManagementValidator : AbstractValidator
         {
             foreach (var requiredNode in task.RequiredNodes)
             {
-                ValidateStringAttribute(requiredNode, $"Required node \"{requiredNode}\" specification", task.Name, 40, checkPathChars: false, isMandatory: true);
+                ValidateStringAttribute(requiredNode, $"Required node \"{requiredNode}\" specification", task.Name, 40, checkPathChars: false, isMandatory: true, isSchedulerOption: true);
             }
         }
 
@@ -405,6 +413,8 @@ public class JobManagementValidator : AbstractValidator
                 
                 if (parameter.ParameterValue == null)
                     _messageBuilder.AppendLine($"Parameter value for parameter \"{parameter.CommandParameterIdentifier}\" in task \"{task.Name}\" cannot be null.");
+                else if (parameter.ParameterValue.Any(char.IsControl))
+                    _messageBuilder.AppendLine($"Parameter value for parameter \"{parameter.CommandParameterIdentifier}\" in task \"{task.Name}\" must not contain control characters.");
             }
         }
 
@@ -424,7 +434,7 @@ public class JobManagementValidator : AbstractValidator
 
     private void ValidateEnvironmentVariable(string name, string value)
     {
-        if (!string.IsNullOrEmpty(name) && !Regex.IsMatch(name, @"^[a-zA-Z_][a-zA-Z0-9_]*$"))
+        if (!string.IsNullOrEmpty(name) && !Regex.IsMatch(name, @"^[a-zA-Z_][a-zA-Z0-9_]*\z"))
             _messageBuilder.AppendLine($"Environment variable name \"{name}\" is not valid.");
         if (!string.IsNullOrEmpty(value) && (value.Contains('`') || value.Contains("$(") || value.Any(char.IsControl)))
             _messageBuilder.AppendLine($"Environment variable \"{name}\" must not contain command substitution or control characters.");
@@ -452,14 +462,16 @@ public class JobManagementValidator : AbstractValidator
     /// Helper to validate string attributes like file paths or names.
     /// Checks length and illegal characters.
     /// </summary>
-    private void ValidateStringAttribute(string value, string fieldDescription, string taskName, int maxLength, bool checkPathChars, bool isMandatory)
+    private void ValidateStringAttribute(string value, string fieldDescription, string taskName, int maxLength, bool checkPathChars, bool isMandatory, bool isSchedulerOption = false)
     {
         if (string.IsNullOrEmpty(value)) return; // If not mandatory and empty, skip checks. Missing mandatory checks are handled by caller for specific "is not set" messages.
 
         if (value.Length > maxLength)
             _messageBuilder.AppendLine($"{fieldDescription} for task \"{taskName}\" cannot be longer than {maxLength} characters.");
 
-        bool hasIllegalChars = checkPathChars ? ContainsIllegalCharactersForPath(value) : ContainsIllegalCharacters(value);
+        bool hasIllegalChars = isSchedulerOption
+            ? ContainsIllegalCharactersForSchedulerOption(value)
+            : checkPathChars ? ContainsIllegalCharactersForPath(value) : ContainsIllegalCharacters(value);
         if (hasIllegalChars)
             _messageBuilder.AppendLine($"{fieldDescription} for task \"{taskName}\" contains illegal characters.");
     }

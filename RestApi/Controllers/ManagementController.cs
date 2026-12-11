@@ -2650,6 +2650,7 @@ public class ManagementController : BaseController<ManagementController>
     /// <param name="file">Encrypted migration package file (.enc)</param>
     /// <returns>Success message</returns>
     [HttpPost("ImportMigrationPackage")]
+    [Authentication.LocalhostOnly]
     [LogBehavior(LoggingBehavior.HeadersOnly)]
     [ProducesResponseType(typeof(string), StatusCodes.Status200OK)]
     [ProducesResponseType(typeof(BadRequestResult), StatusCodes.Status400BadRequest)]
