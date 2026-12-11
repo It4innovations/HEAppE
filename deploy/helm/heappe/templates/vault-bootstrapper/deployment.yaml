@@ -18,7 +18,7 @@ spec:
       containers:
         - name: vault-bootstrapper
           image: {{ .Values.vault.vaultBootstrapper.image.repository }}:{{ .Values.vault.vaultBootstrapper.image.tag | default .Chart.AppVersion }}
-          imagePullPolicy: Always
+          imagePullPolicy: {{ .Values.vault.vaultBootstrapper.image.pullPolicy }}
           env:
           - name: VAULT_CONFIG_SECRET_NAME
             value: {{ include "heappe.fullname" . }}-vault-config

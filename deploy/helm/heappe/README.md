@@ -227,6 +227,9 @@ Before the installation:
 - Replace the `example.com` placeholders and set `api.route.host`.
 - Turn off the Swagger UI:
   `api.appsettings.ApplicationAPISettings.SwaggerDocSettings.Enabled=false`.
+- Make sure the cluster can pull from `registry.connect.redhat.com` (the Vault images need a
+  Red Hat registry login, which OpenShift's global pull secret normally provides) and from
+  `mcr.microsoft.com`; otherwise mirror the images and override the repositories.
 - Pin `mssql.image.tag` to a specific SQL Server build instead of `2022-latest`.
 - Adjust `mssql.podSecurityContext` and `mssql.containerSecurityContext` to the
   UID range of the namespace.

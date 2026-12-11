@@ -4,11 +4,16 @@ The unseal key is stored in a Kubernetes Secret encrypted with a password that i
 handed to the operator separately (VAULT_UNSEAL_PASSWORD). No root token is stored:
 the initial one is revoked right after initialisation and a short-lived one is
 generated from the unseal key whenever Vault needs to be configured.
+
+Vault 2.0 and newer only accept root token generation from authenticated callers,
+so initialisation also creates an AppRole that may do nothing else. Its secret is
+derived from the unseal key and is therefore not stored anywhere either.
 """
 from time import sleep
 from typing import Any
 import base64
 import hashlib
+import hmac
 import os
 
 from cryptography.fernet import Fernet, InvalidToken
@@ -32,6 +37,15 @@ HEAPPE_POLICY = """
 path "HEAppE/*"
 {
     capabilities = ["create", "read", "update", "delete", "list", "sudo"]
+}
+"""
+
+ROOT_GENERATION_POLICY_NAME = "heappe-root-generation"
+ROOT_GENERATION_ROLE_NAME = "heappe-root-generation"
+ROOT_GENERATION_POLICY = """
+path "sys/generate-root/*"
+{
+    capabilities = ["create", "read", "update", "delete"]
 }
 """
 
@@ -138,11 +152,44 @@ def initialize_vault(namespace: str, hvac_client: hvac.Client, kub_api: kubernet
     # Nobody keeps the initial root token; a fresh one is generated when it is needed.
     hvac_client.token = initial_root_token
     try:
-        hvac_client.auth.token.revoke_self()
+        enable_root_generation(hvac_client, unseal_key)
     finally:
-        hvac_client.token = None
+        try:
+            hvac_client.auth.token.revoke_self()
+        finally:
+            hvac_client.token = None
 
     return unseal_key
+
+
+def root_generation_secret_id(unseal_key: str) -> str:
+    return hmac.new(unseal_key.encode(), b"heappe-root-generation", hashlib.sha256).hexdigest()
+
+
+def enable_approle(hvac_client: hvac.Client) -> None:
+    approle_mount = hvac_client.sys.list_auth_methods()["data"].get("approle/")
+    if approle_mount is None:
+        hvac_client.sys.enable_auth_method(method_type="approle")
+    elif approle_mount.get("type") != "approle":
+        raise kopf.PermanentError("An auth method other than AppRole is already mounted at approle/")
+
+
+def enable_root_generation(hvac_client: hvac.Client, unseal_key: str) -> None:
+    """Creates the AppRole that lets the holder of the unseal key start root token generation."""
+    enable_approle(hvac_client)
+    hvac_client.sys.create_or_update_policy(name=ROOT_GENERATION_POLICY_NAME, policy=ROOT_GENERATION_POLICY)
+    hvac_client.auth.approle.create_or_update_approle(
+        role_name=ROOT_GENERATION_ROLE_NAME,
+        secret_id_ttl=0,
+        secret_id_num_uses=0,
+        token_policies=[ROOT_GENERATION_POLICY_NAME],
+        token_no_default_policy=True,
+        token_ttl="2m",
+        token_max_ttl="2m",
+    )
+    hvac_client.auth.approle.update_role_id(role_name=ROOT_GENERATION_ROLE_NAME, role_id=ROOT_GENERATION_ROLE_NAME)
+    hvac_client.auth.approle.create_custom_secret_id(
+        role_name=ROOT_GENERATION_ROLE_NAME, secret_id=root_generation_secret_id(unseal_key))
 
 
 def unseal_vault(hvac_client: hvac.Client, unseal_key: str, logger: Any) -> None:
@@ -159,6 +206,16 @@ def unseal_vault(hvac_client: hvac.Client, unseal_key: str, logger: Any) -> None
 
 def generate_root_token(hvac_client: hvac.Client, unseal_key: str) -> str:
     """Generates a new root token from the unseal key (vault operator generate-root)."""
+    try:
+        hvac_client.auth.approle.login(
+            role_id=ROOT_GENERATION_ROLE_NAME, secret_id=root_generation_secret_id(unseal_key))
+    except hvac.exceptions.VaultError as exc:
+        raise kopf.PermanentError(
+            "Vault refused the root generation AppRole, so it cannot be configured. Its "
+            "initialisation was most likely interrupted; wipe the Vault data and the Secret "
+            f"{VAULT_UNSEAL_KEY_SECRET_NAME} and let it initialise again."
+        ) from exc
+
     progress = hvac_client.sys.read_root_generation_progress()
     if progress.get("started"):
         hvac_client.sys.cancel_root_generation()
@@ -182,12 +239,7 @@ def configure_vault(hvac_client: hvac.Client) -> dict[str, str]:
         if f"{path}/" not in mounts:
             hvac_client.sys.enable_secrets_engine(backend_type="kv", path=path, options={"version": "2"})
 
-    auth_methods = hvac_client.sys.list_auth_methods()["data"]
-    approle_mount = auth_methods.get("approle/")
-    if approle_mount is None:
-        hvac_client.sys.enable_auth_method(method_type="approle")
-    elif approle_mount.get("type") != "approle":
-        raise kopf.PermanentError("An auth method other than AppRole is already mounted at approle/")
+    enable_approle(hvac_client)
 
     hvac_client.sys.create_or_update_policy(name=HEAPPE_POLICY_NAME, policy=HEAPPE_POLICY)
 

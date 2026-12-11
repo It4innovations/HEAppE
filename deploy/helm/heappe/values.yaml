@@ -749,6 +749,7 @@ vault:
     image:
       repository: "ghcr.io/it4innovations/vault-bootstrapper"
       tag: ""  # defaults to Chart.appVersion
+      pullPolicy: IfNotPresent
 
   global:
     openshift: true

@@ -6,6 +6,9 @@ COPY --from=ghcr.io/astral-sh/uv:latest /uv /uvx /usr/local/bin/
 # Set cache and temporary directories to writable paths for OpenShift's random UID
 ENV UV_NO_PYTHON_DOWNLOADS=1
 
+# kopf derives its peer identity from the user name; OpenShift's random UID has no passwd entry
+ENV USER=vault-bootstrapper
+
 WORKDIR /opt/app-root/src
 
 # Copy dependency definitions first for layer caching
