@@ -22,6 +22,37 @@ namespace HEAppE.Tests.BusinessLogicTier;
 public class RemotePathGuardTests
 {
     [Theory]
+    [InlineData("Identifier", "Identifier")]
+    [InlineData("heappe-dev_1.2", "heappe-dev_1.2")]
+    [InlineData("it4i/core", "it4i/core")]
+    [InlineData(".hidden", ".hidden")]
+    [InlineData("core|dev|it4i|develop", "core_dev_it4i_develop")]
+    [InlineData("a b;c&d$e`f", "a_b_c_d_e_f")]
+    [InlineData("job%j:x,y=z@h", "job_j_x_y_z_h")]
+    [InlineData("-rf", "_rf")]
+    [InlineData("a/../b", "a/__/b")]
+    [InlineData("./a", "_/a")]
+    [InlineData("a\\b//c", "a/b/c")]
+    [InlineData("jádro", "j_dro")]
+    public void SanitizeIdentifierPath_ReplacesUnsafeCharacters(string value, string expected)
+    {
+        RemotePathGuard.SanitizeIdentifierPath(value).Should().Be(expected);
+    }
+
+    [Fact]
+    public void ScriptsConfiguration_KeepsConfiguredIdentifierAndExposesSafePath()
+    {
+        var scripts = new ScriptsConfiguration { InstanceIdentifierPath = "/core|dev|it4i|develop/" };
+
+        scripts.InstanceIdentifier.Should().Be("core|dev|it4i|develop");
+        scripts.InstanceIdentifierPath.Should().Be("core_dev_it4i_develop");
+
+        var clone = scripts.Clone();
+        clone.InstanceIdentifier.Should().Be("core|dev|it4i|develop");
+        clone.InstanceIdentifierPath.Should().Be("core_dev_it4i_develop");
+    }
+
+    [Theory]
     [InlineData(null)]
     [InlineData("")]
     [InlineData("results/out.txt")]

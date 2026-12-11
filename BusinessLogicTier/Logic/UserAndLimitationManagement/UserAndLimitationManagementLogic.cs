@@ -553,7 +553,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         try
         {
             _logger.LogDebug("LEXIS AAI: Authenticating user using token.");
-            string instanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+            string instanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
             var result = await _userOrgService.GetUserInfoAsync(lexisCredentials.OpenIdLexisAccessToken, instanceId, _logger);
             
             string resolvedSid = !string.IsNullOrEmpty(result.KeycloakSid)

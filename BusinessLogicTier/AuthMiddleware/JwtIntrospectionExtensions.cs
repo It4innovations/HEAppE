@@ -266,7 +266,7 @@ public static class JwtIntrospectionExtensions
                          
                                 string rawVersion = (GlobalContext.Properties["instanceVersion"] ?? "unknown").ToString();
                                 string sanitizedVersion = string.IsNullOrWhiteSpace(rawVersion) ? "unknown" : rawVersion.Replace('/', '-');
-                                string rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+                                string rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
                                 string sanitizedInstanceId = string.IsNullOrWhiteSpace(rawInstanceId) ? "unknown" : rawInstanceId.Replace('/', '-');
                                 //add user agent
                                 client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", $"HEAppE-{sanitizedInstanceId}/{sanitizedVersion}");
@@ -338,7 +338,7 @@ public static class JwtIntrospectionExtensions
                 {
                     var rawVersion = (GlobalContext.Properties["instanceVersion"] ?? "unknown").ToString();
                     var sanitizedVersion = string.IsNullOrWhiteSpace(rawVersion) ? "unknown" : rawVersion.Replace('/', '-');
-                    var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+                    var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
                     var sanitizedInstanceId = string.IsNullOrWhiteSpace(rawInstanceId) ? "unknown" : rawInstanceId.Replace('/', '-');
                     client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", $"HEAppE-{sanitizedInstanceId}/{sanitizedVersion}");
                 });
@@ -351,7 +351,7 @@ public static class JwtIntrospectionExtensions
                 }
                 var rawVersion = (GlobalContext.Properties["instanceVersion"] ?? "unknown").ToString();
                 var sanitizedVersion = string.IsNullOrWhiteSpace(rawVersion) ? "unknown" : rawVersion.Replace('/', '-');
-                var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifierPath;
+                var rawInstanceId = HPCConnectionFrameworkConfiguration.ScriptsSettings.InstanceIdentifier;
                 var sanitizedInstanceId = string.IsNullOrWhiteSpace(rawInstanceId) ? "unknown" : rawInstanceId.Replace('/', '-');
                 client.DefaultRequestHeaders.TryAddWithoutValidation("User-Agent", $"HEAppE-{sanitizedInstanceId}/{sanitizedVersion}");
                 client.Timeout = TimeSpan.FromSeconds(30);

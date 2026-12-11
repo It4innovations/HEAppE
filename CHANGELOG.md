@@ -17,6 +17,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Container Port:** The REST API container listens on `8080` instead of `80` (override with `PORT`, `ASPNETCORE_HTTP_PORTS` or `ASPNETCORE_URLS`); `docker-compose.yml` is updated, custom compose files and reverse proxies must map to `8080`.
 - **Images:** Can run under an arbitrary non-root UID (OpenShift); `/sftp` and `/opt/heappe` are world-writable inside the image.
 - **Seed:** `seed.njson` is optional in Docker mode.
+- **Instance Identifier:** Characters in `InstanceIdentifierPath` that are unsafe for file paths and shell commands (anything except letters, digits, `.`, `_`, `-`, with `/` as separator) are replaced with `_` in cluster paths, e.g. `core|dev` uses the directory `core_dev`; UserOrg, QScheduler, health check and `User-Agent` still get the configured value. Identifiers made of allowed characters are unaffected.
 
 ### Fixed
 - **Validation:** Missing `UserScriptPath` or `TaskFileOffsets` no longer causes an unhandled error.

@@ -93,6 +93,7 @@ public sealed class ClusterRuntimeConfiguration
     // Shortcuts for frequently used values
     public string ScriptsBasePath        => Scripts.ScriptsBasePath;
     public string InstanceIdentifierPath => Scripts.InstanceIdentifierPath;
+    public string InstanceIdentifier     => Scripts.InstanceIdentifier;
     public string SubExecutionsPath      => Scripts.SubExecutionsPath;
     public string JobLogArchiveSubPath   => Scripts.JobLogArchiveSubPath;
     public CommandScriptPathConfiguration CommandScriptsPathSettings => Scripts.CommandScriptsPathSettings;
