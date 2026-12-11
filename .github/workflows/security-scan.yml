@@ -14,7 +14,8 @@ on:
     - cron: '0 4 * * 1'
     # SBOM-only scan every hour: re-checks the stored SBOMs of master and develop for newly disclosed
     # CVEs without rebuilding anything. The Trivy database is published about every 6 hours, so an
-    # hourly run picks up a new database within an hour of its release.
+    # hourly run picks up a new database within an hour of its release; the database itself is
+    # downloaded only when a new one is published.
     # Keep in sync with the job conditions below.
     - cron: '17 * * * *'
   workflow_dispatch:
@@ -90,7 +91,7 @@ jobs:
           category: 'trivy-filesystem'
 
   # 3. Trivy scan for Built Application Container Images
-  # Keep the image list in sync with the scheduled SBOM scan (job 7).
+  # Keep the image list in sync with the scheduled SBOM scan (job 8).
   trivy-container-images:
     name: Trivy Container Image Scan (${{ matrix.image }})
     if: github.event.schedule != '17 * * * *'
@@ -272,11 +273,51 @@ jobs:
           sarif_file: 'gitleaks.sarif'
           category: 'gitleaks-secret-scan'
 
-  # 7. Re-scan the stored SBOMs of master and develop against the current vulnerability database
+  # 7. Fetch the Trivy vulnerability database once per scheduled SBOM scan
+  # The database is cached under the digest of the published one, so it is downloaded only when it changes.
+  trivy-db:
+    name: Trivy Vulnerability Database
+    if: github.event.schedule == '17 * * * *'
+    runs-on: ubuntu-24.04
+    outputs:
+      cache-key: ${{ steps.db.outputs.cache-key }}
+    steps:
+      - name: Resolve Published Database Digest
+        id: db
+        run: |
+          DIGEST=$(curl -fsS --retry 3 -H "Accept: application/vnd.oci.image.manifest.v1+json" \
+            https://mirror.gcr.io/v2/aquasec/trivy-db/manifests/2 | jq -r '.layers[0].digest // empty' | tr -cd 'a-z0-9:' || true)
+          if [ -z "$DIGEST" ]; then
+            # The registry did not answer: fall back to one download for this run
+            DIGEST="run-${GITHUB_RUN_ID}"
+            echo "::warning::Could not resolve the Trivy database digest; downloading the database for this run."
+          fi
+          echo "cache-key=trivy-db-${DIGEST//:/-}" >> "$GITHUB_OUTPUT"
+
+      - name: Restore Database from Cache
+        id: cache
+        uses: actions/cache@v4
+        with:
+          path: .cache/trivy
+          key: ${{ steps.db.outputs.cache-key }}
+
+      - name: Install Trivy
+        if: steps.cache.outputs.cache-hit != 'true'
+        uses: aquasecurity/setup-trivy@3fb12ec12f41e471780db15c232d5dd185dcb514 # v0.2.6
+        with:
+          version: v0.70.0
+          cache: true
+
+      - name: Download Database
+        if: steps.cache.outputs.cache-hit != 'true'
+        run: trivy image --download-db-only --no-progress --cache-dir .cache/trivy
+
+  # 8. Re-scan the stored SBOMs of master and develop against the current vulnerability database
   # Keep the image list in sync with the container image scan (job 3).
   sbom-scheduled-scan:
     name: Scheduled SBOM Scan (${{ matrix.branch }}, ${{ matrix.image }})
     if: github.event.schedule == '17 * * * *'
+    needs: trivy-db
     runs-on: ubuntu-24.04
     strategy:
       fail-fast: false
@@ -358,7 +399,14 @@ jobs:
           output: '${{ matrix.image }}-sbom.cdx.json'
           cache: 'false'
 
-      # The database cache is disabled: a cached database is refreshed only once a day
+      # The database fetched by the trivy-db job is used instead of the daily cache of the Trivy action,
+      # which refreshes the database only once a day. Without a restored database Trivy downloads it.
+      - name: Restore Trivy Database
+        uses: actions/cache/restore@v4
+        with:
+          path: .cache/trivy
+          key: ${{ needs.trivy-db.outputs.cache-key }}
+
       - name: Scan Image SBOM with Trivy
         uses: aquasecurity/trivy-action@ed142fd0673e97e23eac54620cfb913e5ce36c25 # v0.36.0
         with:
