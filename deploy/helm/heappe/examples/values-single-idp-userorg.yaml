@@ -1,0 +1,85 @@
+# Example production values: one identity provider, UserOrg and Expirio.
+#
+# The incoming token is introspected at the identity provider and then exchanged
+# (RFC 8693) for a token with the UserOrg audience and one with the Expirio audience.
+# Users, projects and roles come from UserOrg.
+#
+# Every example.com address and every <placeholder> has to be replaced. Credentials are
+# not part of this file; they come from the Secrets created by
+#   ./create-secrets.sh single-idp
+# The release has to be installed as "heappe" in the namespace used by that script.
+
+api:
+  route:
+    host: "heappe.example.com"
+  admin:
+    existingSecret: heappe-admin-password
+  appsettings:
+    ApplicationAPISettings:
+      DeploymentSettings:
+        Name: "HEAppE <platform> <cluster>"
+        Description: "HEAppE production instance for <platform> on <cluster>"
+      SwaggerDocSettings:
+        Enabled: false
+    HPCConnectionFrameworkSettings:
+      ScriptsSettings:
+        ClusterScriptsRepository: "https://git.example.com/<group>/HEAppE-scripts.git"
+        ClusterScriptsRepositoryBranch: "<branch>"
+        # HEAppE clones the scripts itself and uploads them to the cluster over SFTP.
+        SyncScriptsViaSftp: true
+        InstanceIdentifierPath: "<platform>|<environment>|<site>|<cluster>"
+    ExternalAuthenticationSettings:
+      LexisAuthenticationConfiguration:
+        BaseAddress: "https://userorg.example.com"
+        CheckCommandTemplatePermissions: true
+      JwtTokenIntrospectionConfiguration:
+        # Client id and secret come from the heappe-oidc Secret.
+        Authority: "https://idp.example.com/realms/<realm>"
+    # Both exchanges run in the PostAuth phase, i.e. only after the introspection succeeded,
+    # and each of them introspects its subject token once more before the exchange.
+    TokenExchangeTargets:
+      - Name: "userorg"
+        Strategy: "Rfc8693"
+        Audience: "<userorg-audience>"
+        StoreAs: "userorg"
+        IntrospectSubjectToken: true
+        AutoExchange: true
+        AutoExchangePhase: "PostAuth"
+      - Name: "expirio"
+        Strategy: "Rfc8693"
+        Audience: "<expirio-audience>"
+        StoreAs: "expirio"
+        IntrospectSubjectToken: true
+        AutoExchange: true
+        AutoExchangePhase: "PostAuth"
+    ExpirioSettings:
+      BaseUrl: "https://expirio.example.com/api"
+    RoleAssignments:
+      ManagementAdmins: ["sys_mgmtadmin", "<userorg-service-role>"]
+      Managers: ["sys_manager", "<userorg-service-role>"]
+  extraEnv:
+    # Read-only login to the scripts repository; the Secret holds an empty value while it is public.
+    - name: GIT_CONFIG_COUNT
+      value: "1"
+    - name: GIT_CONFIG_KEY_0
+      value: "http.https://git.example.com/.extraHeader"
+    - name: GIT_CONFIG_VALUE_0
+      valueFrom: { secretKeyRef: { name: heappe-scripts-repo, key: AuthHeader } }
+    - name: TokenExchangeTargets__0__ClientId
+      valueFrom: { secretKeyRef: { name: heappe-oidc, key: ClientId } }
+    - name: TokenExchangeTargets__0__ClientSecret
+      valueFrom: { secretKeyRef: { name: heappe-oidc, key: ClientSecret } }
+    - name: TokenExchangeTargets__1__ClientId
+      valueFrom: { secretKeyRef: { name: heappe-oidc, key: ClientId } }
+    - name: TokenExchangeTargets__1__ClientSecret
+      valueFrom: { secretKeyRef: { name: heappe-oidc, key: ClientSecret } }
+
+mssql:
+  existingSecret: heappe-mssql-password
+  image:
+    tag: "2022-CU27-ubuntu-22.04"
+
+vault:
+  vaultBootstrapper:
+    unsealPassword:
+      existingSecret: heappe-vault-unseal-password

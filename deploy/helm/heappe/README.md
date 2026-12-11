@@ -217,6 +217,18 @@ both APIs at the collector.
 
 ## Production checklist
 
+Complete examples are in [`examples/`](examples); replace every `example.com` address and
+`<placeholder>` before use:
+
+| Values file | Scenario |
+|---|---|
+| [`values-single-idp-userorg.yaml`](examples/values-single-idp-userorg.yaml) | One identity provider; the token is introspected and exchanged for UserOrg and Expirio audiences |
+| [`values-two-idp-sshca.yaml`](examples/values-two-idp-sshca.yaml) | Two identity providers, both introspected; Expirio, UserOrg and exchange for the SSH CA audience |
+| [`values-idp-groups.yaml`](examples/values-idp-groups.yaml) | One identity provider; introspection and roles from the `groups` claim |
+
+[`examples/create-secrets.sh`](examples/create-secrets.sh) creates the Secrets each of them
+refers to.
+
 Before the installation:
 
 - Create the Secrets yourself instead of relying on generated values and

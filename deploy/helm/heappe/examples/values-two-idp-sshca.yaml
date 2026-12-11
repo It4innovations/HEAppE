@@ -1,0 +1,94 @@
+# Example production values: two identity providers, Expirio and SSH CA.
+#
+# Clients send a token of the platform identity provider. HEAppE introspects it there,
+# has Expirio turn it into a token of the second identity provider, introspects that one
+# as well and exchanges it (RFC 8693) for a token with the SSH CA audience. Users,
+# projects and roles come from UserOrg, which receives the incoming token.
+#
+# Every example.com address and every <placeholder> has to be replaced. Credentials are
+# not part of this file; they come from the Secrets created by
+#   ./create-secrets.sh two-idp
+# The release has to be installed as "heappe" in the namespace used by that script.
+
+api:
+  route:
+    host: "heappe.example.com"
+  admin:
+    existingSecret: heappe-admin-password
+  appsettings:
+    ApplicationAPISettings:
+      DeploymentSettings:
+        Name: "HEAppE <platform> <cluster>"
+        Description: "HEAppE production instance for <platform> on <cluster>"
+      SwaggerDocSettings:
+        Enabled: false
+    HPCConnectionFrameworkSettings:
+      ScriptsSettings:
+        ClusterScriptsRepository: "https://git.example.com/<group>/HEAppE-scripts.git"
+        ClusterScriptsRepositoryBranch: "<branch>"
+        # HEAppE clones the scripts itself and uploads them to the cluster over SFTP.
+        SyncScriptsViaSftp: true
+        InstanceIdentifierPath: "<platform>|<environment>|<site>|<cluster>"
+    ExternalAuthenticationSettings:
+      LexisAuthenticationConfiguration:
+        BaseAddress: "https://userorg.example.com"
+        CheckCommandTemplatePermissions: true
+      JwtTokenIntrospectionConfiguration:
+        # Second identity provider; client id and secret come from the heappe-oidc Secret.
+        Authority: "https://idp.example.com"
+    TokenExchangeTargets:
+      - Name: "idp"
+        Strategy: "Expirio"
+        ExpirioProviderName: "<expirio-provider>"
+        # Introspected at the platform identity provider (heappe-platform-idp Secret).
+        IntrospectSubjectToken: true
+        AutoExchange: true
+        AutoExchangePhase: "PreAuth"
+      - Name: "sshca"
+        Strategy: "Rfc8693"
+        Audience: "<sshca-audience>"
+        SubjectTokenSource: "idp"
+        # Introspected at the second identity provider (JwtTokenIntrospectionConfiguration
+        # Authority, this target's client) before the exchange.
+        IntrospectSubjectToken: true
+        AutoExchange: true
+        AutoExchangePhase: "PostAuth"
+    SshCaSettings:
+      UseCertificateAuthorityForAuthentication: true
+      BaseUri: "https://sshca.example.com"
+    ExpirioSettings:
+      BaseUrl: "https://expirio.example.com/api"
+      ProviderName: "<expirio-provider>"
+    RoleAssignments:
+      ManagementAdmins: ["sys_mgmtadmin", "<userorg-service-role>"]
+      Managers: ["sys_manager", "<userorg-service-role>"]
+  extraEnv:
+    # Read-only login to the scripts repository; the Secret holds an empty value while it is public.
+    - name: GIT_CONFIG_COUNT
+      value: "1"
+    - name: GIT_CONFIG_KEY_0
+      value: "http.https://git.example.com/.extraHeader"
+    - name: GIT_CONFIG_VALUE_0
+      valueFrom: { secretKeyRef: { name: heappe-scripts-repo, key: AuthHeader } }
+    - name: TokenExchangeTargets__0__ExpirioClientName
+      valueFrom: { secretKeyRef: { name: heappe-oidc, key: ClientId } }
+    - name: TokenExchangeTargets__0__IntrospectionAuthority
+      valueFrom: { secretKeyRef: { name: heappe-platform-idp, key: Authority } }
+    - name: TokenExchangeTargets__0__IntrospectionClientId
+      valueFrom: { secretKeyRef: { name: heappe-platform-idp, key: ClientId } }
+    - name: TokenExchangeTargets__0__IntrospectionClientSecret
+      valueFrom: { secretKeyRef: { name: heappe-platform-idp, key: ClientSecret } }
+    - name: TokenExchangeTargets__1__ClientId
+      valueFrom: { secretKeyRef: { name: heappe-oidc, key: ClientId } }
+    - name: TokenExchangeTargets__1__ClientSecret
+      valueFrom: { secretKeyRef: { name: heappe-oidc, key: ClientSecret } }
+
+mssql:
+  existingSecret: heappe-mssql-password
+  image:
+    tag: "2022-CU27-ubuntu-22.04"
+
+vault:
+  vaultBootstrapper:
+    unsealPassword:
+      existingSecret: heappe-vault-unseal-password
