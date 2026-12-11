@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using HEAppE.Utils.Validation;
 using System;
 using System.Collections.Generic;
@@ -137,7 +138,7 @@ public class FileTransferLogic : IFileTransferLogic
                     if (clusterUser.ClusterProjectCredentials?.FirstOrDefault()?.AdaptorUser != null)
                     {
                         var au = clusterUser.ClusterProjectCredentials.FirstOrDefault().AdaptorUser;
-                        HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(au.Id, au.Username, au.Email);
+                        HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(au.Id, au.LogName(), au.Email);
                     }
 
                     _logger.LogInformation(

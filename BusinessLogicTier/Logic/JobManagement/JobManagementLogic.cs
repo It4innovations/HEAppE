@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Collections.Generic;
 using System.IO;
@@ -635,7 +636,7 @@ internal class JobManagementLogic : IJobManagementLogic
                     LoggingUtils.AddJobIdToLogThreadContext(submittedJob.Id);
                     if (submittedJob.Submitter != null)
                     {
-                        LoggingUtils.AddUserPropertiesToLogThreadContext(submittedJob.Submitter.Id, submittedJob.Submitter.Username, submittedJob.Submitter.Email);
+                        LoggingUtils.AddUserPropertiesToLogThreadContext(submittedJob.Submitter.Id, submittedJob.Submitter.LogName(), submittedJob.Submitter.Email);
                     }
 
                     var previousTaskStates = submittedJob.Tasks.ToDictionary(t => t.Id, t => t.State);
@@ -1840,7 +1841,7 @@ internal class JobManagementLogic : IJobManagementLogic
 
             if ((job.Submitter != null && job.Submitter.IsBlocked) || (job.Specification?.Submitter != null && job.Specification.Submitter.IsBlocked))
             {
-                _logger.LogWarning($"ProcessTaskCallbackAsync: Skipping candidate task {candidate.Id} because job owner {job.Submitter?.Id ?? job.Specification?.Submitter?.Id} is blocked.");
+                _logger.LogWarning($"ProcessTaskCallbackAsync: Skipping candidate task {candidate.Id} because job owner {(job.Submitter ?? job.Specification?.Submitter).LogLabel()} is blocked.");
                 continue;
             }
 

@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Net.Http;
@@ -178,7 +179,7 @@ public class HttpContextKeys : IHttpContextKeys
             
             if(user != null)
             {
-                _logger.LogInformation($"[Authorize] Success. User ID: {user.Id}");
+                _logger.LogInformation($"[Authorize] Success. User: {user.LogLabel()}");
                 _context.AdaptorUserId = user.Id;
                 _context.UserName = user.Username;
                 _context.Email = user.Email;

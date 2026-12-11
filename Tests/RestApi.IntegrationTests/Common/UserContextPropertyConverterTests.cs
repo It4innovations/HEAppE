@@ -1,3 +1,6 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Enums;
+using HEAppE.DomainObjects.UserAndLimitationManagement;
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using FluentAssertions;
 using HEAppE.RestApi.Logging;
@@ -50,7 +53,7 @@ public class UserContextPropertyConverterTests
     }
 
     [Fact]
-    public void AddUserProperties_KeepsNameAndEmailOutOfTheLogContext()
+    public void AddUserProperties_KeepsEmailOutOfTheLogContext()
     {
         try
         {
@@ -58,13 +61,25 @@ public class UserContextPropertyConverterTests
 
             log4net.LogicalThreadContext.Properties["userId"].Should().Be(7L);
             log4net.LogicalThreadContext.Properties["userSub"].Should().Be("a1b2-c3");
-            log4net.LogicalThreadContext.Properties["userName"].Should().BeNull();
+            log4net.LogicalThreadContext.Properties["userName"].Should().Be("jdoe");
             log4net.LogicalThreadContext.Properties["userEmail"].Should().BeNull();
         }
         finally
         {
             HEAppE.Utils.LoggingUtils.RemoveUserPropertiesFromLogThreadContext();
         }
+    }
+
+    [Theory]
+    [InlineData(AdaptorUserType.Default, "jdoe", "7 (jdoe)")]
+    [InlineData(AdaptorUserType.OpenId, null, "7")]
+    [InlineData(AdaptorUserType.Lexis, null, "7")]
+    public void UserName_IsWrittenOnlyForLocalAccounts(AdaptorUserType userType, string expectedName, string expectedLabel)
+    {
+        var user = new AdaptorUser { Id = 7, Username = "jdoe", UserType = userType };
+
+        user.LogName().Should().Be(expectedName);
+        user.LogLabel().Should().Be(expectedLabel);
     }
 
     private static string Render(PropertiesDictionary properties)

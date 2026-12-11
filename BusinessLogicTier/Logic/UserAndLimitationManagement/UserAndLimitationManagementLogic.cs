@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Collections.Generic;
 using System.Linq;
@@ -131,7 +132,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                     {
                         if (cached.User != null && cached.User.IsBlocked)
                         {
-                            _logger.LogWarning("User {UserId} is blocked and access was rejected.", cached.User.Id);
+                            _logger.LogWarning("User {User} is blocked and access was rejected.", cached.User.LogLabel());
                             throw new UnauthorizedAccessException("Unauthorized");
                         }
                         return cached.User;
@@ -194,7 +195,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         var user = session.User;
         if (user != null && user.IsBlocked)
         {
-            _logger.LogWarning("User {UserId} is blocked and access was rejected.", user.Id);
+            _logger.LogWarning("User {User} is blocked and access was rejected.", user.LogLabel());
             throw new UnauthorizedAccessException("Unauthorized");
         }
 
@@ -230,7 +231,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                     _logger.LogDebug("Returning cached user for ID {UserId}", id);
                     if (cachedUser != null && cachedUser.IsBlocked)
                     {
-                        _logger.LogWarning("User {UserId} is blocked and access was rejected.", cachedUser.Id);
+                        _logger.LogWarning("User {User} is blocked and access was rejected.", cachedUser.LogLabel());
                         throw new UnauthorizedAccessException("Unauthorized");
                     }
                     return cachedUser;
@@ -263,7 +264,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (user != null && user.IsBlocked)
         {
-            _logger.LogWarning("User {UserId} is blocked and access was rejected.", user.Id);
+            _logger.LogWarning("User {User} is blocked and access was rejected.", user.LogLabel());
             throw new UnauthorizedAccessException("Unauthorized");
         }
         return user;
@@ -311,7 +312,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         try
         {
             _logger.LogInformation(
-                $"OpenId: user \"{adaptorUser.Username}\" wants to authenticate to the OpenStack project \"{projectId}\".");
+                $"OpenId: user {adaptorUser.LogLabel()} wants to authenticate to the OpenStack project \"{projectId}\".");
 
             if (!adaptorUser.Groups.Any(f => f.ProjectId == projectId))
                 throw new AuthenticationTypeException("OpenStack-MissingCreateCredentialsPermission", projectId);
@@ -927,7 +928,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (!PasswordHasher.Verify(credentials.Password, user.Password, PasswordHasher.LegacySalt(user.CreatedAt), out var needsRehash))
         {
-            _logger.LogWarning($"Password mismatch for user {user.Id}.");
+            _logger.LogWarning($"Password mismatch for user {user.LogLabel()}.");
             throw new InvalidAuthenticationCredentialsException("WrongCredentials", user.Username);
         }
 
@@ -994,7 +995,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (user.IsBlocked)
         {
-            _logger.LogWarning($"User {user.Id} is blocked and access was rejected.");
+            _logger.LogWarning($"User {user.LogLabel()} is blocked and access was rejected.");
             throw new UnauthorizedAccessException($"User '{username}' is blocked.");
         }
 

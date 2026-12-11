@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using HEAppE.BusinessLogicTier;
 using HEAppE.BusinessLogicTier.AuthMiddleware;
 using HEAppE.BusinessLogicTier.Factory;
@@ -148,7 +149,7 @@ namespace HEAppE.RestApi.Logging
                 // get user from http context keys
                 // they are filled by LocalAuthenticationHandler or LexisAuthMiddleware depends on authentication type
                 userId = keys.Context.AdaptorUserId;
-                userName = keys.Context.UserName;
+                userName = keys.Context.CurrentUser?.LogName();
                 email = keys.Context.Email;
             }
             else
@@ -320,7 +321,7 @@ namespace HEAppE.RestApi.Logging
 
                 var loggedUser = logic.GetUserForSessionCode(sessionCode);
 
-                return (loggedUser?.Id ?? -1, loggedUser?.Username ?? null, loggedUser?.Email ?? null);
+                return (loggedUser?.Id ?? -1, loggedUser?.LogName(), loggedUser?.Email ?? null);
             }
             catch (Exception ex)
             {
@@ -338,15 +339,14 @@ namespace HEAppE.RestApi.Logging
                 {
                     try
                     {
-                        // Look for Username in generic credentials structure
-                        if (json.RootElement.TryGetProperty("Credentials", out var creds) || json.RootElement.TryGetProperty("credentials", out creds))
+                        // Only a password login is a login to a local account; the name sent with a token of an
+                        // identity provider stays out of the log
+                        if ((json.RootElement.TryGetProperty("Credentials", out var creds) || json.RootElement.TryGetProperty("credentials", out creds))
+                            && (creds.TryGetProperty("Password", out _) || creds.TryGetProperty("password", out _)))
                         {
                             if (creds.TryGetProperty("Username", out var user) || creds.TryGetProperty("username", out user))
                                 return user.GetString();
                         }
-                        // Direct Username property
-                        if (json.RootElement.TryGetProperty("Username", out var directUser) || json.RootElement.TryGetProperty("username", out directUser))
-                            return directUser.GetString();
                     }
                     catch { }
                 }

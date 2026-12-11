@@ -1,4 +1,5 @@
 #pragma warning disable CS0618, CS1998
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using HEAppE.Utils.Security;
 using System.Security.Claims;
@@ -109,8 +110,8 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
 
                 if (!VerifyApiKey(user, rawApiKey, unitOfWork))
                 {
-                    _logger.LogInformation("[LocalAuth] API Key hash mismatch for user {UserId}. IP: {ClientIp}, Method: {Method}, Path: {Path}",
-                        user.Id, JwtIntrospectionExtensions.GetClientIp(Context), JwtIntrospectionExtensions.SanitizeLogValue(Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
+                    _logger.LogInformation("[LocalAuth] API Key hash mismatch for user {User}. IP: {ClientIp}, Method: {Method}, Path: {Path}",
+                        user.LogLabel(), JwtIntrospectionExtensions.GetClientIp(Context), JwtIntrospectionExtensions.SanitizeLogValue(Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
                     return AuthenticateResult.Fail("Invalid Service API Key");
                 }
                 
@@ -132,16 +133,16 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
                 _httpContextKeys.Context.CurrentUser = user;
                 
                 // Add to LogContext early so Auth logs also get the user
-                HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(user.Id, user.Username, user.Email, user.IdpSub);
+                HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(user.Id, user.LogName(), user.Email, user.IdpSub);
                 
                 var isAnonymousEndpoint = Context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null;
                 if (isAnonymousEndpoint)
                 {
-                    _logger.LogDebug("[LocalAuth] Success for user {userID}. Path: {path}", user.Id, JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
+                    _logger.LogDebug("[LocalAuth] Success for user {User}. Path: {path}", user.LogLabel(), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
                 }
                 else
                 {
-                    _logger.LogInformation("[LocalAuth] Success for user {userID}. Path: {path}", user.Id, JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
+                    _logger.LogInformation("[LocalAuth] Success for user {User}. Path: {path}", user.LogLabel(), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
                 }
 
                 return AuthenticateResult.Success(ticket);

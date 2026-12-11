@@ -215,8 +215,9 @@ create the `<fullname>-vault-config` Secret (keys `role_id`, `secret_id`) yourse
 Both APIs write their log to the standard output as JSON, one entry per line
 (`Logging.JsonConsole: true` in `api.appsettings` and `datastaging.appSettings`),
 so the log collector of the cluster picks it up. Each entry carries the request
-ID, the user ID and the token `sub` and `sid`; user names and e-mail addresses
-are not part of it. The level follows `Logging.LogLevel`.
+ID, the user ID and the token `sub` and `sid`. The user name is written only for
+local HEAppE accounts, not for accounts that come from an identity provider;
+e-mail addresses are not part of the log. The level follows `Logging.LogLevel`.
 
 The log files under `/opt/heappe/logs` are on an `emptyDir` volume and are lost
 when the pod is deleted.

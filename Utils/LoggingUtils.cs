@@ -19,7 +19,8 @@ public static class LoggingUtils
     /// </summary>
     /// <param name="userId"></param>
     /// <param name="userName">
-    ///     Ignored, like the e-mail: the user is identified in logs by the user ID and the IdP <c>sub</c>.
+    ///     User name of a local HEAppE account (see <c>AdaptorUserLogExtensions.LogName</c>); callers pass
+    ///     <c>null</c> for an account that comes from an identity provider.
     /// </param>
     /// <param name="email">
     ///     Ignored. The e-mail is personal data that is not needed to identify the user in logs (user ID
@@ -31,6 +32,8 @@ public static class LoggingUtils
     {
         if (userId > 0)
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_ID_PROPERTY] = userId;
+        if (!string.IsNullOrEmpty(userName))
+            LogicalThreadContext.Properties[LOG_PROPERTY_USER_NAME_PROPERTY] = userName;
         if (!string.IsNullOrEmpty(userSub))
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_SUB_PROPERTY] = userSub;
         if (!string.IsNullOrEmpty(userSid))

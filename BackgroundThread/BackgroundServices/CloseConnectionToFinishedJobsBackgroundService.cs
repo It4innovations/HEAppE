@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Linq;
 using System.Threading;
@@ -74,7 +75,7 @@ internal class CloseConnectionToFinishedJobsBackgroundService : BackgroundServic
                             {
                                 HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
                                     task.Specification.JobSpecification.Submitter.Id, 
-                                    task.Specification.JobSpecification.Submitter.Username, 
+                                    task.Specification.JobSpecification.Submitter.LogName(), 
                                     task.Specification.JobSpecification.Submitter.Email);
                             }
                             await dataTransferLogic.CloseAllTunnelsForTask(task);

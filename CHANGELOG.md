@@ -20,6 +20,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Images:** Can run under an arbitrary non-root UID (OpenShift); `/sftp` and `/opt/heappe` are world-writable inside the image.
 - **Seed:** `seed.njson` is optional in Docker mode.
 - **Instance Identifier:** Characters in `InstanceIdentifierPath` that are unsafe for file paths and shell commands (anything except letters, digits, `.`, `_`, `-`, with `/` as separator) are replaced with `_` in cluster paths, e.g. `core|dev` uses the directory `core_dev`; UserOrg, QScheduler, health check and `User-Agent` still get the configured value. Identifiers made of allowed characters are unaffected.
+- **Logging:** the user name is written to the log only for local HEAppE accounts; an account that comes from an identity provider is identified by its ID and the token `sub`.
 
 ### Fixed
 - **Validation:** Missing `UserScriptPath` or `TaskFileOffsets` no longer causes an unhandled error.

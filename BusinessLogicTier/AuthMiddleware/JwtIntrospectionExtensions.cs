@@ -1,3 +1,4 @@
+using HEAppE.DomainObjects.UserAndLimitationManagement.Extensions;
 using System;
 using System.Linq;
 using System.Net.Http;
@@ -236,7 +237,7 @@ public static class JwtIntrospectionExtensions
 
                                 HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(
                                     requestContext.Context.AdaptorUserId,
-                                    requestContext.Context.UserName,
+                                    requestContext.Context.CurrentUser?.LogName(),
                                     requestContext.Context.Email,
                                     sub ?? requestContext.Context.CurrentUser?.IdpSub, sid);
                             }
