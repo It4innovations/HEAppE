@@ -44,6 +44,8 @@ api:
     TokenExchangeTargets: []
     ExpirioSettings:
       BaseUrl: ""
+    RoleAssignments:
+      Administrators: ["admin"]
   extraEnv:
     # Read-only login to the scripts repository; the Secret holds an empty value while it is public.
     - name: GIT_CONFIG_COUNT

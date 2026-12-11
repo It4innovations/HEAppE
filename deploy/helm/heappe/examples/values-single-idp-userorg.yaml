@@ -55,8 +55,9 @@ api:
     ExpirioSettings:
       BaseUrl: "https://expirio.example.com/api"
     RoleAssignments:
-      ManagementAdmins: ["sys_mgmtadmin", "<userorg-service-role>"]
-      Managers: ["sys_manager", "<userorg-service-role>"]
+      Administrators: ["admin"]
+      ManagementAdmins: ["<service-user-userorg>"]
+      Managers: ["<service-user-userorg>"]
   extraEnv:
     # Read-only login to the scripts repository; the Secret holds an empty value while it is public.
     - name: GIT_CONFIG_COUNT
