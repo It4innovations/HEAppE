@@ -18,9 +18,11 @@ public static class LoggingUtils
     ///     Add user properties to log thread context
     /// </summary>
     /// <param name="userId"></param>
-    /// <param name="userName"></param>
+    /// <param name="userName">
+    ///     Ignored, like the e-mail: the user is identified in logs by the user ID and the IdP <c>sub</c>.
+    /// </param>
     /// <param name="email">
-    ///     Ignored. The e-mail is personal data that is not needed to identify the user in logs (user ID, username
+    ///     Ignored. The e-mail is personal data that is not needed to identify the user in logs (user ID
     ///     and IdP <c>sub</c> are), so it is intentionally not written to any log appender (data minimization).
     /// </param>
     /// <param name="userSub">Token <c>sub</c> claim (or the subject stored on the account when there is no token)</param>
@@ -29,8 +31,6 @@ public static class LoggingUtils
     {
         if (userId > 0)
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_ID_PROPERTY] = userId;
-        if (!string.IsNullOrEmpty(userName))
-            LogicalThreadContext.Properties[LOG_PROPERTY_USER_NAME_PROPERTY] = userName;
         if (!string.IsNullOrEmpty(userSub))
             LogicalThreadContext.Properties[LOG_PROPERTY_USER_SUB_PROPERTY] = userSub;
         if (!string.IsNullOrEmpty(userSid))

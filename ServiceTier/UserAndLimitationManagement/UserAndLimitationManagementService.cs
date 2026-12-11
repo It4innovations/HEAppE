@@ -105,7 +105,7 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
                 {
                     credentials.Username = credentialsIn.Username;
                 }
-                _logger.LogInformation($"User {LogSanitizer.Sanitize(credentials.Username)} authenticated successfully.");
+                _logger.LogInformation("User authenticated successfully.");
             }
         }
         return result;

@@ -1840,7 +1840,7 @@ internal class JobManagementLogic : IJobManagementLogic
 
             if ((job.Submitter != null && job.Submitter.IsBlocked) || (job.Specification?.Submitter != null && job.Specification.Submitter.IsBlocked))
             {
-                _logger.LogWarning($"ProcessTaskCallbackAsync: Skipping candidate task {candidate.Id} because job owner '{job.Submitter?.Username ?? job.Specification?.Submitter?.Username}' is blocked.");
+                _logger.LogWarning($"ProcessTaskCallbackAsync: Skipping candidate task {candidate.Id} because job owner {job.Submitter?.Id ?? job.Specification?.Submitter?.Id} is blocked.");
                 continue;
             }
 

@@ -426,7 +426,7 @@ public class ManagementLogic : IManagementLogic
                 _unitOfWork.Save();
                 
                 _logger.LogInformation($"Created project with id {project.Id}.");
-                _logger.LogInformation($"Assigned user '{userToUpdate.Username}' to project '{project.Name}' with roles: {string.Join(", ", userToUpdate.AdaptorUserUserGroupRoles.Where(r => r.AdaptorUserGroupId == adaptorUserGroup.Id).Select(r => r.AdaptorUserRoleId))}");
+                _logger.LogInformation($"Assigned user {userToUpdate.Id} to project '{project.Name}' with roles: {string.Join(", ", userToUpdate.AdaptorUserUserGroupRoles.Where(r => r.AdaptorUserGroupId == adaptorUserGroup.Id).Select(r => r.AdaptorUserRoleId))}");
                 transactionScope.Complete();
             }
         });
@@ -3529,7 +3529,7 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.Save();
         EvictUserCache(adaptorUser.Id, adaptorUser.Username);
 
-        _logger.LogInformation($"SetAdaptorUserBlockStatus: User '{LogSanitizer.Sanitize(username)}' block status set to {isBlocked}.");
+        _logger.LogInformation($"SetAdaptorUserBlockStatus: User {adaptorUser.Id} block status set to {isBlocked}.");
 
         return new AdaptorUserCreated
         {

@@ -88,7 +88,7 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
                 string username = match.Groups[1].Value;
                 string rawApiKey = match.Groups[2].Value;
 
-                _logger.LogDebug($"[LocalAuth] Looking up user: {username}");
+                _logger.LogDebug("[LocalAuth] Looking up the user.");
                 
                 string userCacheKey = HEAppE.Utils.CacheUtils.GetUserByNameCacheKey(username);
                 if (!_cache.TryGetValue(userCacheKey, out AdaptorUser user))
@@ -102,15 +102,15 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
                 
                 if (user == null)
                 {
-                    _logger.LogInformation("[LocalAuth] User '{Username}' not found in database. IP: {ClientIp}, Method: {Method}, Path: {Path}",
-                        JwtIntrospectionExtensions.SanitizeLogValue(username), JwtIntrospectionExtensions.GetClientIp(Context), JwtIntrospectionExtensions.SanitizeLogValue(Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
+                    _logger.LogInformation("[LocalAuth] User not found in database. IP: {ClientIp}, Method: {Method}, Path: {Path}",
+                        JwtIntrospectionExtensions.GetClientIp(Context), JwtIntrospectionExtensions.SanitizeLogValue(Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
                     return AuthenticateResult.Fail("Invalid Service API Key");
                 }
 
                 if (!VerifyApiKey(user, rawApiKey, unitOfWork))
                 {
-                    _logger.LogInformation("[LocalAuth] API Key hash mismatch for user '{Username}'. IP: {ClientIp}, Method: {Method}, Path: {Path}",
-                        JwtIntrospectionExtensions.SanitizeLogValue(username), JwtIntrospectionExtensions.GetClientIp(Context), JwtIntrospectionExtensions.SanitizeLogValue(Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
+                    _logger.LogInformation("[LocalAuth] API Key hash mismatch for user {UserId}. IP: {ClientIp}, Method: {Method}, Path: {Path}",
+                        user.Id, JwtIntrospectionExtensions.GetClientIp(Context), JwtIntrospectionExtensions.SanitizeLogValue(Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
                     return AuthenticateResult.Fail("Invalid Service API Key");
                 }
                 
@@ -137,11 +137,11 @@ public class LocalAuthenticationHandler : AuthenticationHandler<AuthenticationSc
                 var isAnonymousEndpoint = Context.GetEndpoint()?.Metadata.GetMetadata<Microsoft.AspNetCore.Authorization.IAllowAnonymous>() != null;
                 if (isAnonymousEndpoint)
                 {
-                    _logger.LogDebug("[LocalAuth] Success for user {userID}({username}). Path: {path}", user.Id, JwtIntrospectionExtensions.SanitizeLogValue(user.Username), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
+                    _logger.LogDebug("[LocalAuth] Success for user {userID}. Path: {path}", user.Id, JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
                 }
                 else
                 {
-                    _logger.LogInformation("[LocalAuth] Success for user {userID}({username}). Path: {path}", user.Id, JwtIntrospectionExtensions.SanitizeLogValue(user.Username), JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
+                    _logger.LogInformation("[LocalAuth] Success for user {userID}. Path: {path}", user.Id, JwtIntrospectionExtensions.SanitizeLogValue(Request.Path));
                 }
 
                 return AuthenticateResult.Success(ticket);

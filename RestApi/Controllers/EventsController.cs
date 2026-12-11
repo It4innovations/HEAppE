@@ -104,7 +104,7 @@ public class EventsController : Controller
                             _httpContextKeys.Context.AdaptorUserId = user.Id;
                             _httpContextKeys.Context.UserName = user.Username;
                             _httpContextKeys.Context.Email = user.Email;
-                            _logger.LogInformation($"[EventsController] User {userId} ({user.Username}) authenticated via SessionCode for WebSocket handshake.");
+                            _logger.LogInformation($"[EventsController] User {userId} authenticated via SessionCode for WebSocket handshake.");
                         }
                     }
                 }

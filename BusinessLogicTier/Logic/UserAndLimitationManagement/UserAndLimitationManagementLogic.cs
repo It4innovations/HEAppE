@@ -131,7 +131,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                     {
                         if (cached.User != null && cached.User.IsBlocked)
                         {
-                            _logger.LogWarning("User {Username} is blocked and access was rejected.", cached.User.Username);
+                            _logger.LogWarning("User {UserId} is blocked and access was rejected.", cached.User.Id);
                             throw new UnauthorizedAccessException("Unauthorized");
                         }
                         return cached.User;
@@ -194,7 +194,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         var user = session.User;
         if (user != null && user.IsBlocked)
         {
-            _logger.LogWarning("User {Username} is blocked and access was rejected.", user.Username);
+            _logger.LogWarning("User {UserId} is blocked and access was rejected.", user.Id);
             throw new UnauthorizedAccessException("Unauthorized");
         }
 
@@ -539,7 +539,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             var userInfo = await openIdClient.GetUserInfoAsync(offline_token);
             var userOpenId = userInfo.Convert();
 
-            _logger.LogInformation($"OpenId: User \"{userOpenId.UserName}\" wants to authenticate to the system.");
+            _logger.LogInformation("OpenId: A user wants to authenticate to the system.");
             return GetOrRegisterNewOpenIdUser(userOpenId);
         }
         catch (AuthenticationTypeException)
@@ -571,7 +571,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
                 username = StringUtils.GenerateUsername(result.Email ?? result.Id.ToString());
             }
 
-            _logger.LogDebug($"LEXIS AAI: User \"{username}\" wants to authenticate to the system.");
+            _logger.LogDebug("LEXIS AAI: A user wants to authenticate to the system.");
             return await GetOrRegisterLexisCredentialsAsync(result, verifiedSub);
         }
         catch (HttpRequestException )
@@ -756,11 +756,11 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         if (desiredRoles.SetEquals(currentActiveRoles))
         {
             // Roles are identical — skip DB write to avoid row-lock contention under concurrent load
-            _logger.LogDebug($"LEXIS AAI: Roles for user \"{user.Username}\" unchanged — skipping DB synchronization.");
+            _logger.LogDebug($"LEXIS AAI: Roles for user {user.Id} unchanged — skipping DB synchronization.");
             return user;
         }
 
-        _logger.LogInformation($"LEXIS AAI: Roles for user \"{user.Username}\" changed — synchronizing to DB.");
+        _logger.LogInformation($"LEXIS AAI: Roles for user {user.Id} changed — synchronizing to DB.");
 
         // Soft-delete all current roles and re-apply desired set
         user.AdaptorUserUserGroupRoles.ForEach(f =>
@@ -811,7 +811,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (user.IsBlocked)
         {
-            _logger.LogWarning($"OpenId: User \"{user.Username}\" is blocked and access was rejected.");
+            _logger.LogWarning($"OpenId: User {user.Id} is blocked and access was rejected.");
             throw new UnauthorizedAccessException($"User '{user.Username}' is blocked.");
         }
 
@@ -835,7 +835,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
             user.CreateSpecificUserRoleForUser(openIdGroup, userRole.RoleType);
 
             hasUserGroup = true;
-            _logger.LogInformation($"OpenId: User \"{user.Username}\" was added to group: \"{openIdGroup.Name}\"");
+            _logger.LogInformation($"OpenId: User {user.Id} was added to group: \"{openIdGroup.Name}\"");
         }
 
         _unitOfWork.Save();
@@ -927,7 +927,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (!PasswordHasher.Verify(credentials.Password, user.Password, PasswordHasher.LegacySalt(user.CreatedAt), out var needsRehash))
         {
-            _logger.LogWarning($"Password mismatch for {user.Username}.");
+            _logger.LogWarning($"Password mismatch for user {user.Id}.");
             throw new InvalidAuthenticationCredentialsException("WrongCredentials", user.Username);
         }
 
@@ -983,7 +983,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
     private AdaptorUser GetActiveUser(string username)
     {
-        _logger.LogDebug($"User \"{LogSanitizer.Sanitize(username)}\" wants to authenticate to the system.");
+        _logger.LogDebug("A user wants to authenticate to the system.");
         var user = _unitOfWork.AdaptorUserRepository.GetByName(username)
                ?? _unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFilters(username);
 
@@ -994,7 +994,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
         if (user.IsBlocked)
         {
-            _logger.LogWarning($"User \"{LogSanitizer.Sanitize(username)}\" is blocked and access was rejected.");
+            _logger.LogWarning($"User {user.Id} is blocked and access was rejected.");
             throw new UnauthorizedAccessException($"User '{username}' is blocked.");
         }
 

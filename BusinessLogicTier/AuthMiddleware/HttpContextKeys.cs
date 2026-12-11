@@ -178,7 +178,7 @@ public class HttpContextKeys : IHttpContextKeys
             
             if(user != null)
             {
-                _logger.LogInformation($"[Authorize] Success. User: {user.Username} (ID: {user.Id})");
+                _logger.LogInformation($"[Authorize] Success. User ID: {user.Id}");
                 _context.AdaptorUserId = user.Id;
                 _context.UserName = user.Username;
                 _context.Email = user.Email;

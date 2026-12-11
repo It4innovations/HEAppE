@@ -49,6 +49,24 @@ public class UserContextPropertyConverterTests
         Render(properties).Should().Be("0 - sub:a1INFO forged sid:s9");
     }
 
+    [Fact]
+    public void AddUserProperties_KeepsNameAndEmailOutOfTheLogContext()
+    {
+        try
+        {
+            HEAppE.Utils.LoggingUtils.AddUserPropertiesToLogThreadContext(7, "jdoe", "jdoe@example.com", "a1b2-c3", "s9-x1");
+
+            log4net.LogicalThreadContext.Properties["userId"].Should().Be(7L);
+            log4net.LogicalThreadContext.Properties["userSub"].Should().Be("a1b2-c3");
+            log4net.LogicalThreadContext.Properties["userName"].Should().BeNull();
+            log4net.LogicalThreadContext.Properties["userEmail"].Should().BeNull();
+        }
+        finally
+        {
+            HEAppE.Utils.LoggingUtils.RemoveUserPropertiesFromLogThreadContext();
+        }
+    }
+
     private static string Render(PropertiesDictionary properties)
     {
         var layout = new PatternLayout { ConversionPattern = "%userContext" };
