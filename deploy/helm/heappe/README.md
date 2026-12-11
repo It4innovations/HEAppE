@@ -225,6 +225,8 @@ Before the installation:
   Argo CD or `helm template`.
 - Create the `<fullname>-oidc` Secret (see [Prerequisites](#prerequisites)).
 - Replace the `example.com` placeholders and set `api.route.host`.
+- Turn off the Swagger UI:
+  `api.appsettings.ApplicationAPISettings.SwaggerDocSettings.Enabled=false`.
 - Pin `mssql.image.tag` to a specific SQL Server build instead of `2022-latest`.
 - Adjust `mssql.podSecurityContext` and `mssql.containerSecurityContext` to the
   UID range of the namespace.

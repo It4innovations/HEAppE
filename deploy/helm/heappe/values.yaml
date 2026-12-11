@@ -157,6 +157,8 @@ api:
           ]
         },
         "SwaggerDocSettings": {
+          # Set to false in production to stop serving the Swagger UI and the OpenAPI documents.
+          "Enabled": true,
           "Title": "HEAppE Web API",
           "DetailedJobReportingTitle": "Detailed Job Reporting API",
           "DictionaryTitle": "Dictionary API",
