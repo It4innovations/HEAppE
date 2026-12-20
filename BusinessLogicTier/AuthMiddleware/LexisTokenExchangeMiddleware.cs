@@ -95,7 +95,7 @@ public class LexisTokenExchangeMiddleware
                         {
                             Status = StatusCodes.Status401Unauthorized,
                             Title = $"Token Exchange Failed ({failedResult.TargetName})",
-                            Detail = failedResult.Error
+                            Detail = AuthErrorDetail.WithTraceId(AuthErrorDetail.TokenExchange, context.TraceIdentifier)
                         };
 
                         context.Response.ContentType = "application/json";
@@ -239,23 +239,25 @@ public class LexisTokenExchangeMiddleware
         _logger.LogError(ex, "LexisTokenExchangeMiddleware: Exchange failed. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
             JwtIntrospectionExtensions.GetClientIp(context), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Path), JwtIntrospectionExtensions.SanitizeLogValue(ex.Message));
 
+        AuthErrorDetail.LogDetails(_logger, ex, context.TraceIdentifier);
+
         var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
         {
             Status = StatusCodes.Status401Unauthorized,
             Title = "Token Exchange Failed",
-            Detail = ex.Message
+            Detail = AuthErrorDetail.For(ex, AuthErrorDetail.TokenExchange, context.TraceIdentifier)
         };
 
         if (ex is HEAppE.Exceptions.External.AuthenticationTypeException authEx)
         {
             problem.Title = authEx.ServiceName != null ? $"Token Exchange Failed ({authEx.ServiceName})" : "Token Exchange Failed";
-            problem.Detail = authEx.Message + (authEx.Details != null ? $": {authEx.Details}" : "");
+            problem.Detail = AuthErrorDetail.For(authEx, AuthErrorDetail.TokenExchange, context.TraceIdentifier);
         }
         else if (ex is HEAppE.Exceptions.AbstractTypes.ExternalException externalEx)
         {
             problem.Status = StatusCodes.Status502BadGateway;
             problem.Title = !string.IsNullOrEmpty(externalEx.ServiceName) ? $"Token Exchange External Problem ({externalEx.ServiceName})" : "Token Exchange External Problem";
-            problem.Detail = externalEx.Message + (externalEx.Details != null ? $": {externalEx.Details}" : "");
+            problem.Detail = AuthErrorDetail.For(externalEx, AuthErrorDetail.ExternalService, context.TraceIdentifier);
         }
 
         context.Response.ContentType = "application/json";

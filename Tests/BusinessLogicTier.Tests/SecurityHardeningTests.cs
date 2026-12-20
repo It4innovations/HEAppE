@@ -4,6 +4,7 @@ using System.Security.Cryptography;
 using System.Text;
 using System.Threading.Tasks;
 using HEAppE.BusinessLogicTier.AuthMiddleware;
+using HEAppE.BusinessLogicTier.Configuration;
 using HEAppE.DataAccessTier.IRepository.UserAndLimitationManagement;
 using HEAppE.DataAccessTier.UnitOfWork;
 using HEAppE.DomainObjects.UserAndLimitationManagement;
@@ -241,6 +242,17 @@ public class ExternalIdentityLinkerTests
     }
 
     [Fact]
+    public async Task FindUserAsync_DeletedAccount_IsRejected()
+    {
+        var deleted = new AdaptorUser { Id = 1, Username = "jdoe", IdpSub = "token-sub", IsDeleted = true };
+        var (unitOfWork, _) = Repository(("token-sub", deleted));
+
+        var act = () => ExternalIdentityLinker.FindUserAsync("token-sub", "jdoe", unitOfWork, NullLogger.Instance, "Test:");
+
+        await act.Should().ThrowAsync<AuthenticationTypeException>();
+    }
+
+    [Fact]
     public async Task FindUserAsync_UnknownSubjectAndFreeUsername_ReturnsNull()
     {
         var (unitOfWork, repo) = Repository();
@@ -396,5 +408,134 @@ public class SchedulerInputHardeningTests
         user.AdaptorUserUserGroupRoles.Add(new AdaptorUserUserGroupRole
             { AdaptorUserRoleId = (long)AdaptorUserRoleType.Administrator, IsDeleted = false });
         user.IsAdministrator().Should().BeTrue();
+    }
+}
+
+public class TrustedProxyTests
+{
+    [Theory]
+    [InlineData("127.0.0.1", true)]
+    [InlineData("::1", true)]
+    [InlineData("10.1.2.3", true)]
+    [InlineData("172.20.0.5", true)]
+    [InlineData("192.168.1.10", true)]
+    [InlineData("::ffff:10.1.2.3", true)]
+    [InlineData("8.8.8.8", false)]
+    [InlineData("172.32.0.1", false)]
+    public void IsTrusted_WithoutConfiguredNetworks_TrustsOnlyLoopbackAndPrivatePeers(string peer, bool expected)
+    {
+        TrustedProxy.IsTrusted(System.Net.IPAddress.Parse(peer), Array.Empty<string>()).Should().Be(expected);
+    }
+
+    [Fact]
+    public void IsTrusted_WithConfiguredNetworks_TrustsOnlyThem()
+    {
+        var networks = new[] { "203.0.113.0/24", "198.51.100.7" };
+
+        TrustedProxy.IsTrusted(System.Net.IPAddress.Parse("203.0.113.9"), networks).Should().BeTrue();
+        TrustedProxy.IsTrusted(System.Net.IPAddress.Parse("198.51.100.7"), networks).Should().BeTrue();
+        TrustedProxy.IsTrusted(System.Net.IPAddress.Parse("10.0.0.1"), networks).Should().BeFalse();
+        TrustedProxy.IsTrusted(System.Net.IPAddress.Parse("127.0.0.1"), networks).Should().BeFalse();
+        TrustedProxy.IsTrusted(null, networks).Should().BeFalse();
+    }
+}
+
+public class AuthErrorDetailTests
+{
+    [Fact]
+    public void For_HeappeMessageKey_IsKept()
+    {
+        AuthErrorDetail.For(new AuthenticationTypeException("NoUserGroup"), AuthErrorDetail.Unauthorized, "t1")
+            .Should().Be("NoUserGroup Trace ID: t1");
+    }
+
+    [Fact]
+    public void For_UpstreamTextAndDetails_AreNotSentToTheClient()
+    {
+        var upstream = new AuthenticationTypeException("Connection refused (keycloak.internal:8443)")
+        {
+            Details = "Status code: 500. Content: {\"error\":\"internal\"}"
+        };
+
+        var detail = AuthErrorDetail.For(upstream, AuthErrorDetail.Unauthorized, "t1");
+
+        detail.Should().Be("Authentication failed. Trace ID: t1");
+        AuthErrorDetail.For(new InvalidOperationException("secret path /opt/x"), AuthErrorDetail.TokenExchange, null)
+            .Should().Be("Token exchange failed.");
+    }
+}
+
+public class AdministratorScopeTests
+{
+    private static AdaptorUser AdministratorOf(string username, long projectId)
+    {
+        return new AdaptorUser
+        {
+            Username = username,
+            AdaptorUserUserGroupRoles = new List<AdaptorUserUserGroupRole>
+            {
+                new()
+                {
+                    AdaptorUserRoleId = (long)AdaptorUserRoleType.Administrator,
+                    AdaptorUserGroup = new AdaptorUserGroup { ProjectId = projectId }
+                }
+            }
+        };
+    }
+
+    private static void WithSystemAdministrators(string[] administrators, Action test)
+    {
+        var original = RoleAssignmentConfiguration.Administrators;
+        try
+        {
+            RoleAssignmentConfiguration.Administrators = administrators;
+            test();
+        }
+        finally
+        {
+            RoleAssignmentConfiguration.Administrators = original;
+        }
+    }
+
+    [Fact]
+    public void IsAdministratorOfProject_HoldsOnlyForOwnProject()
+    {
+        var user = AdministratorOf("scope-project-admin", 1);
+
+        user.IsAdministratorOfProject(1).Should().BeTrue();
+        user.IsAdministratorOfProject(2).Should().BeFalse();
+        user.IsAdministratorOfProject(null).Should().BeFalse();
+
+        user.AdaptorUserUserGroupRoles[0].IsDeleted = true;
+        user.IsAdministratorOfProject(1).Should().BeFalse();
+    }
+
+    [Fact]
+    public void ProjectAdministrator_IsNotAdministratorOfAnotherProject()
+    {
+        WithSystemAdministrators(new[] { "scope-system-admin" }, () =>
+        {
+            var projectAdmin = AdministratorOf("scope-project-admin", 1);
+            RoleAssignmentConfiguration.IsAdministratorForProject(projectAdmin, 1).Should().BeTrue();
+            RoleAssignmentConfiguration.IsAdministratorForProject(projectAdmin, 2).Should().BeFalse();
+            RoleAssignmentConfiguration.IsInstanceAdministrator(projectAdmin).Should().BeFalse();
+
+            var systemAdmin = AdministratorOf("Scope-System-Admin", 1);
+            RoleAssignmentConfiguration.IsAdministratorForProject(systemAdmin, 2).Should().BeTrue();
+            RoleAssignmentConfiguration.IsInstanceAdministrator(systemAdmin).Should().BeTrue();
+        });
+    }
+
+    [Fact]
+    public void SystemAdministrator_WithoutActiveRole_IsNotAccepted()
+    {
+        WithSystemAdministrators(new[] { "scope-system-admin" }, () =>
+        {
+            var removed = AdministratorOf("scope-system-admin", 1);
+            removed.AdaptorUserUserGroupRoles[0].IsDeleted = true;
+
+            RoleAssignmentConfiguration.IsSystemAdministrator(removed).Should().BeFalse();
+            RoleAssignmentConfiguration.IsInstanceAdministrator(removed).Should().BeFalse();
+        });
     }
 }

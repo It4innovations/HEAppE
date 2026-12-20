@@ -952,25 +952,17 @@ public class QSchedulerSchedulerAdapterTests
         // Arrange
         HEAppE.Utils.QSchedulerPayloadContext.Clear();
         const long taskId = 12345;
-        const string taskName = "circuit_task_1";
         var data = new byte[] { 1, 2, 3, 4, 5 };
 
         // Act & Assert Store and Retrieve
         HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(taskId, data);
-        HEAppE.Utils.QSchedulerPayloadContext.StoreByName(taskName, data);
 
         Assert.True(HEAppE.Utils.QSchedulerPayloadContext.TryGetByTaskId(taskId, out var retrievedById));
         Assert.Equal(data, retrievedById);
 
-        Assert.True(HEAppE.Utils.QSchedulerPayloadContext.TryGetByName(taskName, out var retrievedByName));
-        Assert.Equal(data, retrievedByName);
-
         // Act & Assert Explicit Remove
         HEAppE.Utils.QSchedulerPayloadContext.RemoveByTaskId(taskId);
         Assert.False(HEAppE.Utils.QSchedulerPayloadContext.TryGetByTaskId(taskId, out _));
-
-        HEAppE.Utils.QSchedulerPayloadContext.RemoveByName(taskName);
-        Assert.False(HEAppE.Utils.QSchedulerPayloadContext.TryGetByName(taskName, out _));
 
         // Act & Assert CleanupExpired
         HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(taskId, data);

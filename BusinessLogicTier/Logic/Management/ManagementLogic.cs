@@ -258,6 +258,9 @@ public class ManagementLogic : IManagementLogic
 
         if (commandTemplate.CreatedFrom is null) throw new InvalidRequestException("CommandTemplateNotFromGeneric");
 
+        // The caller is authorized for projectId, so the template has to belong to that project
+        if (commandTemplate.ProjectId != projectId) throw new InputValidationException("NotPermitted");
+
         var project = _unitOfWork.ProjectRepository.GetByIdWithClusterProjects(projectId) ??
                       throw new RequestedObjectDoesNotExistException("ProjectNotFound");
 

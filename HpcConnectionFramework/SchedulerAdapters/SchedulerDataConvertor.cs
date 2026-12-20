@@ -304,7 +304,7 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
                 {
                     if (templateParameter.Query.StartsWith("Job."))
                         templateParameterValueFromQuery =
-                            GetPropertyValueForQuery(jobSpecification, templateParameter.Query);
+                            EscapeQueryValue(templateParameter.Identifier, GetPropertyValueForQuery(jobSpecification, templateParameter.Query));
 
                     else if (templateParameter.Query == "Task.Workdir")
                     {
@@ -315,7 +315,7 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
 
                     else if (templateParameter.Query.StartsWith("Task."))
                         templateParameterValueFromQuery =
-                            GetPropertyValueForQuery(taskSpecification, templateParameter.Query);
+                            EscapeQueryValue(templateParameter.Identifier, GetPropertyValueForQuery(taskSpecification, templateParameter.Query));
                 }
                 finalParameters.Add(templateParameter.Identifier, templateParameterValueFromQuery ?? string.Empty);
             }
@@ -372,6 +372,17 @@ public abstract class SchedulerDataConvertor : ISchedulerDataConvertor
     /// <param name="objectForQuery">Query object</param>
     /// <param name="query">Query</param>
     /// <returns></returns>
+    /// <summary>
+    ///     A value read from the job or task specification can come from the user (a name, a file
+    ///     name), so it is put into the command as one quoted argument. An empty value stays empty.
+    /// </summary>
+    private static string EscapeQueryValue(string identifier, string value)
+    {
+        if (string.IsNullOrEmpty(value)) return value;
+        EnsureNoControlCharacters(identifier, value);
+        return ShellEscape(value);
+    }
+
     private static string GetPropertyValueForQuery(object objectForQuery, string query)
     {
         var property = objectForQuery.GetType().GetProperty(query[(query.IndexOf('.') + 1)..]);

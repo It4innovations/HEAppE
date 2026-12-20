@@ -602,11 +602,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                     if (isSessionOpen)
                     {
                         byte[] payloadBytes = null;
-                        if (QSchedulerPayloadContext.TryGetByName(taskSpec.Name, out var pBytes))
-                        {
-                            payloadBytes = pBytes;
-                        }
-                        else if (QSchedulerPayloadContext.TryGetByTaskId(taskSpec.Id, out var pBytesId))
+                        if (QSchedulerPayloadContext.TryGetByTaskId(taskSpec.Id, out var pBytesId))
                         {
                             payloadBytes = pBytesId;
                         }
@@ -662,11 +658,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                 foreach (var taskSpec in group)
                 {
                     byte[] payloadBytes = null;
-                    if (QSchedulerPayloadContext.TryGetByName(taskSpec.Name, out var pBytes))
-                    {
-                        payloadBytes = pBytes;
-                    }
-                    else if (QSchedulerPayloadContext.TryGetByTaskId(taskSpec.Id, out var pBytesId))
+                    if (QSchedulerPayloadContext.TryGetByTaskId(taskSpec.Id, out var pBytesId))
                     {
                         payloadBytes = pBytesId;
                     }

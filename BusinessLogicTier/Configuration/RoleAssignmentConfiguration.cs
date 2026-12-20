@@ -39,6 +39,40 @@ public class RoleAssignmentConfiguration
         return users.Where(u => !string.IsNullOrWhiteSpace(u)).Distinct(StringComparer.OrdinalIgnoreCase).ToArray();
     }
 
+    /// <summary>
+    ///     True when the user holds the Administrator system role (appsettings or dynamic assignment)
+    ///     and still has an active Administrator role assignment.
+    /// </summary>
+    public static bool IsSystemAdministrator(AdaptorUser user)
+    {
+        if (user is null || string.IsNullOrWhiteSpace(user.Username) || !user.IsAdministrator())
+            return false;
+        return GetUsersForRole(AdaptorUserRoleType.Administrator)
+            .Any(u => string.Equals(u, user.Username, StringComparison.OrdinalIgnoreCase));
+    }
+
+    /// <summary>
+    ///     True when the user may administer the given project: a system administrator, or a holder
+    ///     of the Administrator role in a group of that project.
+    /// </summary>
+    public static bool IsAdministratorForProject(AdaptorUser user, long? projectId)
+    {
+        if (user is null) return false;
+        return IsSystemAdministrator(user) || user.IsAdministratorOfProject(projectId);
+    }
+
+    /// <summary>
+    ///     True when the user may perform instance-wide administration. This is a system administrator.
+    ///     When no system administrator is defined at all, every Administrator is accepted so that
+    ///     an instance seeded without the RoleAssignments configuration stays manageable.
+    /// </summary>
+    public static bool IsInstanceAdministrator(AdaptorUser user)
+    {
+        if (user is null || !user.IsAdministrator()) return false;
+        if (IsSystemAdministrator(user)) return true;
+        return GetUsersForRole(AdaptorUserRoleType.Administrator).Length == 0;
+    }
+
     public static void AddDynamicRoleAssignment(string username, AdaptorUserRoleType role)
     {
         if (string.IsNullOrWhiteSpace(username)) return;

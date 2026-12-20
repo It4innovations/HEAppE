@@ -252,6 +252,7 @@ public class FileTransferLogic : IFileTransferLogic
             var credentials =
                 await _unitOfWork.ClusterAuthenticationCredentialsRepository.GetByIdAsync(jobInfo.Specification.ClusterUser.Id);
             credentials.SessionUserId = loggedUser.Id;
+            _logger.LogInformation($"Stored key of cluster account Id {credentials.Id} handed out to its owner, user Id {loggedUser.Id}, for file transfer of job {submittedJobInfoId} (one-to-one mapping).");
             _logger.LogDebug($"ClusterUser: {credentials}");
             transferMethod.Credentials = new FileTransferKeyCredentials
             {

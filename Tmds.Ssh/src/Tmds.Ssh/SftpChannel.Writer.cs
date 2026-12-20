@@ -164,7 +164,8 @@ partial class SftpChannel
             }
             else
             {
-                WriteInt(workingDirectory.Length + value.Length + 1);
+                // The length prefix counts the UTF-8 bytes that follow, not the UTF-16 chars.
+                WriteInt(s_utf8Encoding.GetByteCount(workingDirectory) + 1 + s_utf8Encoding.GetByteCount(value));
                 WriteString(workingDirectory, writeLength: false);
                 WriteByte((byte)'/');
                 WriteString(value, writeLength: false);

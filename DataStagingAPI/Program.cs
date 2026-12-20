@@ -128,8 +128,9 @@ builder.Services.Configure<FormOptions>(options =>
 
 builder.WebHost.ConfigureKestrel(serverOptions =>
 {
-    serverOptions.Limits.MaxRequestBodySize = long.MaxValue;
-    serverOptions.Limits.MinRequestBodyDataRate = null;
+    // The multipart limit above plus room for the multipart framing. The default minimum request
+    // data rate of Kestrel stays in force.
+    serverOptions.Limits.MaxRequestBodySize = 2L * 1024 * 1024 * 1024 + 16L * 1024 * 1024;
     serverOptions.Limits.MinResponseDataRate = null;
 });
 
@@ -371,6 +372,21 @@ app.UseMiddleware<RequestResponseLoggingMiddleware>(false);
 app.UseMiddleware<ExceptionMiddleware>();
 
 app.UseStatusCodePages();
+// The client-address header is set by the reverse proxy. Sent by any other peer it comes from
+// the client itself and would let it choose the address that the rate limits are counted for.
+var realIpHeader = app.Configuration["IpRateLimiting:RealIpHeader"];
+if (!string.IsNullOrWhiteSpace(realIpHeader))
+{
+    var trustedProxyNetworks = app.Configuration.GetSection("ApplicationAPIConfiguration:TrustedProxyNetworks").Get<string[]>();
+    app.Use((context, next) =>
+    {
+        if (context.Request.Headers.ContainsKey(realIpHeader) &&
+            !HEAppE.Utils.Security.TrustedProxy.IsTrusted(context.Connection.RemoteIpAddress, trustedProxyNetworks))
+            context.Request.Headers.Remove(realIpHeader);
+        return next(context);
+    });
+}
+
 app.UseIpRateLimiting();
 app.UseMiddleware<RequestSizeMiddleware>();
 
