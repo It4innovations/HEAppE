@@ -11,10 +11,12 @@ NC='\033[0m' # No Color
 
 # Function to display help
 function display_help() {
-    echo -e "${BLUE}Usage: $0 [root_token] [--path pathToKeys]${NC}"
+    echo -e "${BLUE}Usage: VAULT_TOKEN=<root_token> $0 [--path pathToKeys]${NC}"
     echo
     echo "Parameters:"
-    echo -e "  ${BLUE}root_token${NC}            The root token required for the script."
+    echo -e "  ${BLUE}VAULT_TOKEN${NC}           Environment variable with the root token. When it is not set,"
+    echo -e "                        the script asks for the token. The token is never taken from the"
+    echo -e "                        command line, where other users of the machine could read it."
     echo -e "  ${BLUE}--path pathToKeys${NC}     Optional parameter to specify the path to the keys."
     echo -e "                        If not provided, the default path is set to $DEFAULT_PATH."
     echo -e "  ${BLUE}--help${NC}                Display this help message and exit."
@@ -26,22 +28,27 @@ if [[ "$1" == "--help" ]]; then
     display_help
 fi
 
-root_token="$1"
 pathToProject="$DEFAULT_PATH"
 
 # Check for --path option
-if [[ "$2" == "--path" && -n "$3" ]]; then
-    pathToProject="$3"
-elif [[ -n "$2" && "$2" != "--path" ]]; then
-    echo -e "${RED}Invalid parameter. Use --help for usage information.${NC}"
+if [[ "$1" == "--path" && -n "$2" ]]; then
+    pathToProject="$2"
+elif [[ -n "$1" ]]; then
+    echo -e "${RED}Invalid parameter. The root token is read from the VAULT_TOKEN environment variable. Use --help for usage information.${NC}"
     exit 1
 fi
 
-if [[ -z $root_token ]]; then
-    echo -e "${RED}Missing root_token parameter. Please provide the required parameter.${NC}"
+if [[ -z "$VAULT_TOKEN" ]]; then
+    read -r -s -p "Vault root token: " VAULT_TOKEN
+    echo
+fi
+
+if [[ -z "$VAULT_TOKEN" ]]; then
+    echo -e "${RED}Missing root token. Set the VAULT_TOKEN environment variable.${NC}"
     echo -e "${BLUE}Use --help for usage information.${NC}"
     exit 1
 fi
+export VAULT_TOKEN
 
 # Kontrola, zda existuje soubor sendFullKeyToVault.sh
 if [ ! -f "./sendFullKeyToVault.sh" ]; then
@@ -83,7 +90,9 @@ do
 
     # Volání skriptu sendFullKeyToVault.sh s potřebnými parametry
     # cd ../..
-    status_code=$(./sendFullKeyToVault.sh "$root_token" "$id" "$lockedPrivatekey" "$private_key_certificate" "$password" "$private_key_password" &)
+    # The values go through the environment, not the command line
+    status_code=$(CRED_ID="$id" CRED_PRIVATE_KEY="$lockedPrivatekey" CRED_PRIVATE_KEY_CERTIFICATE="$private_key_certificate" \
+        CRED_PASSWORD="$password" CRED_PRIVATE_KEY_PASSWORD="$private_key_password" ./sendFullKeyToVault.sh &)
     sleep 0.2s
     # cd Scripts/databaseDataMigrateScritps
 

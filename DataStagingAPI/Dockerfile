@@ -57,8 +57,10 @@ RUN apt-get update && apt-get upgrade -y && apt-get install -y --no-install-reco
 
 # install OpenTelemetry .NET Automatic Instrumentation
 ARG OTEL_VERSION=1.14.1
+# SHA-256 of otel-dotnet-auto-install.sh for OTEL_VERSION; update both together
+ARG OTEL_INSTALL_SCRIPT_SHA256=7bd4ce533b6e3814467c931c00297f1b4ae233561d5bf06d13708383e984d710
 ENV OTEL_DOTNET_AUTO_HOME=/otel-dotnet-auto
-ADD https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation/releases/download/v${OTEL_VERSION}/otel-dotnet-auto-install.sh otel-dotnet-auto-install.sh
+ADD --checksum=sha256:${OTEL_INSTALL_SCRIPT_SHA256} https://github.com/open-telemetry/opentelemetry-dotnet-instrumentation/releases/download/v${OTEL_VERSION}/otel-dotnet-auto-install.sh otel-dotnet-auto-install.sh
 RUN sh otel-dotnet-auto-install.sh && rm -f otel-dotnet-auto-install.sh
 RUN chmod +x /otel-dotnet-auto/instrument.sh
 
