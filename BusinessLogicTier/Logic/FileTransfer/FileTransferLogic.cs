@@ -178,11 +178,12 @@ public class FileTransferLogic : IFileTransferLogic
         //retrieve credentials from vault
         clusterUserAuthCredentials = await _unitOfWork.ClusterAuthenticationCredentialsRepository.GetByIdAsync(clusterUserAuthCredentials.Id);
         clusterUserAuthCredentials.SessionUserId = loggedUser.Id;
-        if (string.IsNullOrEmpty(clusterUserAuthCredentials.PrivateKey))
+        if (!SshCaSettings.UseEphemeralKeys && string.IsNullOrEmpty(clusterUserAuthCredentials.PrivateKey))
             throw new ClusterAuthenticationException("NotExistingPrivateKey", clusterUserAuthCredentials.PrivateKey);
         
         SignResponse response = new SignResponse();
-        string publicKey = ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(clusterUserAuthCredentials, _logger);
+        var clientKey = GetKeyPairForClient(clusterUserAuthCredentials);
+        string publicKey = clientKey.PublicKey;
         if (JwtTokenIntrospectionConfiguration.IsEnabled && SshCaSettings.UseCertificateAuthorityForAuthentication)
         {
             var clusterObj = jobInfo.Specification.Cluster;
@@ -207,11 +208,11 @@ public class FileTransferLogic : IFileTransferLogic
             {
                 Username = (JwtTokenIntrospectionConfiguration.IsEnabled && SshCaSettings.UseCertificateAuthorityForAuthentication && SshCaSettings.UsePosixAccountFromCertificate) ? response.PosixUsername : clusterUserAuthCredentials.Username,
                 Password = clusterUserAuthCredentials.Password,
-                FileTransferCipherType = clusterUserAuthCredentials.CipherType,
-                CredentialsAuthType = clusterUserAuthCredentials.AuthenticationType,
-                PrivateKey = clusterUserAuthCredentials.PrivateKey,
+                FileTransferCipherType = clientKey.CipherType,
+                CredentialsAuthType = clientKey.AuthType,
+                PrivateKey = clientKey.PrivateKey,
                 PrivateKeyCertificate = (JwtTokenIntrospectionConfiguration.IsEnabled && SshCaSettings.UseCertificateAuthorityForAuthentication) ? response.SshCert : string.IsNullOrEmpty(clusterUserAuthCredentials.PrivateKeyCertificate)? null : clusterUserAuthCredentials.PrivateKeyCertificate,
-                Passphrase = clusterUserAuthCredentials.PrivateKeyPassphrase
+                Passphrase = clientKey.Passphrase
             }
         };
         
@@ -245,7 +246,8 @@ public class FileTransferLogic : IFileTransferLogic
         _logger.LogInformation($"Auth type: {jobInfo.Specification.ClusterUser.AuthenticationType}");
         // The stored key is handed out only when the account belongs to the calling user (one-to-one
         // mapping). For shared accounts a temporary key is generated below instead.
-        if (jobInfo.Specification.ClusterUser.AuthenticationType ==
+        if (!SshCaSettings.UseEphemeralKeys &&
+            jobInfo.Specification.ClusterUser.AuthenticationType ==
             ClusterAuthenticationCredentialsAuthType.PrivateKeyInVaultAndInSshAgent &&
             jobInfo.Project?.IsOneToOneMapping == true)
         {
@@ -319,7 +321,8 @@ public class FileTransferLogic : IFileTransferLogic
         VerifyOwner(jobInfo, loggedUser);
         var cluster = jobInfo.Specification.Cluster;
 
-        if (jobInfo.Specification.ClusterUser.AuthenticationType is ClusterAuthenticationCredentialsAuthType
+        if (!SshCaSettings.UseEphemeralKeys &&
+            jobInfo.Specification.ClusterUser.AuthenticationType is ClusterAuthenticationCredentialsAuthType
                 .PrivateKeyInVaultAndInSshAgent && jobInfo.Project?.IsOneToOneMapping == true) return;
 
         var temporaryKey = jobInfo.FileTransferTemporaryKeys.Find(f => f.PublicKey == publicKey);
@@ -690,6 +693,26 @@ public class FileTransferLogic : IFileTransferLogic
         return result;
     }
 
+    /// <summary>
+    ///     Key pair handed to the client together with its certificate. With ephemeral keys it is a pair
+    ///     generated for this one request: HEAppE keeps no copy and the key of the user session never
+    ///     leaves the process.
+    /// </summary>
+    private (string PublicKey, string PrivateKey, string Passphrase, FileTransferCipherType CipherType,
+        ClusterAuthenticationCredentialsAuthType AuthType) GetKeyPairForClient(
+            ClusterAuthenticationCredentials credentials)
+    {
+        if (!SshCaSettings.UseEphemeralKeys)
+            return (ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(credentials, _logger),
+                credentials.PrivateKey, credentials.PrivateKeyPassphrase, credentials.CipherType,
+                credentials.AuthenticationType);
+
+        using var key = EphemeralSshKey.Generate();
+        using var copy = key.CreateCopy();
+        return (copy.PublicKey, System.Text.Encoding.UTF8.GetString(copy.PrivateKey), null,
+            FileTransferCipherType.Ed25519, ClusterAuthenticationCredentialsAuthType.SshCertificate);
+    }
+
     public async Task<FileTransferMethod> ProvideCredentials(long modelProjectId, long modelClusterId, AdaptorUser loggedUser)
     {
         var project = _unitOfWork.ProjectRepository.GetById(modelProjectId);
@@ -707,7 +730,8 @@ public class FileTransferLogic : IFileTransferLogic
             throw new ClusterAuthenticationException("NotExistingClusterAuthenticationCredentials", loggedUser.Id, modelClusterId);
 
         SignResponse response = new SignResponse();
-        string publicKey = ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(clusterUserAuthCredentials, _logger);
+        var clientKey = GetKeyPairForClient(clusterUserAuthCredentials);
+        string publicKey = clientKey.PublicKey;
 
         if (JwtTokenIntrospectionConfiguration.IsEnabled && SshCaSettings.UseCertificateAuthorityForAuthentication)
         {
@@ -734,13 +758,13 @@ public class FileTransferLogic : IFileTransferLogic
             {
                 Username = username,
                 Password = clusterUserAuthCredentials.Password,
-                FileTransferCipherType = clusterUserAuthCredentials.CipherType,
-                CredentialsAuthType = clusterUserAuthCredentials.AuthenticationType,
-                PrivateKey = clusterUserAuthCredentials.PrivateKey,
+                FileTransferCipherType = clientKey.CipherType,
+                CredentialsAuthType = clientKey.AuthType,
+                PrivateKey = clientKey.PrivateKey,
                 PrivateKeyCertificate = (JwtTokenIntrospectionConfiguration.IsEnabled && SshCaSettings.UseCertificateAuthorityForAuthentication) 
                     ? response.SshCert 
                     : (string.IsNullOrEmpty(clusterUserAuthCredentials.PrivateKeyCertificate) ? null : clusterUserAuthCredentials.PrivateKeyCertificate),
-                Passphrase = clusterUserAuthCredentials.PrivateKeyPassphrase,
+                Passphrase = clientKey.Passphrase,
                 PublicKey = publicKey
             }
         };
