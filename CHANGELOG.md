@@ -5,6 +5,15 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## V6.7.9
+
+### Security
+- **Administrator Scope:** The `Administrator` role applies only to its own project; instance-wide administration requires an administrator from `RoleAssignments:Administrators` or a system role (every `Administrator` when none is defined).
+- **Project Isolation:** Management, reporting and shared-task operations require a role in the project they work with; a deleted account can no longer sign in.
+- **Error Responses:** Failed authentication returns a fixed text with a trace ID; upstream error texts are only logged.
+- **Request Limits:** Finite request body size (REST API 2.2 GB, DataStaging API 2 GB, QScheduler payload 256 MB); the client-address header is used only from a proxy in `TrustedProxyNetworks`.
+- **Deployment:** Vault migration scripts take secrets from `VAULT_TOKEN` / `DB_PASSWORD` instead of arguments; the image build verifies the checksum of the OpenTelemetry install script (BuildKit required).
+
 ## V6.7.8
 
 ### Added
