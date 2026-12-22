@@ -10,4 +10,9 @@ public class ConnectionInfo
     public DateTime LastUsed { get; set; }
 
     public ClusterAuthenticationCredentials AuthCredentials { get; set; }
+
+    /// <summary>
+    ///     User the connection belongs to when ephemeral SSH keys are used; null otherwise.
+    /// </summary>
+    public string UserPartition { get; set; }
 }

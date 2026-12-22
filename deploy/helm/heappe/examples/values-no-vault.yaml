@@ -1,0 +1,32 @@
+# Example overlay: HEAppE without Vault and without the Vault Agent.
+#
+# No password or private key is stored anywhere. Each user connects to the cluster with an
+# Ed25519 key pair that HEAppE generates in memory, has signed by the SSH CA with the token
+# of that user, and discards when the connections of the user are closed. A restart of the
+# pod discards all keys; they are generated again with the next request.
+#
+# The file only switches Vault off, so use it on top of an example that configures the
+# identity providers and the SSH CA:
+#   helm install heappe . -f examples/values-two-idp-sshca.yaml -f examples/values-no-vault.yaml
+#
+# Consequences of running without Vault:
+#   - Cluster authentication credentials can have neither a password nor a private key;
+#     a seed that contains one stops the start of HEAppE.
+#   - Cluster secrets (CustomConfigurationVaultToggles) cannot be stored.
+#   - The health endpoint reports Vault as healthy without checking it.
+#   - The Secrets with the Vault unseal password and unseal key are not needed.
+
+vault:
+  enabled: false
+
+api:
+  appsettings:
+    SshCaSettings:
+      UseCertificateAuthorityForAuthentication: true
+      UseEphemeralKeys: true
+    CertificateGeneratorSettings:
+      CipherSettings:
+        # The SSH CA signs Ed25519 keys only; this is also the type of the temporary
+        # file transfer keys handed to clients.
+        TypeName: "ED25519"
+        Size: 0

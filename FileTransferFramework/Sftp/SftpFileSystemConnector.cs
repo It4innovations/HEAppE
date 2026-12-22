@@ -76,7 +76,12 @@ public class SftpFileSystemConnector : IPoolableAdapter
             (authType is ClusterAuthenticationCredentialsAuthType.PrivateKey
                      or ClusterAuthenticationCredentialsAuthType.PrivateKeyViaProxy
                      or ClusterAuthenticationCredentialsAuthType.SshCertificate
-                     or ClusterAuthenticationCredentialsAuthType.SshCertificateViaProxy))
+                     or ClusterAuthenticationCredentialsAuthType.SshCertificateViaProxy
+             // With ephemeral keys there is no stored key and no SSH agent to fall back to.
+             || (SshCaSettings.UseEphemeralKeys &&
+                 authType is ClusterAuthenticationCredentialsAuthType.Unknown
+                          or ClusterAuthenticationCredentialsAuthType.PrivateKeyInSshAgent
+                          or ClusterAuthenticationCredentialsAuthType.PrivateKeyInVaultAndInSshAgent)))
         {
             authType = proxy is null
                 ? ClusterAuthenticationCredentialsAuthType.SshCertificate
@@ -151,9 +156,10 @@ public class SftpFileSystemConnector : IPoolableAdapter
         ClusterAuthenticationCredentials credentials, string sshCaToken, int? port){
         try
         {
-            string publicKey = ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(credentials, _logger);
-            var response = await _sshCaService.SignAsync(publicKey, sshCaToken, masterNodeName, _logger);
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(credentials.PrivateKey));
+            using var keyMaterial = ClusterAuthenticationCredentialsUtils.GetSshCaKeyMaterial(credentials, masterNodeName, sshCaToken, _logger);
+            var response = await _sshCaService.SignAsync(keyMaterial.PublicKey, sshCaToken, masterNodeName, _logger);
+            using var stream = new MemoryStream(keyMaterial.PrivateKey);
+            string passphrase = keyMaterial.IsEphemeral ? null : credentials.PrivateKeyPassphrase;
             using var certificateStream = new MemoryStream(Encoding.UTF8.GetBytes(response.SshCert));
             var connectionInfo = port switch
             {
@@ -165,7 +171,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
                     proxyPort,
                     proxyUsername ?? string.Empty,
                     proxyPassword ?? string.Empty,
-                    new PrivateKeyFile(stream, credentials.PrivateKeyPassphrase, certificateStream)),
+                    new PrivateKeyFile(stream, passphrase, certificateStream)),
                 _ => new PrivateKeyConnectionInfo(
                     masterNodeName,
                     port.Value,
@@ -175,7 +181,7 @@ public class SftpFileSystemConnector : IPoolableAdapter
                     proxyPort,
                     proxyUsername ?? string.Empty,
                     proxyPassword ?? string.Empty,
-                    new PrivateKeyFile(stream, credentials.PrivateKeyPassphrase, certificateStream)),
+                    new PrivateKeyFile(stream, passphrase, certificateStream)),
             };
 
             var client = new SftpClient(connectionInfo);
@@ -193,21 +199,22 @@ public class SftpFileSystemConnector : IPoolableAdapter
     {
         try
         {
-            string publicKey = ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(credentials, _logger);
-            var response = await _sshCaService.SignAsync(publicKey, sshCaToken, masterNodeName, _logger);
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(credentials.PrivateKey));
+            using var keyMaterial = ClusterAuthenticationCredentialsUtils.GetSshCaKeyMaterial(credentials, masterNodeName, sshCaToken, _logger);
+            var response = await _sshCaService.SignAsync(keyMaterial.PublicKey, sshCaToken, masterNodeName, _logger);
+            using var stream = new MemoryStream(keyMaterial.PrivateKey);
+            string passphrase = keyMaterial.IsEphemeral ? null : credentials.PrivateKeyPassphrase;
             using var certificateStream = new MemoryStream(Encoding.UTF8.GetBytes(response.SshCert));
             var connectionInfo = port switch
             {
                 null => new PrivateKeyConnectionInfo(
                     masterNodeName,
                     !SshCaSettings.UsePosixAccountFromCertificate || string.IsNullOrEmpty(response.PosixUsername) ? credentials.Username : response.PosixUsername,
-                    new PrivateKeyFile(stream, credentials.PrivateKeyPassphrase, certificateStream)),
+                    new PrivateKeyFile(stream, passphrase, certificateStream)),
                 _ => new PrivateKeyConnectionInfo(
                     masterNodeName,
                     port.Value,
                     !SshCaSettings.UsePosixAccountFromCertificate || string.IsNullOrEmpty(response.PosixUsername) ? credentials.Username : response.PosixUsername,
-                    new PrivateKeyFile(stream, credentials.PrivateKeyPassphrase, certificateStream))
+                    new PrivateKeyFile(stream, passphrase, certificateStream))
             };
 
             var client = new SftpClient(connectionInfo);

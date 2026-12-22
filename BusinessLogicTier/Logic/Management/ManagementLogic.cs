@@ -4134,7 +4134,7 @@ public class ManagementLogic : IManagementLogic
         string? publicKey = null;
         if (firstCred != null)
         {
-            publicKey = ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(firstCred, _logger);
+            publicKey = ClusterAuthenticationCredentialsUtils.GetPublicKeyForUsernameLookup(firstCred, _logger);
         }
 
         var username = await ResolveUsernameFromContextAsync(adaptorUserId, project, publicKey);
