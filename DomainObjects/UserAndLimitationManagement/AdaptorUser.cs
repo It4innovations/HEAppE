@@ -64,6 +64,20 @@ namespace HEAppE.DomainObjects.UserAndLimitationManagement
             return HasActiveRole(AdaptorUserRoleType.Administrator);
         }
 
+        /// <summary>
+        ///     True when the user holds the Administrator role in a group of the given project
+        ///     through an assignment that was not removed.
+        /// </summary>
+        public bool IsAdministratorOfProject(long? projectId)
+        {
+            if (projectId is null or 0) return false;
+            return AdaptorUserUserGroupRoles?.Any(r =>
+                !r.IsDeleted &&
+                r.AdaptorUserRoleId == (long)AdaptorUserRoleType.Administrator &&
+                r.AdaptorUserGroup != null &&
+                r.AdaptorUserGroup.ProjectId == projectId) ?? false;
+        }
+
         public string GetLogIdentification()
         {
             if (!string.IsNullOrEmpty(this.Username))

@@ -258,6 +258,9 @@ public class ManagementLogic : IManagementLogic
 
         if (commandTemplate.CreatedFrom is null) throw new InvalidRequestException("CommandTemplateNotFromGeneric");
 
+        // The caller is authorized for projectId, so the template has to belong to that project
+        if (commandTemplate.ProjectId != projectId) throw new InputValidationException("NotPermitted");
+
         var project = _unitOfWork.ProjectRepository.GetByIdWithClusterProjects(projectId) ??
                       throw new RequestedObjectDoesNotExistException("ProjectNotFound");
 
@@ -4697,6 +4700,11 @@ public class ManagementLogic : IManagementLogic
         _ = _unitOfWork.AdaptorUserRoleRepository.GetByRoleName(role.ToString())
             ?? throw new RequestedObjectDoesNotExistException("AdaptorUserRoleNotFound", role);
 
+        // The first system administrator ends the mode in which every Administrator administers the
+        // whole instance; the other Administrators keep only their own projects from now on.
+        var isFirstSystemAdministrator = role == AdaptorUserRoleType.Administrator &&
+                                         !RoleAssignmentConfiguration.HasSystemAdministrator;
+
         RoleAssignmentConfiguration.AddDynamicRoleAssignment(username, role);
 
         var existingDbAssignment = _unitOfWork.SystemRoleAssignmentRepository.GetByUsernameAndRole(adaptorUser.Username, role);
@@ -4738,6 +4746,11 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.Save();
 
         EvictUserCache(adaptorUser.Id, adaptorUser.Username);
+
+        if (isFirstSystemAdministrator)
+            _logger.LogWarning(
+                "Account Id {UserId} became the first system administrator. Instance-wide administration is from now on limited to system administrators; every other Administrator, including the one who made this assignment, administers only the projects in which the role is held.",
+                adaptorUser.Id);
 
         return new SystemRoleAssignment
         {
@@ -4781,6 +4794,11 @@ public class ManagementLogic : IManagementLogic
         _unitOfWork.Save();
 
         EvictUserCache(adaptorUser.Id, adaptorUser.Username);
+
+        if (role == AdaptorUserRoleType.Administrator && !RoleAssignmentConfiguration.HasSystemAdministrator)
+            _logger.LogWarning(
+                "The last system administrator (account Id {UserId}) was removed. Every holder of the Administrator role administers the whole instance and all projects again until a system administrator is defined.",
+                adaptorUser.Id);
 
         return new SystemRoleAssignment
         {

@@ -14,6 +14,7 @@ using HEAppE.BusinessLogicTier.Logic.UserAndLimitationManagement;
 using HEAppE.DataAccessTier.Factory.UnitOfWork;
 using HEAppE.DataAccessTier.UnitOfWork;
 using HEAppE.DomainObjects.JobManagement;
+using HEAppE.BusinessLogicTier.Configuration;
 using HEAppE.DomainObjects.UserAndLimitationManagement;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Authentication;
 using HEAppE.DomainObjects.UserAndLimitationManagement.Enums;
@@ -175,7 +176,10 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
     {
         using (var unitOfWork = UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
-            var (loggedUser, _) = GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, requestedRole, _expirioService);
+            // The Administrator role is requested only for instance-wide operations
+            var (loggedUser, _) = requestedRole == AdaptorUserRoleType.Administrator
+                ? GetValidatedInstanceAdministrator(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, _expirioService)
+                : GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService,  _sshCertificateAuthorityService, _httpContextKeys, _logger, requestedRole, _expirioService);
             return loggedUser is not null;
         }
     }
@@ -327,6 +331,38 @@ public class UserAndLimitationManagementService : IUserAndLimitationManagementSe
         return (user, projects);
     }
 
+
+    /// <summary>
+    ///     Validates the session and requires an administrator of the whole instance
+    ///     (see <see cref="RoleAssignmentConfiguration.IsInstanceAdministrator" />).
+    /// </summary>
+    public static (AdaptorUser User, IEnumerable<Project> Projects) GetValidatedInstanceAdministrator(
+        string sessionCode, IUnitOfWork unitOfWork, IUserOrgService userOrgService,
+        ISshCertificateAuthorityService sshCertificateAuthorityService, IHttpContextKeys httpContextKeys, ILogger logger,
+        IExpirioService expirioService)
+    {
+        var (loggedUser, projects) = GetValidatedUserForSessionCode(sessionCode, unitOfWork, userOrgService,
+            sshCertificateAuthorityService, httpContextKeys, logger, AdaptorUserRoleType.Administrator, expirioService, true);
+        if (!RoleAssignmentConfiguration.IsInstanceAdministrator(loggedUser))
+            throw new InsufficientRoleException("MissingRole", AdaptorUserRoleType.Administrator.ToString());
+        return (loggedUser, projects);
+    }
+
+    /// <summary>
+    ///     Validates the session and requires an administrator of the given project
+    ///     or an administrator of the whole instance.
+    /// </summary>
+    public static AdaptorUser GetValidatedProjectAdministrator(
+        string sessionCode, IUnitOfWork unitOfWork, IUserOrgService userOrgService,
+        ISshCertificateAuthorityService sshCertificateAuthorityService, IHttpContextKeys httpContextKeys, ILogger logger,
+        long? projectId, IExpirioService expirioService)
+    {
+        var (loggedUser, _) = GetValidatedUserForSessionCode(sessionCode, unitOfWork, userOrgService,
+            sshCertificateAuthorityService, httpContextKeys, logger, AdaptorUserRoleType.Administrator, expirioService, true);
+        if (!loggedUser.IsAdministratorOfProject(projectId) && !RoleAssignmentConfiguration.IsInstanceAdministrator(loggedUser))
+            throw new InsufficientRoleException("MissingRoleForProject", AdaptorUserRoleType.Administrator.ToString(), projectId ?? 0);
+        return loggedUser;
+    }
 
     /// <summary>
     ///     Check whether the user has any of the allowed roles to access given functionality.

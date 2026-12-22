@@ -602,11 +602,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                     if (isSessionOpen)
                     {
                         byte[] payloadBytes = null;
-                        if (QSchedulerPayloadContext.TryGetByName(taskSpec.Name, out var pBytes))
-                        {
-                            payloadBytes = pBytes;
-                        }
-                        else if (QSchedulerPayloadContext.TryGetByTaskId(taskSpec.Id, out var pBytesId))
+                        if (QSchedulerPayloadContext.TryGetBySpecificationId(taskSpec.Id, out var pBytesId))
                         {
                             payloadBytes = pBytesId;
                         }
@@ -640,7 +636,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                             {
                                 taskInfo.ScheduledJobId = $"session:{sessionId}:task:{taskId}";
                                 _logger.LogInformation($"QScheduler task {taskSpec.Id} submitted successfully to session {sessionId}. QScheduler Task ID: {taskId}");
-                                QSchedulerPayloadContext.RemoveByTaskId(taskSpec.Id);
+                                QSchedulerPayloadContext.RemoveBySpecificationId(taskSpec.Id);
                             }
                             else
                             {
@@ -662,11 +658,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                 foreach (var taskSpec in group)
                 {
                     byte[] payloadBytes = null;
-                    if (QSchedulerPayloadContext.TryGetByName(taskSpec.Name, out var pBytes))
-                    {
-                        payloadBytes = pBytes;
-                    }
-                    else if (QSchedulerPayloadContext.TryGetByTaskId(taskSpec.Id, out var pBytesId))
+                    if (QSchedulerPayloadContext.TryGetBySpecificationId(taskSpec.Id, out var pBytesId))
                     {
                         payloadBytes = pBytesId;
                     }
@@ -698,7 +690,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                         throw new Exception($"Failed to submit QScheduler task {taskSpec.Id}. Response: {taskResponse}");
                     }
 
-                    QSchedulerPayloadContext.RemoveByTaskId(taskSpec.Id);
+                    QSchedulerPayloadContext.RemoveBySpecificationId(taskSpec.Id);
 
                     _logger.LogInformation($"QScheduler task {taskSpec.Id} submitted successfully. Assigned QScheduler Task ID: {taskId}, Machine: {machineId}");
                     submittedTasks.Add(new SubmittedTaskInfo
@@ -780,7 +772,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                         {
                             payloadBytes = pBytes;
                         }
-                        else if (taskInfo.Specification != null && QSchedulerPayloadContext.TryGetByTaskId(taskInfo.Specification.Id, out var pBytesSpec))
+                        else if (taskInfo.Specification != null && QSchedulerPayloadContext.TryGetBySpecificationId(taskInfo.Specification.Id, out var pBytesSpec))
                         {
                             payloadBytes = pBytesSpec;
                         }
@@ -823,7 +815,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                         QSchedulerPayloadContext.RemoveByTaskId(taskInfo.Id);
                         if (taskInfo.Specification != null)
                         {
-                            QSchedulerPayloadContext.RemoveByTaskId(taskInfo.Specification.Id);
+                            QSchedulerPayloadContext.RemoveBySpecificationId(taskInfo.Specification.Id);
                         }
 
                         // Transition ScheduledJobId to include session ID and task ID
@@ -838,7 +830,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
                         QSchedulerPayloadContext.RemoveByTaskId(taskInfo.Id);
                         if (taskInfo.Specification != null)
                         {
-                            QSchedulerPayloadContext.RemoveByTaskId(taskInfo.Specification.Id);
+                            QSchedulerPayloadContext.RemoveBySpecificationId(taskInfo.Specification.Id);
                         }
                     }
                 }
@@ -910,7 +902,7 @@ internal class QSchedulerSchedulerAdapter : ISchedulerAdapter
             QSchedulerPayloadContext.RemoveByTaskId(taskInfo.Id);
             if (taskInfo.Specification != null)
             {
-                QSchedulerPayloadContext.RemoveByTaskId(taskInfo.Specification.Id);
+                QSchedulerPayloadContext.RemoveBySpecificationId(taskInfo.Specification.Id);
             }
 
             if (string.IsNullOrEmpty(taskInfo.ScheduledJobId))

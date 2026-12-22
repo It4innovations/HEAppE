@@ -217,7 +217,11 @@ public class ExceptionMiddleware
                 break;
             default:
                 problem.Title = "Problem";
-                problem.Detail = GetExceptionMessage(exception);
+                // Messages of exceptions HEAppE did not raise itself are not written for the caller
+                // and may expose internals; they are logged and replaced in the response.
+                problem.Detail = exception is BaseException
+                    ? GetExceptionMessage(exception)
+                    : "An unexpected error occurred.";
                 break;
         }
 
@@ -316,10 +320,10 @@ public class ExceptionMiddleware
         var message = localizedException == exceptionName ? exception.Message : localizedException;
         builder.Append(message);
 
-        if (exception.InnerException is not null)
+        // Only the messages of HEAppE exceptions are meant for the client. The text of an inner
+        // framework exception (SQL, file system, network) stays in the log.
+        if (exception.InnerException is BaseException)
             FormatExceptionMessage(exception.InnerException, builder);
-        else
-            return;
     }
 
     #endregion

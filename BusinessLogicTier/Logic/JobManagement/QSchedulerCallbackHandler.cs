@@ -64,7 +64,7 @@ internal class QSchedulerCallbackHandler : ISchedulerCallbackHandler
                         expectedToken = await _logic.GetMasterCallbackTokenAsync(targetCluster);
                     }
 
-                    if (!string.IsNullOrEmpty(expectedToken) && expectedToken == token)
+                    if (TokensMatch(expectedToken, token))
                     {
                         isAuthenticated = true;
                     }
@@ -138,7 +138,7 @@ internal class QSchedulerCallbackHandler : ISchedulerCallbackHandler
             expectedToken = await _logic.GetMasterCallbackTokenAsync(cluster);
         }
 
-        if (!string.IsNullOrEmpty(expectedToken) && expectedToken == token)
+        if (TokensMatch(expectedToken, token))
         {
             return true;
         }
@@ -365,5 +365,16 @@ internal class QSchedulerCallbackHandler : ISchedulerCallbackHandler
     public async Task PostProcessCallbackAsync(SubmittedTaskInfo dbTask, SubmittedJobInfo jobInfo, Cluster cluster)
     {
         await _logic.CheckAndCloseQSchedulerSessionsAsync(jobInfo);
+    }
+
+    /// <summary>
+    ///     Compares the callback token in constant time, so the response time does not reveal how much
+    ///     of a guessed token is correct.
+    /// </summary>
+    private static bool TokensMatch(string expectedToken, string token)
+    {
+        if (string.IsNullOrEmpty(expectedToken) || token == null) return false;
+        return System.Security.Cryptography.CryptographicOperations.FixedTimeEquals(
+            System.Text.Encoding.UTF8.GetBytes(expectedToken), System.Text.Encoding.UTF8.GetBytes(token));
     }
 }

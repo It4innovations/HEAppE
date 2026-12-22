@@ -264,9 +264,11 @@ push_to_github_job:
      - git config --global user.email "support.heappe@it4i.cz" 
      - git checkout origin/master
      - git remote remove github 2>/dev/null || true
-     - git remote add github https://x-access-token:$GITHUB_TOKEN@github.com/It4innovations/HEAppE.git
-     - git push github HEAD:$CI_COMMIT_REF_NAME
-     - git push github --tags
+     # The token is passed to each push in a header and is never written to .git/config
+     - git remote add github https://github.com/It4innovations/HEAppE.git
+     - GITHUB_AUTH_HEADER="Authorization: Basic $(printf 'x-access-token:%s' "$GITHUB_TOKEN" | base64 | tr -d '\n')"
+     - git -c http.extraHeader="$GITHUB_AUTH_HEADER" push github HEAD:$CI_COMMIT_REF_NAME
+     - git -c http.extraHeader="$GITHUB_AUTH_HEADER" push github --tags
      - |
         python3 -c "
         import json, os
@@ -290,6 +292,9 @@ push_to_github_job:
           -H "Content-Type: application/json" \
           -d @github_release_payload.json \
           https://api.github.com/repos/It4innovations/HEAppE/releases
+  after_script:
+     - git remote remove github 2>/dev/null || true
+     - rm -f github_release_payload.json
   variables:
     GIT_STRATEGY: clone
   tags:

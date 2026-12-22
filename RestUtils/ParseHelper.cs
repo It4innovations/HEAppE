@@ -32,14 +32,28 @@ public static class ParseHelper
                 var exception = (ExternalException)Activator.CreateInstance(typeof(TExceptionType),
                     "JsonDeserializationException",
                     serializationException);
-                exception.Details = $"Failed to deserialize response from external service. Raw content: {response.Content}";
+                exception.Details = $"Failed to deserialize response from external service. Content: {DescribeContent(response.Content)}";
                 throw exception;
             }
 
         var errException = (ExternalException)Activator.CreateInstance(typeof(TExceptionType),
             response.ErrorException?.Message ?? $"Request to external service failed with status code {response.StatusCode}.",
             response.ErrorException);
-        errException.Details = $"Status code: {response.StatusCode}. Content: {response.Content}";
+        errException.Details = $"Status code: {response.StatusCode}. Content: {DescribeContent(response.Content)}";
         throw errException;
+    }
+
+    private const int MaxDetailsContentLength = 1024;
+
+    /// <summary>
+    ///     The response of an external service can hold tokens or credentials, so only a redacted and
+    ///     shortened copy is kept in the exception details. The details are meant for the log.
+    /// </summary>
+    private static string DescribeContent(string content)
+    {
+        var redacted = SensitiveDataRedactor.RedactBody(content) ?? string.Empty;
+        return redacted.Length <= MaxDetailsContentLength
+            ? redacted
+            : redacted[..MaxDetailsContentLength] + "... (truncated)";
     }
 }
