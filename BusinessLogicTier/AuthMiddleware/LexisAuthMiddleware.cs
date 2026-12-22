@@ -137,7 +137,7 @@ public class LexisAuthMiddleware
                         {
                             Status = StatusCodes.Status401Unauthorized,
                             Title = $"Token Exchange Failed ({failedExchange.TargetName})",
-                            Detail = failedExchange.Error
+                            Detail = AuthErrorDetail.WithTraceId(AuthErrorDetail.TokenExchange, context.TraceIdentifier)
                         });
                         return;
                     }
@@ -161,6 +161,8 @@ public class LexisAuthMiddleware
                 _logger.LogError(ex, "AuthMiddleware: Internal Authorize failed. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
                     JwtIntrospectionExtensions.GetClientIp(context), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Method), JwtIntrospectionExtensions.SanitizeLogValue(context.Request.Path), JwtIntrospectionExtensions.SanitizeLogValue(ex.Message));
 
+                AuthErrorDetail.LogDetails(_logger, ex, context.TraceIdentifier);
+
                 var problem = new Microsoft.AspNetCore.Mvc.ProblemDetails
                 {
                     Status = StatusCodes.Status500InternalServerError,
@@ -172,19 +174,19 @@ public class LexisAuthMiddleware
                 {
                     problem.Status = StatusCodes.Status401Unauthorized;
                     problem.Title = authEx.ServiceName != null ? $"Unauthorized Access ({authEx.ServiceName})" : "Unauthorized Access";
-                    problem.Detail = authEx.Message + (authEx.Details != null ? $": {authEx.Details}" : "");
+                    problem.Detail = AuthErrorDetail.For(authEx, AuthErrorDetail.Unauthorized, context.TraceIdentifier);
                 }
                 else if (ex is HEAppE.Exceptions.AbstractTypes.ExternalException externalEx)
                 {
                     problem.Status = StatusCodes.Status502BadGateway;
                     problem.Title = !string.IsNullOrEmpty(externalEx.ServiceName) ? $"External Problem ({externalEx.ServiceName})" : "External Problem";
-                    problem.Detail = externalEx.Message + (externalEx.Details != null ? $": {externalEx.Details}" : "");
+                    problem.Detail = AuthErrorDetail.For(externalEx, AuthErrorDetail.ExternalService, context.TraceIdentifier);
                 }
                 else if (ex is UnauthorizedAccessException)
                 {
                     problem.Status = StatusCodes.Status401Unauthorized;
                     problem.Title = "Unauthorized Access";
-                    problem.Detail = ex.Message;
+                    problem.Detail = AuthErrorDetail.For(ex, AuthErrorDetail.Unauthorized, context.TraceIdentifier);
                 }
 
                 context.Response.ContentType = "application/json";

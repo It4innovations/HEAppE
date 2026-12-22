@@ -159,3 +159,17 @@ Vault Agent address
 {{- printf "http://%s:%d" (include "heappe.vaultagent.fullname" .) (int .Values.vault.agent.port) }}
 {{- end }}
 {{- end }}
+
+{{/*
+Without Vault the DataStaging API runs in the same mode as the REST API: Vault is switched
+off and the SSH CA settings of the REST API are used unless DataStaging has its own.
+Changes the given settings in place and renders nothing.
+*/}}
+{{- define "heappe.datastaging.noVaultSettings" -}}
+{{- if not .root.Values.vault.enabled }}
+{{- $_ := set .settings "VaultConnectorSettings" (dict "Enabled" false) }}
+{{- if not (hasKey .settings "SshCaSettings") }}
+{{- $_ := set .settings "SshCaSettings" (deepCopy .root.Values.api.appsettings.SshCaSettings) }}
+{{- end }}
+{{- end }}
+{{- end }}

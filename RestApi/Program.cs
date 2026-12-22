@@ -169,8 +169,9 @@ public class Program
                 })
                 .UseKestrel(options =>
                 {
-                    options.Limits.MaxRequestBodySize = long.MaxValue;
-                    options.Limits.MinRequestBodyDataRate = null;
+                    // Default for endpoints without their own limit; it equals the largest limit set
+                    // on an endpoint. The default minimum request data rate of Kestrel stays in force.
+                    options.Limits.MaxRequestBodySize = 2_200_000_000;
                     options.Limits.MinResponseDataRate = null;
                 })
                 .UseStartup<Startup>();
@@ -197,8 +198,9 @@ public class Program
                 })
                 .UseKestrel(options =>
                 {
-                    options.Limits.MaxRequestBodySize = long.MaxValue;
-                    options.Limits.MinRequestBodyDataRate = null;
+                    // Default for endpoints without their own limit; it equals the largest limit set
+                    // on an endpoint. The default minimum request data rate of Kestrel stays in force.
+                    options.Limits.MaxRequestBodySize = 2_200_000_000;
                     options.Limits.MinResponseDataRate = null;
                 })
                 .UseStartup<Startup>();

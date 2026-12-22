@@ -1,4 +1,5 @@
 using System;
+using System.Text;
 using HEAppE.CertificateGenerator;
 using HEAppE.CertificateGenerator.Generators.v2;
 using HEAppE.DomainObjects.ClusterInformation;
@@ -82,6 +83,44 @@ public static class ClusterAuthenticationCredentialsUtils
 
         logger?.LogInformation($"[SshCaUtils] Successfully regenerated new Ed25519 SSH key pair for user '{credentials.Username}'.");
         return credentials.PublicKey;
+    }
+
+    /// <summary>
+    ///     Key pair to sign by the SSH CA and to connect with. With ephemeral keys it is the in-memory key
+    ///     of the user the token belongs to; otherwise the stored key of the credentials.
+    /// </summary>
+    /// <param name="host">Host the connection goes to.</param>
+    /// <param name="sshCaToken">SSH CA token of the user.</param>
+    public static SshKeyMaterial GetSshCaKeyMaterial(ClusterAuthenticationCredentials credentials, string host,
+        string? sshCaToken, ILogger? logger = null)
+    {
+        if (credentials == null)
+            throw new ArgumentNullException(nameof(credentials));
+
+        if (SshCaSettings.UseEphemeralKeys)
+        {
+            var scope = EphemeralSshKeyStore.BuildScope(host, credentials.Id,
+                EphemeralSshKeyStore.GetUserPartition(sshCaToken));
+            return EphemeralSshKeyStore.Acquire(scope);
+        }
+
+        var publicKey = EnsureValidPublicKeyForSshCa(credentials, logger);
+        return new SshKeyMaterial(publicKey, Encoding.UTF8.GetBytes(credentials.PrivateKey), false);
+    }
+
+    /// <summary>
+    ///     Public key for a request to the SSH CA that only resolves the POSIX user name. With ephemeral
+    ///     keys a key pair is generated for the request and discarded right away, so the credentials are
+    ///     not changed.
+    /// </summary>
+    public static string GetPublicKeyForUsernameLookup(ClusterAuthenticationCredentials credentials,
+        ILogger? logger = null)
+    {
+        if (!SshCaSettings.UseEphemeralKeys)
+            return EnsureValidPublicKeyForSshCa(credentials, logger);
+
+        using var key = EphemeralSshKey.Generate();
+        return key.PublicKey;
     }
 
     public static ClusterAuthenticationCredentialsAuthType GetCredentialsAuthenticationType(

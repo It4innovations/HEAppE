@@ -86,13 +86,20 @@ public class HEAppEHealth
         using var cts = new CancellationTokenSource(timeoutMs.Value);
         var cancellationToken = cts.Token;
         var taskDatabaseCanConnect = SqlServerHealthCheck.DatabaseCanConnectAsync(logger, MiddlewareContextSettings.ConnectionString, cancellationToken);
-        var taskGetVaultHealth = VaultHealthCheck.GetVaultHealth(logger, VaultConnectorSettings.VaultBaseAddress, timeoutMs.Value);
+        // Without Vault there is nothing to check, so only the database decides.
+        var taskGetVaultHealth = VaultConnectorSettings.Enabled
+            ? VaultHealthCheck.GetVaultHealth(logger, VaultConnectorSettings.VaultBaseAddress, timeoutMs.Value)
+            : Task.FromResult<object>(null);
         await Task.WhenAll(taskDatabaseCanConnect, taskGetVaultHealth);
 
         if (taskDatabaseCanConnect.IsCompletedSuccessfully && taskDatabaseCanConnect.Result)
             databaseIsHealthy = true;
 
-        if (taskGetVaultHealth.IsCompletedSuccessfully)
+        if (!VaultConnectorSettings.Enabled)
+        {
+            vaultIsHealthy = true;
+        }
+        else if (taskGetVaultHealth.IsCompletedSuccessfully)
         {
             vaultInfo = taskGetVaultHealth.Result;
             bool authHealthy = true;
@@ -235,6 +242,12 @@ public class VaultHealthCheck(IMemoryCache cacheProvider, ILoggerFactory loggerF
     {
         HealthCheckResult result;
         IReadOnlyDictionary<string, object>? _cacheEntry = null;
+        if (!VaultConnectorSettings.Enabled)
+            return HealthCheckResult.Healthy("Vault is disabled.", new Dictionary<string, object>
+            {
+                { "timestamp", HEAppEHealth.GetCurrentTimestamp() }
+            });
+
         try {
             dynamic vaultInfo;
 

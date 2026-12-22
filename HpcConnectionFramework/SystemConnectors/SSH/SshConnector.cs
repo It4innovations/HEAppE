@@ -82,7 +82,12 @@ public class SshConnector : IPoolableAdapter
             (authType is ClusterAuthenticationCredentialsAuthType.PrivateKey
                      or ClusterAuthenticationCredentialsAuthType.PrivateKeyViaProxy
                      or ClusterAuthenticationCredentialsAuthType.SshCertificate
-                     or ClusterAuthenticationCredentialsAuthType.SshCertificateViaProxy))
+                     or ClusterAuthenticationCredentialsAuthType.SshCertificateViaProxy
+             // With ephemeral keys there is no stored key and no SSH agent to fall back to.
+             || (SshCaSettings.UseEphemeralKeys &&
+                 authType is ClusterAuthenticationCredentialsAuthType.Unknown
+                          or ClusterAuthenticationCredentialsAuthType.PrivateKeyInSshAgent
+                          or ClusterAuthenticationCredentialsAuthType.PrivateKeyInVaultAndInSshAgent)))
         {
             authType = proxy is null
                 ? ClusterAuthenticationCredentialsAuthType.SshCertificate
@@ -451,16 +456,16 @@ public class SshConnector : IPoolableAdapter
     {
         try
         {
-            string publicKey = ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(credentials, _logger);
-            var response = await _sshCaService.SignAsync(publicKey, sshCaToken, masterNodeName, _logger);
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(credentials.PrivateKey));
+            using var keyMaterial = ClusterAuthenticationCredentialsUtils.GetSshCaKeyMaterial(credentials, masterNodeName, sshCaToken, _logger);
+            var response = await _sshCaService.SignAsync(keyMaterial.PublicKey, sshCaToken, masterNodeName, _logger);
+            using var stream = new MemoryStream(keyMaterial.PrivateKey);
             using var certificateStream = new MemoryStream(Encoding.UTF8.GetBytes(response.SshCert));
             if (SshCaSettings.UsePosixAccountFromCertificate && !string.IsNullOrEmpty(response.PosixUsername))
             {
                 credentials.Username = response.PosixUsername;
             }
 
-            string? passphrase = (credentials.CipherType == FileTransferCipherType.Ed25519 || CipherGeneratorConfiguration.Type == FileTransferCipherType.Ed25519)
+            string? passphrase = (keyMaterial.IsEphemeral || credentials.CipherType == FileTransferCipherType.Ed25519 || CipherGeneratorConfiguration.Type == FileTransferCipherType.Ed25519)
                 ? null
                 : credentials.PrivateKeyPassphrase;
 
@@ -534,16 +539,16 @@ public class SshConnector : IPoolableAdapter
         ClusterAuthenticationCredentials credentials, string sshCaToken, int? port){
         try
         {
-            string publicKey = ClusterAuthenticationCredentialsUtils.EnsureValidPublicKeyForSshCa(credentials, _logger);
-            var response = await _sshCaService.SignAsync(publicKey, sshCaToken, masterNodeName, _logger);
-            using var stream = new MemoryStream(Encoding.UTF8.GetBytes(credentials.PrivateKey));
+            using var keyMaterial = ClusterAuthenticationCredentialsUtils.GetSshCaKeyMaterial(credentials, masterNodeName, sshCaToken, _logger);
+            var response = await _sshCaService.SignAsync(keyMaterial.PublicKey, sshCaToken, masterNodeName, _logger);
+            using var stream = new MemoryStream(keyMaterial.PrivateKey);
             using var certificateStream = new MemoryStream(Encoding.UTF8.GetBytes(response.SshCert));
             if (SshCaSettings.UsePosixAccountFromCertificate && !string.IsNullOrEmpty(response.PosixUsername))
             {
                 credentials.Username = response.PosixUsername;
             }
 
-            string? passphrase = (credentials.CipherType == FileTransferCipherType.Ed25519 || CipherGeneratorConfiguration.Type == FileTransferCipherType.Ed25519)
+            string? passphrase = (keyMaterial.IsEphemeral || credentials.CipherType == FileTransferCipherType.Ed25519 || CipherGeneratorConfiguration.Type == FileTransferCipherType.Ed25519)
                 ? null
                 : credentials.PrivateKeyPassphrase;
 

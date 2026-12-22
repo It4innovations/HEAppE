@@ -2115,8 +2115,9 @@ internal class JobManagementLogic : IJobManagementLogic
 
         if (session == null)
         {
-            _logger.LogWarning($"Session {sessionId} has no tracking record in HEAppE database.");
-            return;
+            // A session that HEAppE does not track has no known owner, so nobody may use it
+            _logger.LogWarning($"User {loggedUser.Id} referenced session {sessionId}, which has no tracking record in HEAppE database; the request was rejected.");
+            throw new Exceptions.External.InvalidRequestException("SessionNotTracked");
         }
 
         if (session.UserId != loggedUser.Id)

@@ -311,7 +311,7 @@ public class JobManagementService : IJobManagementService
         var jobLogic = LogicFactory.GetLogicFactory().CreateJobManagementLogic(
             unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _expirioService, _logger);
 
-        // An Administrator sees every job. A Manager sees the jobs of the projects managed by them and
+        // An administrator of the instance sees every job. A Manager (and so an Administrator of a project) sees the jobs of the projects managed by them and
         // their own jobs; everybody else sees only their own jobs.
         var managedProjectIds = loggedUser.AdaptorUserUserGroupRoles
             .Where(r => !r.IsDeleted &&
@@ -328,7 +328,7 @@ public class JobManagementService : IJobManagementService
             .ToList();
 
         IQueryable<SubmittedJobInfo> query;
-        if (loggedUser.IsAdministrator())
+        if (RoleAssignmentConfiguration.IsInstanceAdministrator(loggedUser))
         {
             query = unitOfWork.SubmittedJobInfoRepository.GetJobsQuery();
             if (userId.HasValue)

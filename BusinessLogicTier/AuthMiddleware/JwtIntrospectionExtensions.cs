@@ -210,7 +210,7 @@ public static class JwtIntrospectionExtensions
                                         {
                                             Status = StatusCodes.Status401Unauthorized,
                                             Title = $"Token Exchange Failed ({failedExchange.TargetName})",
-                                            Detail = failedExchange.Error
+                                            Detail = AuthErrorDetail.WithTraceId(AuthErrorDetail.TokenExchange, context.HttpContext.TraceIdentifier)
                                         });
 
                                         context.HttpContext.Items["AuthErrorHandled"] = true;
@@ -220,14 +220,15 @@ public static class JwtIntrospectionExtensions
                                 }
                                 catch (Exception ex)
                                 {
-                                    log.LogError(ex, "[Introspection] PostAuth token exchange failed. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
+                                                                        AuthErrorDetail.LogDetails(log, ex, context.HttpContext.TraceIdentifier);
+log.LogError(ex, "[Introspection] PostAuth token exchange failed. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
                                         GetClientIp(context.HttpContext), SanitizeLogValue(context.HttpContext.Request.Method), SanitizeLogValue(context.HttpContext.Request.Path), SanitizeLogValue(ex.Message));
 
                                     var problem = new ProblemDetails
                                     {
                                         Status = StatusCodes.Status502BadGateway,
                                         Title = "Token Exchange Failed",
-                                        Detail = ex.Message
+                                        Detail = AuthErrorDetail.For(ex, AuthErrorDetail.TokenExchange, context.HttpContext.TraceIdentifier)
                                     };
 
                                     if (ex is ExternalException externalEx)
@@ -235,7 +236,7 @@ public static class JwtIntrospectionExtensions
                                         problem.Title = !string.IsNullOrEmpty(externalEx.ServiceName)
                                             ? $"Token Exchange External Problem ({externalEx.ServiceName})"
                                             : "Token Exchange External Problem";
-                                        problem.Detail = externalEx.Message + (externalEx.Details != null ? $": {externalEx.Details}" : "");
+                                        problem.Detail = AuthErrorDetail.For(externalEx, AuthErrorDetail.ExternalService, context.HttpContext.TraceIdentifier);
                                     }
 
                                     var response = context.HttpContext.Response;
@@ -266,7 +267,8 @@ public static class JwtIntrospectionExtensions
                             }
                             catch (Exception ex)
                             {
-                                string serviceInfo = ex is HEAppE.Exceptions.AbstractTypes.ExternalException ee && !string.IsNullOrEmpty(ee.ServiceName) ? $" ({ee.ServiceName})" : "";
+                                                                AuthErrorDetail.LogDetails(log, ex, context.HttpContext.TraceIdentifier);
+string serviceInfo = ex is HEAppE.Exceptions.AbstractTypes.ExternalException ee && !string.IsNullOrEmpty(ee.ServiceName) ? $" ({ee.ServiceName})" : "";
                                 log.LogError("[Introspection] Internal Authorization Failed{ServiceInfo}. IP: {ClientIp}, Method: {Method}, Path: {Path}, Error: {Message}",
                                     serviceInfo, GetClientIp(context.HttpContext), SanitizeLogValue(context.HttpContext.Request.Method), SanitizeLogValue(context.HttpContext.Request.Path), SanitizeLogValue(ex.Message));
 
@@ -274,19 +276,19 @@ public static class JwtIntrospectionExtensions
                                 {
                                     Status = StatusCodes.Status401Unauthorized,
                                     Title = "Unauthorized Access",
-                                    Detail = ex.Message
+                                    Detail = AuthErrorDetail.For(ex, AuthErrorDetail.Unauthorized, context.HttpContext.TraceIdentifier)
                                 };
 
                                 if (ex is HEAppE.Exceptions.External.AuthenticationTypeException authEx)
                                 {
                                     problem.Title = authEx.ServiceName != null ? $"Unauthorized Access ({authEx.ServiceName})" : "Unauthorized Access";
-                                    problem.Detail = authEx.Message + (authEx.Details != null ? $": {authEx.Details}" : "");
+                                    problem.Detail = AuthErrorDetail.For(authEx, AuthErrorDetail.Unauthorized, context.HttpContext.TraceIdentifier);
                                 }
                                 else if (ex is ExternalException externalEx)
                                 {
                                     problem.Status = StatusCodes.Status502BadGateway;
                                     problem.Title = !string.IsNullOrEmpty(externalEx.ServiceName) ? $"External Problem ({externalEx.ServiceName})" : "External Problem";
-                                    problem.Detail = externalEx.Message + (externalEx.Details != null ? $": {externalEx.Details}" : "");
+                                    problem.Detail = AuthErrorDetail.For(externalEx, AuthErrorDetail.ExternalService, context.HttpContext.TraceIdentifier);
                                 }
 
                                 var response = context.HttpContext.Response;
@@ -322,7 +324,7 @@ public static class JwtIntrospectionExtensions
                                     {
                                         Status = StatusCodes.Status502BadGateway,
                                         Title = "External Problem (Keycloak)",
-                                        Detail = $"Token exchange failed: Keycloak discovery document retrieval error: {disco.Error}"
+                                        Detail = AuthErrorDetail.WithTraceId(AuthErrorDetail.ExternalService, context.HttpContext.TraceIdentifier)
                                     };
 
                                     var response = context.HttpContext.Response;
@@ -343,20 +345,21 @@ public static class JwtIntrospectionExtensions
                                 }
                                 catch (Exception ex)
                                 {
-                                    log.LogError(ex, "[Introspection] SSH CA token exchange failed: {Message}", ex.Message);
+                                                                        AuthErrorDetail.LogDetails(log, ex, context.HttpContext.TraceIdentifier);
+log.LogError(ex, "[Introspection] SSH CA token exchange failed: {Message}", ex.Message);
 
                                     var problem = new ProblemDetails
                                     {
                                         Status = StatusCodes.Status401Unauthorized,
                                         Title = "SSH CA Token Exchange Failed",
-                                        Detail = ex.Message
+                                        Detail = AuthErrorDetail.For(ex, AuthErrorDetail.TokenExchange, context.HttpContext.TraceIdentifier)
                                     };
 
                                     if (ex is ExternalException externalEx)
                                     {
                                         problem.Status = StatusCodes.Status502BadGateway;
                                         problem.Title = !string.IsNullOrEmpty(externalEx.ServiceName) ? $"SSH CA Token Exchange External Problem ({externalEx.ServiceName})" : "SSH CA Token Exchange External Problem";
-                                        problem.Detail = externalEx.Message + (externalEx.Details != null ? $": {externalEx.Details}" : "");
+                                        problem.Detail = AuthErrorDetail.For(externalEx, AuthErrorDetail.ExternalService, context.HttpContext.TraceIdentifier);
                                     }
 
                                     var response = context.HttpContext.Response;
