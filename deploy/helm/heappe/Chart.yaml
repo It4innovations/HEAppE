@@ -21,3 +21,4 @@ dependencies:
   - name: vault
     version: 0.34.1
     repository: https://helm.releases.hashicorp.com
+    condition: vault.enabled

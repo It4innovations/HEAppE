@@ -14,6 +14,9 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 - **Request Limits:** Finite request body size (REST API 2.2 GB, DataStaging API 2 GB, QScheduler payload 256 MB); the client-address header is used only from a proxy in `TrustedProxyNetworks`.
 - **QScheduler Payloads:** In-memory payloads are keyed by server-assigned task and specification IDs kept apart, and are limited to 1 GiB in total.
 - **Deployment:** Vault migration scripts take secrets from `VAULT_TOKEN` / `DB_PASSWORD` instead of arguments; the image build verifies the checksum of the OpenTelemetry install script (BuildKit required).
+### Added
+- **Deployment without Vault:** `VaultConnectorSettings:Enabled` (default `true`); `false` runs HEAppE without Vault and the Vault Agent (`vault.enabled` in the Helm chart, see `examples/values-no-vault.yaml`). Requires SSH CA authentication with ephemeral keys.
+- **SSH CA:** `SshCaSettings:UseEphemeralKeys` (default `false`) generates an Ed25519 key pair for each user in memory, has it signed by the SSH CA and discards it when the connections of the user are closed; the key is never stored. Requires `SshCaSettings:UseCertificateAuthorityForAuthentication` and, in the REST API, `JwtTokenIntrospectionConfiguration:IsEnabled`; the start stops otherwise.
 
 ## V6.7.8
 

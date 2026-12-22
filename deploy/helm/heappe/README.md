@@ -122,6 +122,7 @@ relevant ones:
 | `mssql.existingSecret` | `""` | Existing Secret with key `mssql-root-password` |
 | `mssql.persistence.size` | `8Gi` | Database volume size |
 | `mssql.persistence.storageClass` | `""` | Storage class; empty uses the cluster default |
+| `vault.enabled` | `true` | Deploy Vault, the Vault Agent sidecar and the Vault bootstrapper; `false` runs HEAppE [without Vault](#without-vault) |
 | `vault.vaultBootstrapper.enabled` | `true` | Initialise, auto-unseal and configure Vault |
 | `vault.vaultBootstrapper.unsealPassword.existingSecret` | `""` | Existing Secret with the password protecting the unseal key (generated when empty) |
 | `vault.vaultBootstrapper.unsealPassword.existingSecretKey` | `password` | Key in that Secret |
@@ -210,6 +211,26 @@ Secrets in the namespace. For stricter requirements set
 `vault.vaultBootstrapper.enabled=false`, initialise and unseal Vault manually and
 create the `<fullname>-vault-config` Secret (keys `role_id`, `secret_id`) yourself.
 
+### Without Vault
+
+`vault.enabled=false` leaves out Vault, the Vault Agent sidecar and the Vault
+bootstrapper and sets `VaultConnectorSettings.Enabled` to `false` in both APIs.
+HEAppE then stores no password or private key. Each user connects to the cluster
+with an Ed25519 key pair that is generated in memory, signed by the SSH CA with
+the token of that user and discarded when the connections of the user are closed;
+a restart of the pod discards all keys.
+
+The chart refuses to render unless `api.appsettings.SshCaSettings` has
+`UseCertificateAuthorityForAuthentication` and `UseEphemeralKeys` set to `true`;
+[`examples/values-no-vault.yaml`](examples/values-no-vault.yaml) sets both.
+Without Vault:
+
+- cluster authentication credentials can have neither a password nor a private
+  key, and a seed that contains one stops the start of HEAppE;
+- cluster secrets (`CustomConfigurationVaultToggles`) cannot be stored;
+- the health endpoint reports Vault as healthy without checking it;
+- job states are refreshed on request only, as with any SSH CA deployment.
+
 ### Logs
 
 Both APIs write their log to the standard output as JSON, one entry per line
@@ -237,6 +258,7 @@ Complete examples are in [`examples/`](examples); replace every `example.com` ad
 | [`values-single-idp-userorg.yaml`](examples/values-single-idp-userorg.yaml) | One identity provider; the token is introspected and exchanged for UserOrg and Expirio audiences |
 | [`values-two-idp-sshca.yaml`](examples/values-two-idp-sshca.yaml) | Two identity providers, both introspected; Expirio, UserOrg and exchange for the SSH CA audience |
 | [`values-idp-groups.yaml`](examples/values-idp-groups.yaml) | One identity provider; introspection and roles from the `groups` claim |
+| [`values-no-vault.yaml`](examples/values-no-vault.yaml) | Overlay that switches Vault off; used on top of an example with the SSH CA, e.g. `-f examples/values-two-idp-sshca.yaml -f examples/values-no-vault.yaml` |
 
 [`examples/create-secrets.sh`](examples/create-secrets.sh) creates the Secrets each of them
 refers to.

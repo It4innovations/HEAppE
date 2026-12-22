@@ -104,6 +104,7 @@ if (userRoleSourceSection.Exists())
 builder.Configuration.Bind("OpenStackSettings", new OpenStackSettings());
 builder.Configuration.Bind("VaultConnectorSettings", new VaultConnectorSettings());
 builder.Configuration.Bind("SshCaSettings", new SshCaSettings());
+VaultConnectorSettings.ValidateDeploymentMode();
 builder.Configuration.Bind("HealthCheckSettings", new HealthCheckSettings());
 builder.Configuration.Bind("ExpirioSettings", new ExpirioSettings());
 builder.Configuration.Bind("JwtTokenIntrospectionConfiguration", new JwtTokenIntrospectionConfiguration());

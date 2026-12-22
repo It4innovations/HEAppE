@@ -438,6 +438,9 @@
   <data name="DbContextException_CredentialsProxyMismatch" xml:space="preserve">
     <value>ClusterAuthenticationCredentialId '{0}' má ClusterProjectCredentials s jinou ProxyConnection.</value>
   </data>
+  <data name="DbContextException_SeedSecretWithoutVault" xml:space="preserve">
+    <value>ClusterAuthenticationCredentialId '{0}' má v seedu heslo nebo privátní klíč, ale Vault je vypnutý (VaultConnectorSettings:Enabled je false). Bez Vaultu je podporováno pouze ověřování přes SSH CA s efemérními klíči.</value>
+  </data>
   <data name="DbContextException_MaxPICount" xml:space="preserve">
     <value>ProjektId '{0}' má více než jedno PI.</value>
   </data>

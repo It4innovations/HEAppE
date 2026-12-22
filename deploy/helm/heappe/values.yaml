@@ -418,6 +418,7 @@ api:
       "SshCaSettings": {
         "UseCertificateAuthorityForAuthentication": false,
         "UsePosixAccountFromCertificate": true,
+        "UseEphemeralKeys": false,
         "BaseUri": "https://sshca.example.com",
         "CAName": "",
         "ConnectionTimeoutInSeconds": 15
@@ -733,6 +734,13 @@ mssql:
 # Hashicorp Vault
 # =============================================================================
 vault:
+  # -- Deploy Vault, the Vault Agent sidecar and the Vault bootstrapper. Set to false to run
+  # HEAppE without Vault: no password or private key is stored, and every user connects to
+  # the cluster with an Ed25519 key that is generated in memory and signed by the SSH CA.
+  # Requires api.appsettings.SshCaSettings.UseCertificateAuthorityForAuthentication and
+  # UseEphemeralKeys to be true (see examples/values-no-vault.yaml).
+  enabled: true
+
   vaultBootstrapper:
     #
     # Initialises Vault, unseals it after every restart and configures it for HEAppE.
