@@ -880,7 +880,7 @@ public class QSchedulerSchedulerAdapterTests
         var payloadBytes = Encoding.UTF8.GetBytes("{\"quantum_circuit\": \"superposition_test\"}");
 
         // Store payload purely in-memory (no files created on disk!)
-        HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(testTaskId, payloadBytes);
+        HEAppE.Utils.QSchedulerPayloadContext.StoreBySpecificationId(testTaskId, payloadBytes);
 
         var taskSpec = jobSpec.Tasks.First();
         taskSpec.Id = testTaskId;
@@ -943,7 +943,7 @@ public class QSchedulerSchedulerAdapterTests
         Assert.Equal("{\"quantum_circuit\": \"superposition_test\"}", capturedContent);
 
         // Verify payload was evicted from memory after successful submit
-        Assert.False(HEAppE.Utils.QSchedulerPayloadContext.TryGetByTaskId(testTaskId, out _));
+        Assert.False(HEAppE.Utils.QSchedulerPayloadContext.TryGetBySpecificationId(testTaskId, out _));
     }
 
     [Fact]
@@ -968,6 +968,60 @@ public class QSchedulerSchedulerAdapterTests
         HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(taskId, data);
         HEAppE.Utils.QSchedulerPayloadContext.CleanupExpired(TimeSpan.FromSeconds(0)); // immediate expiry
         Assert.False(HEAppE.Utils.QSchedulerPayloadContext.TryGetByTaskId(taskId, out _));
+    }
+
+    [Fact]
+    public void QSchedulerPayloadContext_TaskAndSpecificationIds_DoNotCollide()
+    {
+        HEAppE.Utils.QSchedulerPayloadContext.Clear();
+        const long sharedNumber = 777;
+        var payloadOfTask = new byte[] { 1, 1, 1 };
+        var payloadOfSpecification = new byte[] { 2, 2, 2 };
+
+        // A submitted task of one job and a task specification of another job with the same number
+        HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(sharedNumber, payloadOfTask);
+        HEAppE.Utils.QSchedulerPayloadContext.StoreBySpecificationId(sharedNumber, payloadOfSpecification);
+
+        Assert.True(HEAppE.Utils.QSchedulerPayloadContext.TryGetByTaskId(sharedNumber, out var byTask));
+        Assert.Same(payloadOfTask, byTask);
+        Assert.True(HEAppE.Utils.QSchedulerPayloadContext.TryGetBySpecificationId(sharedNumber, out var bySpecification));
+        Assert.Same(payloadOfSpecification, bySpecification);
+
+        // Removing one of them leaves the other in place
+        HEAppE.Utils.QSchedulerPayloadContext.RemoveBySpecificationId(sharedNumber);
+        Assert.True(HEAppE.Utils.QSchedulerPayloadContext.TryGetByTaskId(sharedNumber, out _));
+        Assert.False(HEAppE.Utils.QSchedulerPayloadContext.TryGetBySpecificationId(sharedNumber, out _));
+
+        HEAppE.Utils.QSchedulerPayloadContext.Clear();
+    }
+
+    [Fact]
+    public void QSchedulerPayloadContext_BufferStoredUnderBothKeys_CountsOnce()
+    {
+        HEAppE.Utils.QSchedulerPayloadContext.Clear();
+
+        // Four buffers of the largest size fill the 1 GiB limit exactly. Counted once for each of
+        // their two keys they would be 2 GiB and the third one would already be refused.
+        var buffers = new List<byte[]>();
+        for (var i = 0; i < 4; i++)
+        {
+            var buffer = new byte[HEAppE.Utils.QSchedulerPayloadContext.MaxPayloadBytes];
+            buffers.Add(buffer);
+            HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(i, buffer);
+            HEAppE.Utils.QSchedulerPayloadContext.StoreBySpecificationId(i + 100, buffer);
+        }
+
+        Assert.Throws<InvalidOperationException>(() =>
+            HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(50, new byte[1]));
+
+        // The memory is free again only after both keys of a buffer are removed
+        HEAppE.Utils.QSchedulerPayloadContext.RemoveByTaskId(0);
+        Assert.Throws<InvalidOperationException>(() =>
+            HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(50, new byte[1]));
+        HEAppE.Utils.QSchedulerPayloadContext.RemoveBySpecificationId(100);
+        HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(50, new byte[1]);
+
+        HEAppE.Utils.QSchedulerPayloadContext.Clear();
     }
 
     [Fact]

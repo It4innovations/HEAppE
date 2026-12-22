@@ -282,10 +282,10 @@ public class QSchedulerController : BaseController<QSchedulerController>
                         using var unitOfWork = HEAppE.DataAccessTier.Factory.UnitOfWork.UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
                         var specificationId = unitOfWork.SubmittedTaskInfoRepository
                             .GetByIdWithJobSpecification(createdTask.Id.Value)?.Specification?.Id;
-                        if (specificationId.HasValue && specificationId.Value != createdTask.Id.Value)
+                        if (specificationId.HasValue)
                         {
                             payloadSpecificationIds.Add(specificationId.Value);
-                            HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(specificationId.Value, bytes);
+                            HEAppE.Utils.QSchedulerPayloadContext.StoreBySpecificationId(specificationId.Value, bytes);
                         }
                     }
                 }
@@ -345,7 +345,7 @@ public class QSchedulerController : BaseController<QSchedulerController>
 
                 foreach (var specificationId in payloadSpecificationIds)
                 {
-                    HEAppE.Utils.QSchedulerPayloadContext.RemoveByTaskId(specificationId);
+                    HEAppE.Utils.QSchedulerPayloadContext.RemoveBySpecificationId(specificationId);
                 }
 
                 // Try to clean up created job if submission failed

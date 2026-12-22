@@ -8,10 +8,11 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 ## V6.7.9
 
 ### Security
-- **Administrator Scope:** The `Administrator` role applies only to its own project; instance-wide administration requires an administrator from `RoleAssignments:Administrators` or a system role (every `Administrator` when none is defined).
+- **Administrator Scope:** The `Administrator` role applies only to its own project once a system administrator is defined (`RoleAssignments:Administrators` or a system role); instance-wide administration then requires a system administrator. While none is defined, every `Administrator` administers the whole instance as before, and the log says so at startup.
 - **Project Isolation:** Management, reporting and shared-task operations require a role in the project they work with; a deleted account can no longer sign in.
 - **Error Responses:** Failed authentication returns a fixed text with a trace ID; upstream error texts are only logged.
 - **Request Limits:** Finite request body size (REST API 2.2 GB, DataStaging API 2 GB, QScheduler payload 256 MB); the client-address header is used only from a proxy in `TrustedProxyNetworks`.
+- **QScheduler Payloads:** In-memory payloads are keyed by server-assigned task and specification IDs kept apart, and are limited to 1 GiB in total.
 - **Deployment:** Vault migration scripts take secrets from `VAULT_TOKEN` / `DB_PASSWORD` instead of arguments; the image build verifies the checksum of the OpenTelemetry install script (BuildKit required).
 
 ## V6.7.8

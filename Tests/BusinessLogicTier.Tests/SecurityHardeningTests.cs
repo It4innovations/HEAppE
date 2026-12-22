@@ -527,6 +527,47 @@ public class AdministratorScopeTests
     }
 
     [Fact]
+    public void WithoutSystemAdministrator_EveryAdministratorCheckAgrees()
+    {
+        WithSystemAdministrators(Array.Empty<string>(), () =>
+        {
+            if (RoleAssignmentConfiguration.HasSystemAdministrator) return; // a dynamic assignment of another test
+
+            // The instance check and the project check must not disagree, otherwise an Administrator
+            // could assign roles in a project whose jobs the same account is refused
+            var projectAdmin = AdministratorOf("scope-project-admin", 1);
+            RoleAssignmentConfiguration.IsInstanceAdministrator(projectAdmin).Should().BeTrue();
+            RoleAssignmentConfiguration.IsAdministratorForProject(projectAdmin, 2).Should().BeTrue();
+
+            var noAdmin = new AdaptorUser { Username = "scope-nobody" };
+            RoleAssignmentConfiguration.IsInstanceAdministrator(noAdmin).Should().BeFalse();
+            RoleAssignmentConfiguration.IsAdministratorForProject(noAdmin, 1).Should().BeFalse();
+        });
+    }
+
+    [Fact]
+    public void FirstSystemAdministrator_LimitsTheOtherAdministratorsToTheirProjects()
+    {
+        WithSystemAdministrators(Array.Empty<string>(), () =>
+        {
+            var projectAdmin = AdministratorOf("scope-project-admin", 1);
+            RoleAssignmentConfiguration.AddDynamicRoleAssignment("scope-dynamic-admin", AdaptorUserRoleType.Administrator);
+            try
+            {
+                RoleAssignmentConfiguration.HasSystemAdministrator.Should().BeTrue();
+                RoleAssignmentConfiguration.IsInstanceAdministrator(projectAdmin).Should().BeFalse();
+                RoleAssignmentConfiguration.IsAdministratorForProject(projectAdmin, 1).Should().BeTrue();
+                RoleAssignmentConfiguration.IsAdministratorForProject(projectAdmin, 2).Should().BeFalse();
+                RoleAssignmentConfiguration.IsInstanceAdministrator(AdministratorOf("scope-dynamic-admin", 3)).Should().BeTrue();
+            }
+            finally
+            {
+                RoleAssignmentConfiguration.RemoveDynamicRoleAssignment("scope-dynamic-admin", AdaptorUserRoleType.Administrator);
+            }
+        });
+    }
+
+    [Fact]
     public void SystemAdministrator_WithoutActiveRole_IsNotAccepted()
     {
         WithSystemAdministrators(new[] { "scope-system-admin" }, () =>

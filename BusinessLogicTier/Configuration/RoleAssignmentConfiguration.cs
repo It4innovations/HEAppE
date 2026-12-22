@@ -52,13 +52,22 @@ public class RoleAssignmentConfiguration
     }
 
     /// <summary>
-    ///     True when the user may administer the given project: a system administrator, or a holder
-    ///     of the Administrator role in a group of that project.
+    ///     True when at least one system administrator is defined (appsettings or dynamic assignment).
+    ///     Only then is the Administrator role of a project limited to that project; without one,
+    ///     every Administrator administers the whole instance (see <see cref="IsInstanceAdministrator" />).
+    /// </summary>
+    public static bool HasSystemAdministrator => GetUsersForRole(AdaptorUserRoleType.Administrator).Length > 0;
+
+    /// <summary>
+    ///     True when the user may administer the given project: an administrator of the whole instance,
+    ///     or a holder of the Administrator role in a group of that project. Every check of this kind
+    ///     goes through <see cref="IsInstanceAdministrator" />, so an instance without a system
+    ///     administrator behaves the same way in all of them.
     /// </summary>
     public static bool IsAdministratorForProject(AdaptorUser user, long? projectId)
     {
         if (user is null) return false;
-        return IsSystemAdministrator(user) || user.IsAdministratorOfProject(projectId);
+        return IsInstanceAdministrator(user) || user.IsAdministratorOfProject(projectId);
     }
 
     /// <summary>
@@ -70,7 +79,37 @@ public class RoleAssignmentConfiguration
     {
         if (user is null || !user.IsAdministrator()) return false;
         if (IsSystemAdministrator(user)) return true;
-        return GetUsersForRole(AdaptorUserRoleType.Administrator).Length == 0;
+        return !HasSystemAdministrator;
+    }
+
+    /// <summary>
+    ///     Writes to the log how administration of the instance is set up, so that neither state that
+    ///     an operator would not expect goes unnoticed: no system administrator at all (the scope of
+    ///     project administrators is then not enforced), or system administrators that match no
+    ///     active Administrator account (nobody can then administer the instance).
+    /// </summary>
+    public static void LogSystemAdministratorState(IUnitOfWork unitOfWork, ILogger logger)
+    {
+        var administrators = GetUsersForRole(AdaptorUserRoleType.Administrator);
+        if (administrators.Length == 0)
+        {
+            logger.LogWarning(
+                "No system administrator is defined (RoleAssignments:Administrators or a system role assignment). " +
+                "Every holder of the Administrator role administers the whole instance and all projects; " +
+                "define a system administrator to limit the Administrator role of a project to that project.");
+            return;
+        }
+
+        var hasEffectiveAdministrator = administrators.Any(username =>
+        {
+            var user = unitOfWork.AdaptorUserRepository.GetByNameIgnoreQueryFilters(username);
+            return user is { IsDeleted: false } && user.IsAdministrator();
+        });
+        if (!hasEffectiveAdministrator)
+            logger.LogError(
+                "None of the {Count} defined system administrators is an existing account with an active Administrator role. " +
+                "Nobody can perform instance-wide administration until RoleAssignments:Administrators names such an account.",
+                administrators.Length);
     }
 
     public static void AddDynamicRoleAssignment(string username, AdaptorUserRoleType role)
