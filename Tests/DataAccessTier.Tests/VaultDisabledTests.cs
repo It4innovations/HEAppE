@@ -135,10 +135,48 @@ public class VaultDisabledTests : IDisposable
         SshCaSettings.UseCertificateAuthorityForAuthentication = certificateAuthority;
         SshCaSettings.UseEphemeralKeys = ephemeralKeys;
 
-        Action act = VaultConnectorSettings.ValidateDeploymentMode;
+        Action act = () => VaultConnectorSettings.ValidateDeploymentMode(tokenIntrospectionEnabled: true);
 
         if (valid) act.Should().NotThrow();
         else act.Should().Throw<InvalidOperationException>();
+    }
+
+    [Theory]
+    [InlineData(true)]
+    [InlineData(false)]
+    public void ValidateDeploymentMode_EphemeralKeysNeedTokenIntrospection(bool vaultEnabled)
+    {
+        VaultConnectorSettings.Enabled = vaultEnabled;
+        SshCaSettings.UseCertificateAuthorityForAuthentication = true;
+        SshCaSettings.UseEphemeralKeys = true;
+
+        Action act = () => VaultConnectorSettings.ValidateDeploymentMode(tokenIntrospectionEnabled: false);
+
+        act.Should().Throw<InvalidOperationException>().WithMessage("*JwtTokenIntrospectionConfiguration:IsEnabled*");
+    }
+
+    [Fact]
+    public void ValidateDeploymentMode_WithoutTheIntrospectionValue_SkipsThatCheck()
+    {
+        VaultConnectorSettings.Enabled = false;
+        SshCaSettings.UseCertificateAuthorityForAuthentication = true;
+        SshCaSettings.UseEphemeralKeys = true;
+
+        Action act = () => VaultConnectorSettings.ValidateDeploymentMode();
+
+        act.Should().NotThrow();
+    }
+
+    [Fact]
+    public void ValidateDeploymentMode_StoredKeysWorkWithoutTokenIntrospection()
+    {
+        VaultConnectorSettings.Enabled = true;
+        SshCaSettings.UseCertificateAuthorityForAuthentication = false;
+        SshCaSettings.UseEphemeralKeys = false;
+
+        Action act = () => VaultConnectorSettings.ValidateDeploymentMode(tokenIntrospectionEnabled: false);
+
+        act.Should().NotThrow();
     }
 
     [Fact]

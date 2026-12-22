@@ -9,7 +9,7 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ### Added
 - **Deployment without Vault:** `VaultConnectorSettings:Enabled` (default `true`); `false` runs HEAppE without Vault and the Vault Agent (`vault.enabled` in the Helm chart, see `examples/values-no-vault.yaml`). Requires SSH CA authentication with ephemeral keys.
-- **SSH CA:** `SshCaSettings:UseEphemeralKeys` (default `false`) generates an Ed25519 key pair for each user in memory, has it signed by the SSH CA and discards it when the connections of the user are closed; the key is never stored.
+- **SSH CA:** `SshCaSettings:UseEphemeralKeys` (default `false`) generates an Ed25519 key pair for each user in memory, has it signed by the SSH CA and discards it when the connections of the user are closed; the key is never stored. Requires `SshCaSettings:UseCertificateAuthorityForAuthentication` and, in the REST API, `JwtTokenIntrospectionConfiguration:IsEnabled`; the start stops otherwise.
 
 ## V6.7.8
 

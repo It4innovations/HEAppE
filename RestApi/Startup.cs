@@ -118,10 +118,11 @@ public class Startup
         Configuration.Bind("VaultConnectorSettings", new VaultConnectorSettings());
         Configuration.Bind("MigrationSettings", new MigrationSettings());
         Configuration.Bind("SshCaSettings", new SshCaSettings());
-        VaultConnectorSettings.ValidateDeploymentMode();
         Configuration.Bind("HealthCheckSettings", new HealthCheckSettings());
         Configuration.Bind("ExpirioSettings", new ExpirioSettings());
         Configuration.Bind("JwtTokenIntrospectionConfiguration", new JwtTokenIntrospectionConfiguration());
+        // Checked once all the settings it reads are bound
+        VaultConnectorSettings.ValidateDeploymentMode(JwtTokenIntrospectionConfiguration.IsEnabled);
 
         // Unified Token Exchange: bind targets from configuration
         var tokenExchangeTargets = new List<TokenExchangeTargetConfiguration>();

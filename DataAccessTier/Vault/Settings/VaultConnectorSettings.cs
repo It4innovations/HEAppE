@@ -34,11 +34,20 @@ public class VaultConnectorSettings
     /// Stops the start on a combination of settings that would leave HEAppE without a way to
     /// authenticate to a cluster.
     /// </summary>
-    public static void ValidateDeploymentMode()
+    /// <param name="tokenIntrospectionEnabled">
+    /// Value of JwtTokenIntrospectionConfiguration:IsEnabled of an application that hands key pairs
+    /// to its clients (the REST API): the certificate of such a key is requested only for a user who
+    /// signed in through token introspection. Null skips the check.
+    /// </param>
+    public static void ValidateDeploymentMode(bool? tokenIntrospectionEnabled = null)
     {
         if (SshCaSettings.UseEphemeralKeys && !SshCaSettings.UseCertificateAuthorityForAuthentication)
             throw new InvalidOperationException(
                 "SshCaSettings:UseEphemeralKeys requires SshCaSettings:UseCertificateAuthorityForAuthentication to be true.");
+
+        if (SshCaSettings.UseEphemeralKeys && tokenIntrospectionEnabled == false)
+            throw new InvalidOperationException(
+                "SshCaSettings:UseEphemeralKeys requires JwtTokenIntrospectionConfiguration:IsEnabled to be true: without it the key pair handed to a client for a file transfer would get no certificate from the SSH CA.");
 
         if (!Enabled && !SshCaSettings.UseEphemeralKeys)
             throw new InvalidOperationException(
