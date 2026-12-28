@@ -91,10 +91,10 @@ public ProjectReport ResourceUsageReportForJob(long jobId, IEnumerable<long> rep
 
         var projectGroups = _unitOfWork.AdaptorUserGroupRepository.GetQueryableWithoutFilters()
             .AsNoTracking()
-            .Where(g => g.Project != null && g.ProjectId == jobData.Project.Id).ToList();
+            .Where(g => g.Project != null && jobData.Project != null && g.ProjectId == jobData.Project.Id).ToList();
         var rGroupIds = reporterGroupIds?.ToList() ?? new List<long>();
         
-        if (jobData.Project == null || !projectGroups.Any())
+        if (jobData.Project == null || !projectGroups.Any(g => rGroupIds.Contains(g.Id)))
             throw new ResourceUsageException("ReporterNoAccessToJob", jobId);
         
         var job = jobData.Job;

@@ -2,7 +2,7 @@
   "openapi": "3.0.4",
   "info": {
     "title": "Detailed Job Reporting",
-    "version": "v6.7.8"
+    "version": "v6.7.9"
   },
   "paths": {
     "/heappe/JobReporting/AggregatedUserGroupResourceUsageReport": {

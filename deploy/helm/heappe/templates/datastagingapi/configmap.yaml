@@ -8,7 +8,9 @@ metadata:
 data:
   appsettings.json: |
     {{- $settings := deepCopy .Values.datastaging.appSettings }}
+    {{- include "heappe.datastaging.noVaultSettings" (dict "settings" $settings "root" $) }}
     {{- $settings | toPrettyJson | nindent 4 }}
   appsettings-data.json: |
     {{- $settings := deepCopy .Values.datastaging.appSettings }}
+    {{- include "heappe.datastaging.noVaultSettings" (dict "settings" $settings "root" $) }}
     {{- $settings | toPrettyJson | nindent 4 }}

@@ -1,4 +1,4 @@
-{{- if .Values.vault.vaultBootstrapper.enabled }}
+{{- if and .Values.vault.enabled .Values.vault.vaultBootstrapper.enabled }}
 apiVersion: v1
 kind: ServiceAccount
 metadata:

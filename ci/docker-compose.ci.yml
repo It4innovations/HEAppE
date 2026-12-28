@@ -19,7 +19,7 @@ services:
       SA_PASSWORD: "Passw0rdSA123!"
       MSSQL_MEMORY_LIMIT_MB: "2048"
     ports:
-      - "1433:1433"
+      - "127.0.0.1:1433:1433"
     volumes:
       - sql_ci_vol:/var/opt/mssql
     healthcheck:
@@ -38,8 +38,8 @@ services:
     hostname: slurm-ci
     restart: unless-stopped
     ports:
-      - "2222:22"
-      - "6817:6817"
+      - "127.0.0.1:2222:22"
+      - "127.0.0.1:6817:6817"
     volumes:
       - shared_keys_vol:/shared_keys
     healthcheck:
@@ -58,7 +58,7 @@ services:
     hostname: sshnode-ci
     restart: unless-stopped
     ports:
-      - "2223:22"
+      - "127.0.0.1:2223:22"
     volumes:
       - shared_keys_vol:/shared_keys
     healthcheck:
@@ -76,7 +76,7 @@ services:
     hostname: pbs-mock-ci
     restart: unless-stopped
     ports:
-      - "2224:22"
+      - "127.0.0.1:2224:22"
     volumes:
       - shared_keys_vol:/shared_keys
     healthcheck:
@@ -94,7 +94,7 @@ services:
     hostname: qscheduler-ci
     restart: unless-stopped
     ports:
-      - "4300:4300"
+      - "127.0.0.1:4300:4300"
     healthcheck:
       test: ["CMD-SHELL", "curl -f http://localhost:4300/health || exit 1"]
       interval: 5s

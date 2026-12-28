@@ -11,8 +11,10 @@ Components deployed:
 {{- if .Values.mssql.enabled }}
   * Microsoft SQL Server
 {{- end }}
+{{- if .Values.vault.enabled }}
   * HashiCorp Vault
   * Vault Agent
+{{- end }}
 {{- if .Values.telemetry.enabled }}
   * OpenTelemetry Collector
   * Jaeger

@@ -45,6 +45,7 @@ public class RoleAssignmentBackgroundService : BackgroundService
 
                     _logger.LogInformation($"Syncing roles for {userGroups.Count} user groups.");
                     RoleAssignmentConfiguration.AssignAllRolesFromConfigToAllGroups(userGroups, workerUow, _logger);
+                    RoleAssignmentConfiguration.LogSystemAdministratorState(workerUow, _logger);
                 }
             }
             _logger.LogInformation("Role assignment synchronization finished successfully.");

@@ -5,6 +5,19 @@ All notable changes to this project will be documented in this file.
 The format is based on [Keep a Changelog](https://keepachangelog.com/en/1.1.0/),
 and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
+## V6.7.9
+
+### Security
+- **Administrator Scope:** The `Administrator` role applies only to its own project once a system administrator is defined (`RoleAssignments:Administrators` or a system role); instance-wide administration then requires a system administrator. While none is defined, every `Administrator` administers the whole instance as before, and the log says so at startup.
+- **Project Isolation:** Management, reporting and shared-task operations require a role in the project they work with; a deleted account can no longer sign in.
+- **Error Responses:** Failed authentication returns a fixed text with a trace ID; upstream error texts are only logged.
+- **Request Limits:** Finite request body size (REST API 2.2 GB, DataStaging API 2 GB, QScheduler payload 256 MB); the client-address header is used only from a proxy in `TrustedProxyNetworks`.
+- **QScheduler Payloads:** In-memory payloads are keyed by server-assigned task and specification IDs kept apart, and are limited to 1 GiB in total.
+- **Deployment:** Vault migration scripts take secrets from `VAULT_TOKEN` / `DB_PASSWORD` instead of arguments; the image build verifies the checksum of the OpenTelemetry install script (BuildKit required).
+### Added
+- **Deployment without Vault:** `VaultConnectorSettings:Enabled` (default `true`); `false` runs HEAppE without Vault and the Vault Agent (`vault.enabled` in the Helm chart, see `examples/values-no-vault.yaml`). Requires SSH CA authentication with ephemeral keys.
+- **SSH CA:** `SshCaSettings:UseEphemeralKeys` (default `false`) generates an Ed25519 key pair for each user in memory, has it signed by the SSH CA and discards it when the connections of the user are closed; the key is never stored. Requires `SshCaSettings:UseCertificateAuthorityForAuthentication` and, in the REST API, `JwtTokenIntrospectionConfiguration:IsEnabled`; the start stops otherwise.
+
 ## V6.7.8
 
 ### Added

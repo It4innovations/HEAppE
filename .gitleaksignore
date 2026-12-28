@@ -34,3 +34,6 @@ de87b13806666c9c9997e0bf11884fe9d6a4bd78:CertificateGenerator/Generators/ECDsaCe
 9853e521ea7d1ac69f181671b0d39f87f48d61b6:CertificateGenerator/ECDsaCertGenerator.cs:private-key:92
 c6037ed4e69d3a6b5e80306b8daa425fdf72f461:CertificateGenerator/CertificateGenerator.cs:private-key:265
 1057dbcc4cc3f25ae5eece3c45b651a9f52c7ae0:CertificateGenerator/CertificateGenerator.cs:private-key:265
+
+# PEM markers of the in-memory key generator, no key material (fixed in the next commit)
+4bac47a1a86aade880f7555ff8be27f9358637c2:Utils/EphemeralSshKeyStore.cs:private-key:110

@@ -11,7 +11,18 @@ data:
     {{- if and .Values.api.route.host (not $settings.ApplicationAPISettings.DeploymentSettings.Host) }}
     {{- $_ := set $settings.ApplicationAPISettings.DeploymentSettings "Host" (include "heappe.url" .) }}
     {{- end }}
+    {{- /* The application follows the chart: without Vault it must not try to reach one. */}}
+    {{- $vaultSettings := get $settings "VaultConnectorSettings" | default dict }}
+    {{- $_ := set $vaultSettings "Enabled" .Values.vault.enabled }}
+    {{- $_ := set $settings "VaultConnectorSettings" $vaultSettings }}
+    {{- if not .Values.vault.enabled }}
+    {{- $sshCa := get $settings "SshCaSettings" | default dict }}
+    {{- if not (and (get $sshCa "UseCertificateAuthorityForAuthentication") (get $sshCa "UseEphemeralKeys")) }}
+    {{- fail "vault.enabled=false requires api.appsettings.SshCaSettings.UseCertificateAuthorityForAuthentication=true and api.appsettings.SshCaSettings.UseEphemeralKeys=true" }}
+    {{- end }}
+    {{- end }}
 {{ $settings | toPrettyJson | nindent 4 }}
+{{- if .Values.vault.enabled }}
 ---
 apiVersion: v1
 kind: ConfigMap
@@ -60,6 +71,7 @@ data:
         num_retries = 3
       }
     }
+{{- end }}
 ---
 apiVersion: v1
 kind: ConfigMap

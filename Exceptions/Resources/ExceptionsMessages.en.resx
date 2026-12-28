@@ -456,6 +456,9 @@
   <data name="DbContextException_CredentialsProxyMismatch" xml:space="preserve">
     <value>ClusterAuthenticationCredentialId '{0}' has ClusterProjectCredentials with different ProxyConnection.</value>
   </data>
+  <data name="DbContextException_SeedSecretWithoutVault" xml:space="preserve">
+    <value>ClusterAuthenticationCredentialId '{0}' has a password or a private key in the seed, but Vault is disabled (VaultConnectorSettings:Enabled is false). Without Vault only SSH CA authentication with ephemeral keys is supported.</value>
+  </data>
   <data name="DbContextException_MaxPICount" xml:space="preserve">
     <value>ProjectId '{0}' has more than one PI.</value>
   </data>

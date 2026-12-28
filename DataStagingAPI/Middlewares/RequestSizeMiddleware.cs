@@ -27,6 +27,7 @@ public class RequestSizeMiddleware
         {
             context.Response.StatusCode = StatusCodes.Status413PayloadTooLarge;
             await context.Response.WriteAsync("Status Code: 413; Payload Too Large");
+            return;
         }
 
         await _next(context);

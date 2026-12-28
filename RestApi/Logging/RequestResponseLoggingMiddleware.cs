@@ -64,15 +64,10 @@ namespace HEAppE.RestApi.Logging
                 // Request body logging (buffering is already enabled by the early middleware)
                 try
                 {
-                    context.Request.Body.Position = 0;
-                    using (var reader = new StreamReader(context.Request.Body, Encoding.UTF8, true, 1024, true))
-                    {
-                        var body = await reader.ReadToEndAsync();
-                        context.Request.Body.Position = 0;
-                        var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
-                        var safeBody = SensitiveDataRedactor.RedactBody(body).Replace("\r", string.Empty).Replace("\n", string.Empty);
-                        _logger.LogDebug($"[HEAppE Request] Path: {safePath}, Body: {safeBody}");
-                    }
+                    var body = await ReadRequestBodyForLogAsync(context.Request);
+                    var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                    var safeBody = SensitiveDataRedactor.RedactBody(body).Replace("\r", string.Empty).Replace("\n", string.Empty);
+                    _logger.LogDebug($"[HEAppE Request] Path: {safePath}, Body: {safeBody}");
                 }
                 catch (BadHttpRequestException ex) when (ex.Message.Contains("Unexpected end of request content", StringComparison.OrdinalIgnoreCase))
                 {
@@ -88,25 +83,20 @@ namespace HEAppE.RestApi.Logging
                 await _next(context);
 
                 // Log response
-                if (context.Response.Body is MemoryStream responseBody)
+                if (context.Response.Body is CappedCaptureStream responseBody)
                 {
-                    responseBody.Seek(0, SeekOrigin.Begin);
                     try
                     {
-                        using (var reader = new StreamReader(responseBody, leaveOpen: true))
-                        {
-                            var responseText = await reader.ReadToEndAsync();
-                            var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
-                            var safeResponse = SensitiveDataRedactor.RedactBody(responseText).Replace("\r", string.Empty).Replace("\n", string.Empty);
-                            _logger.LogDebug(
-                                $"[HEAppE Response] Path: {safePath}, Status: {context.Response.StatusCode}, Body: {safeResponse}");
-                        }
+                        var responseText = responseBody.GetCapturedText();
+                        var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                        var safeResponse = SensitiveDataRedactor.RedactBody(responseText).Replace("\r", string.Empty).Replace("\n", string.Empty);
+                        _logger.LogDebug(
+                            $"[HEAppE Response] Path: {safePath}, Status: {context.Response.StatusCode}, Body: {safeResponse}");
                     }
                     catch (Exception ex)
                     {
                         _logger.LogWarning(ex, "Failed to read response body log context, connection might be aborted.");
                     }
-                    responseBody.Seek(0, SeekOrigin.Begin);
                 }
                 return;
             }
@@ -165,12 +155,14 @@ namespace HEAppE.RestApi.Logging
                 return;
             }
 
-            // Enable buffering early in case we need to read body on fallback
-            context.Request.EnableBuffering();
+            // Buffer the request only when its body is small enough to be logged; a large or
+            // unsized body is never read for the log
+            if (IsRequestBodyLoggable(context.Request))
+                context.Request.EnableBuffering();
 
-            // Wrap response stream
+            // The response is written straight to the client; only its beginning is kept for the log
             var originalBodyStream = context.Response.Body;
-            using var responseBodyStream = new MemoryStream();
+            var responseBodyStream = new CappedCaptureStream(originalBodyStream, MaxLoggedBodyBytes);
             context.Response.Body = responseBodyStream;
 
             try
@@ -203,11 +195,9 @@ namespace HEAppE.RestApi.Logging
 
             LogRequestCompleted(context, startTimestamp, traceId, failed: false);
 
-            // If the late middleware executed, it already logged everything. We just need to copy the buffer back.
+            // If the late middleware executed, it already logged everything.
             if (context.Items.ContainsKey("LateLogging_Executed"))
             {
-                responseBodyStream.Seek(0, SeekOrigin.Begin);
-                await responseBodyStream.CopyToAsync(originalBodyStream);
                 context.Response.Body = originalBodyStream;
                 return;
             }
@@ -215,15 +205,10 @@ namespace HEAppE.RestApi.Logging
             // Fallback request body logging (under SYSTEM context) for requests that failed before late logging ran
             try
             {
-                context.Request.Body.Position = 0;
-                using (var reader = new StreamReader(context.Request.Body, Encoding.UTF8, true, 1024, true))
-                {
-                    var body = await reader.ReadToEndAsync();
-                    context.Request.Body.Position = 0;
-                    var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
-                    var safeBody = SensitiveDataRedactor.RedactBody(body).Replace("\r", string.Empty).Replace("\n", string.Empty);
-                    _logger.LogDebug($"[HEAppE Request] Path: {safePath}, Body: {safeBody}");
-                }
+                var body = await ReadRequestBodyForLogAsync(context.Request);
+                var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                var safeBody = SensitiveDataRedactor.RedactBody(body).Replace("\r", string.Empty).Replace("\n", string.Empty);
+                _logger.LogDebug($"[HEAppE Request] Path: {safePath}, Body: {safeBody}");
             }
             catch (Exception ex)
             {
@@ -231,27 +216,50 @@ namespace HEAppE.RestApi.Logging
             }
 
             // Response body logging
-            responseBodyStream.Seek(0, SeekOrigin.Begin);
             try
             {
-                using (var reader = new StreamReader(responseBodyStream, leaveOpen: true))
-                {
-                    var responseText = await reader.ReadToEndAsync();
-                    var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
-                    var safeResponse = SensitiveDataRedactor.RedactBody(responseText).Replace("\r", string.Empty).Replace("\n", string.Empty);
-                    _logger.LogDebug(
-                        $"[HEAppE Response] Path: {safePath}, Status: {context.Response.StatusCode}, Body: {safeResponse}");
-                }
+                var responseText = responseBodyStream.GetCapturedText();
+                var safePath = context.Request.Path.Value?.Replace("\r", string.Empty).Replace("\n", string.Empty);
+                var safeResponse = SensitiveDataRedactor.RedactBody(responseText).Replace("\r", string.Empty).Replace("\n", string.Empty);
+                _logger.LogDebug(
+                    $"[HEAppE Response] Path: {safePath}, Status: {context.Response.StatusCode}, Body: {safeResponse}");
             }
             catch (Exception ex)
             {
                 _logger.LogWarning(ex, "Failed to read response body log context, connection might be aborted.");
             }
 
-            // Copy back the response
-            responseBodyStream.Seek(0, SeekOrigin.Begin);
-            await responseBodyStream.CopyToAsync(originalBodyStream);
             context.Response.Body = originalBodyStream;
+        }
+
+        /// <summary>
+        ///     Largest request or response body that is written to the debug log.
+        /// </summary>
+        internal const int MaxLoggedBodyBytes = 16 * 1024;
+
+        private static bool IsRequestBodyLoggable(HttpRequest request)
+        {
+            return request.ContentLength is >= 0 and <= MaxLoggedBodyBytes;
+        }
+
+        /// <summary>
+        ///     Returns the request body for the debug log. Only a body with a known, small size is read,
+        ///     so logging can never pull an upload of arbitrary size into memory.
+        /// </summary>
+        private static async Task<string> ReadRequestBodyForLogAsync(HttpRequest request)
+        {
+            if (!IsRequestBodyLoggable(request))
+                return request.ContentLength.HasValue
+                    ? $"[body of {request.ContentLength.Value} bytes not logged]"
+                    : "[body of unknown size not logged]";
+
+            if (!request.Body.CanSeek) return "[body not buffered]";
+
+            request.Body.Position = 0;
+            using var reader = new StreamReader(request.Body, Encoding.UTF8, true, 1024, true);
+            var body = await reader.ReadToEndAsync();
+            request.Body.Position = 0;
+            return body;
         }
 
         /// <summary>
@@ -294,6 +302,84 @@ namespace HEAppE.RestApi.Logging
                 LoggingUtils.RemoveJobIdFromLogThreadContext();
                 log4net.LogicalThreadContext.Properties.Remove("requestId");
             }
+        }
+    }
+
+    /// <summary>
+    ///     Response stream that passes every write to the real response and keeps a copy of at most
+    ///     the first <c>limit</c> bytes for the debug log.
+    /// </summary>
+    internal sealed class CappedCaptureStream : Stream
+    {
+        private readonly Stream _inner;
+        private readonly int _limit;
+        private readonly MemoryStream _captured = new();
+        private long _written;
+
+        public CappedCaptureStream(Stream inner, int limit)
+        {
+            _inner = inner;
+            _limit = limit;
+        }
+
+        public string GetCapturedText()
+        {
+            var text = Encoding.UTF8.GetString(_captured.GetBuffer(), 0, (int)_captured.Length);
+            return _written > _captured.Length ? $"{text}... [{_written} bytes in total, truncated]" : text;
+        }
+
+        private void Capture(ReadOnlySpan<byte> buffer)
+        {
+            _written += buffer.Length;
+            var free = _limit - (int)_captured.Length;
+            if (free > 0) _captured.Write(buffer[..Math.Min(free, buffer.Length)]);
+        }
+
+        public override bool CanRead => false;
+        public override bool CanSeek => false;
+        public override bool CanWrite => true;
+        public override long Length => throw new NotSupportedException();
+
+        public override long Position
+        {
+            get => throw new NotSupportedException();
+            set => throw new NotSupportedException();
+        }
+
+        public override void Flush() => _inner.Flush();
+        public override Task FlushAsync(System.Threading.CancellationToken cancellationToken) => _inner.FlushAsync(cancellationToken);
+        public override int Read(byte[] buffer, int offset, int count) => throw new NotSupportedException();
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+
+        public override void Write(byte[] buffer, int offset, int count)
+        {
+            Capture(buffer.AsSpan(offset, count));
+            _inner.Write(buffer, offset, count);
+        }
+
+        public override void Write(ReadOnlySpan<byte> buffer)
+        {
+            Capture(buffer);
+            _inner.Write(buffer);
+        }
+
+        public override Task WriteAsync(byte[] buffer, int offset, int count, System.Threading.CancellationToken cancellationToken)
+        {
+            Capture(buffer.AsSpan(offset, count));
+            return _inner.WriteAsync(buffer, offset, count, cancellationToken);
+        }
+
+        public override ValueTask WriteAsync(ReadOnlyMemory<byte> buffer, System.Threading.CancellationToken cancellationToken = default)
+        {
+            Capture(buffer.Span);
+            return _inner.WriteAsync(buffer, cancellationToken);
+        }
+
+        protected override void Dispose(bool disposing)
+        {
+            if (disposing) _captured.Dispose();
+            base.Dispose(disposing);
         }
     }
 }

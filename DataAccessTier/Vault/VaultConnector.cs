@@ -64,6 +64,8 @@ public class VaultConnector : IVaultConnector
     /// </summary>
     public async Task<ClusterProjectCredentialVaultPart> GetClusterAuthenticationCredentials(long id)
     {
+        if (!VaultConnectorSettings.Enabled) return ClusterProjectCredentialVaultPart.Empty;
+
         _logger.LogDebug($"Fetching credentials for ID: {id} from Vault.");
 
         if (_cache.TryGetValue(id, out var entry))
@@ -155,6 +157,14 @@ public class VaultConnector : IVaultConnector
     /// </summary>
     public async Task<bool> SetClusterAuthenticationCredentialsAsync(ClusterProjectCredentialVaultPart data)
     {
+        if (!VaultConnectorSettings.Enabled)
+        {
+            if (HasSecret(data))
+                throw new HEAppE.Exceptions.External.SecureVaultException(
+                    $"Vault is disabled (VaultConnectorSettings:Enabled is false), so the password or the private key of the cluster authentication credentials with ID {data.Id} cannot be stored. Without Vault only SSH CA authentication with ephemeral keys is supported.");
+            return true;
+        }
+
         var path = $"{_clusterAuthenticationCredentialsPath}/{data.Id}";
         var content = data.AsVaultDataJsonObject();
         using var payload = new StringContent(content, Encoding.UTF8, "application/json");
@@ -206,6 +216,8 @@ public class VaultConnector : IVaultConnector
     /// </summary>
     public async Task DeleteClusterAuthenticationCredentialsAsync(long id)
     {
+        if (!VaultConnectorSettings.Enabled) return;
+
         var path = $"{_clusterAuthenticationCredentialsPath}/{id}";
         var sw = System.Diagnostics.Stopwatch.StartNew();
 
@@ -234,6 +246,18 @@ public class VaultConnector : IVaultConnector
             RecordVaultTelemetry("DeleteClusterAuthenticationCredentials", sw.ElapsedMilliseconds, false, "500", ex.Message, path);
             throw;
         }
+    }
+
+    private static bool HasSecret(ClusterProjectCredentialVaultPart data)
+    {
+        return !string.IsNullOrEmpty(data.Password) || !string.IsNullOrEmpty(data.PrivateKey) ||
+               !string.IsNullOrEmpty(data.PrivateKeyPassword) || !string.IsNullOrEmpty(data.PrivateKeyCertificate);
+    }
+
+    private static HEAppE.Exceptions.External.SecureVaultException ClusterSecretsUnavailable(long clusterId)
+    {
+        return new HEAppE.Exceptions.External.SecureVaultException(
+            $"Vault is disabled (VaultConnectorSettings:Enabled is false), so secrets of the cluster with ID {clusterId} cannot be stored.");
     }
 
     private static void RecordVaultTelemetry(string operation, long durationMs, bool isSuccess, string statusCode, string errorMessage, string path, long? clusterId = null)
@@ -269,6 +293,12 @@ public class VaultConnector : IVaultConnector
 
     public async Task<byte[]> CreateSnapshot()
     {
+        if (!VaultConnectorSettings.Enabled)
+        {
+            _logger.LogInformation("Vault is disabled, the Vault snapshot is skipped.");
+            return Array.Empty<byte>();
+        }
+
         _logger.LogInformation("Initiating Vault backup using TAR format.");
     
         string vaultSourcePath = "/opt/vault-backup-access/data";
@@ -297,6 +327,8 @@ public class VaultConnector : IVaultConnector
 
     public async Task<string?> GetClusterSecretAsync(long clusterId, string secretKey)
     {
+        if (!VaultConnectorSettings.Enabled) return null;
+
         var path = $"v1/HEAppE/data/ClusterSecrets/{clusterId}";
         var sw = System.Diagnostics.Stopwatch.StartNew();
         try
@@ -329,6 +361,8 @@ public class VaultConnector : IVaultConnector
 
     public async Task<bool> SetClusterSecretAsync(long clusterId, string secretKey, string secretValue)
     {
+        if (!VaultConnectorSettings.Enabled) throw ClusterSecretsUnavailable(clusterId);
+
         var path = $"v1/HEAppE/data/ClusterSecrets/{clusterId}";
         
         // Fetch existing secrets under this cluster path first to prevent overwriting other keys!
@@ -386,6 +420,8 @@ public class VaultConnector : IVaultConnector
 
     public async Task DeleteClusterSecretsAsync(long clusterId)
     {
+        if (!VaultConnectorSettings.Enabled) return;
+
         var path = $"v1/HEAppE/data/ClusterSecrets/{clusterId}";
         var sw = System.Diagnostics.Stopwatch.StartNew();
         try
@@ -416,6 +452,8 @@ public class VaultConnector : IVaultConnector
 
     public async Task<Dictionary<string, string>?> GetClusterSecretsAsync(long clusterId)
     {
+        if (!VaultConnectorSettings.Enabled) return null;
+
         var path = $"v1/HEAppE/data/ClusterSecrets/{clusterId}";
         var sw = System.Diagnostics.Stopwatch.StartNew();
         try
@@ -455,6 +493,12 @@ public class VaultConnector : IVaultConnector
 
     public async Task<bool> SetClusterSecretsAsync(long clusterId, Dictionary<string, string> secrets)
     {
+        if (!VaultConnectorSettings.Enabled)
+        {
+            if (secrets != null && secrets.Count > 0) throw ClusterSecretsUnavailable(clusterId);
+            return true;
+        }
+
         var path = $"v1/HEAppE/data/ClusterSecrets/{clusterId}";
         var content = JsonSerializer.Serialize(new { data = secrets });
         using var payload = new StringContent(content, Encoding.UTF8, "application/json");

@@ -362,7 +362,8 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
     public bool AuthorizeUserForJobInfo(AdaptorUser loggedUser, SubmittedJobInfo jobInfo, bool isAdminOverride = false)
     {
-        if (isAdminOverride || loggedUser.IsAdministrator())
+        // An Administrator of another project has no access to the job
+        if (isAdminOverride || RoleAssignmentConfiguration.IsAdministratorForProject(loggedUser, jobInfo.Project?.Id))
         {
             return true;
         }
@@ -371,7 +372,7 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
 
     public bool AuthorizeUserForTaskInfo(AdaptorUser loggedUser, SubmittedTaskInfo taskInfo, bool checkSharedJobInfoAccess = false)
     {
-        if (loggedUser.IsAdministrator())
+        if (RoleAssignmentConfiguration.IsAdministratorForProject(loggedUser, taskInfo.Project?.Id))
         {
             return true;
         }
@@ -381,7 +382,12 @@ public class UserAndLimitationManagementLogic : IUserAndLimitationManagementLogi
         if (!checkSharedJobInfoAccess || taskInfo.Project == null) 
             return false;
         var project = _unitOfWork.ProjectRepository.GetById(taskInfo.Project.Id);
-        return project is { IsOneToOneMapping: false };
+        if (project is not { IsOneToOneMapping: false })
+            return false;
+
+        // Jobs are shared only among the members of the project
+        return loggedUser.AdaptorUserUserGroupRoles?.Any(r =>
+            !r.IsDeleted && r.AdaptorUserGroup != null && r.AdaptorUserGroup.ProjectId == project.Id) ?? false;
     }
 
     public IList<ResourceUsage> GetCurrentUsageAndLimitationsForUser(AdaptorUser loggedUser,

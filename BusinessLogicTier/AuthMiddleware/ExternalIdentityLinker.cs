@@ -38,7 +38,18 @@ public static class ExternalIdentityLinker
         }
 
         var user = await unitOfWork.AdaptorUserRepository.GetByIdpSubIgnoreQueryFiltersAsync(subject);
-        if (user != null) return user;
+        if (user != null)
+        {
+            // The lookup ignores the soft-delete filter so that a deleted account is not registered
+            // again under the same subject. A deleted account must not sign in.
+            if (user.IsDeleted)
+            {
+                logger.LogWarning($"{logPrefix} Account Id '{user.Id}' linked to IdP sub '{LogSanitizer.Sanitize(subject)}' is deleted; access was rejected.");
+                throw new AuthenticationTypeException("InvalidToken");
+            }
+
+            return user;
+        }
 
         var byName = string.IsNullOrEmpty(username)
             ? null

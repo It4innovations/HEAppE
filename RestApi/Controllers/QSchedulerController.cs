@@ -218,12 +218,19 @@ public class QSchedulerController : BaseController<QSchedulerController>
         HEAppE.DomainObjects.ClusterInformation.ClusterConnectionProtocol connectionProtocol;
         using (var unitOfWork = HEAppE.DataAccessTier.Factory.UnitOfWork.UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger))
         {
+            // The caller is authenticated and authorized for the project before any uploaded file is read
+            HEAppE.ServiceTier.UserAndLimitationManagement.UserAndLimitationManagementService.GetValidatedUserForSessionCode(
+                parsedModel.SessionCode, unitOfWork, userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger,
+                HEAppE.DomainObjects.UserAndLimitationManagement.Enums.AdaptorUserRoleType.Submitter,
+                parsedModel.JobSpecification.ProjectId, _expirioService);
+
             var cluster = unitOfWork.ClusterRepository.GetById(parsedModel.JobSpecification.ClusterId);
             if (cluster == null) return NotFound("Cluster not found.");
             connectionProtocol = cluster.ConnectionProtocol;
         }
 
         var inMemoryPayloads = new Dictionary<string, byte[]>();
+        var payloadSpecificationIds = new List<long>();
         HEAppE.ExtModels.JobManagement.Models.SubmittedJobInfoExt createdJob = null;
         try
         {
@@ -239,11 +246,19 @@ public class QSchedulerController : BaseController<QSchedulerController>
                         var file = Request.Form.Files[qTask.PayloadPartName];
                         if (file != null)
                         {
-                            using var ms = new System.IO.MemoryStream();
-                            await file.CopyToAsync(ms);
-                            var bytes = ms.ToArray();
+                            if (file.Length > HEAppE.Utils.QSchedulerPayloadContext.MaxPayloadBytes)
+                            {
+                                return StatusCode(StatusCodes.Status413PayloadTooLarge,
+                                    $"Payload '{qTask.PayloadPartName}' exceeds the limit of {HEAppE.Utils.QSchedulerPayloadContext.MaxPayloadBytes} bytes.");
+                            }
+
+                            // One buffer of the exact size; the payload is bound to its task once the task has an ID
+                            var bytes = new byte[file.Length];
+                            await using (var payloadStream = file.OpenReadStream())
+                            {
+                                await payloadStream.ReadExactlyAsync(bytes);
+                            }
                             inMemoryPayloads[qTask.Name] = bytes;
-                            HEAppE.Utils.QSchedulerPayloadContext.StoreByName(qTask.Name, bytes);
                         }
                     }
                 }
@@ -262,6 +277,16 @@ public class QSchedulerController : BaseController<QSchedulerController>
                     if (createdTask != null && createdTask.Id.HasValue)
                     {
                         HEAppE.Utils.QSchedulerPayloadContext.StoreByTaskId(createdTask.Id.Value, bytes);
+
+                        // The scheduler adapter asks for the payload by the ID of the task specification
+                        using var unitOfWork = HEAppE.DataAccessTier.Factory.UnitOfWork.UnitOfWorkFactory.GetUnitOfWorkFactory().CreateUnitOfWork(_logger);
+                        var specificationId = unitOfWork.SubmittedTaskInfoRepository
+                            .GetByIdWithJobSpecification(createdTask.Id.Value)?.Specification?.Id;
+                        if (specificationId.HasValue)
+                        {
+                            payloadSpecificationIds.Add(specificationId.Value);
+                            HEAppE.Utils.QSchedulerPayloadContext.StoreBySpecificationId(specificationId.Value, bytes);
+                        }
                     }
                 }
             }
@@ -318,6 +343,11 @@ public class QSchedulerController : BaseController<QSchedulerController>
                     }
                 }
 
+                foreach (var specificationId in payloadSpecificationIds)
+                {
+                    HEAppE.Utils.QSchedulerPayloadContext.RemoveBySpecificationId(specificationId);
+                }
+
                 // Try to clean up created job if submission failed
                 try
                 {
@@ -332,11 +362,6 @@ public class QSchedulerController : BaseController<QSchedulerController>
         }
         finally
         {
-            // Clean up temporary name mappings for this request
-            foreach (var name in inMemoryPayloads.Keys)
-            {
-                HEAppE.Utils.QSchedulerPayloadContext.RemoveByName(name);
-            }
             HEAppE.Utils.QSchedulerPayloadContext.CleanupExpired();
         }
     }

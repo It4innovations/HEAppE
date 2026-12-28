@@ -487,6 +487,7 @@ public class MiddlewareContext : DbContext
     private async Task EnsureDatabaseSeededAsync()
     {
         _logger.LogInformation("Seed data into tha database started.");
+        ValidateSeedCredentialsWithoutVault(MiddlewareContextSettings.ClusterAuthenticationCredentials);
 
         await InsertOrUpdateSeedDataAsync(MiddlewareContextSettings.AdaptorUserRoles);
         await InsertOrUpdateSeedDataAsync(MiddlewareContextSettings.AdaptorUsers);
@@ -674,6 +675,21 @@ public class MiddlewareContext : DbContext
         SaveChanges();
         _logger.LogInformation("Seed data into the database completed.");
         MiddlewareContextSettings.Clear();
+    }
+
+    /// <summary>
+    ///     Without Vault there is no place to keep a password or a private key, so a seed that holds one
+    ///     stops the start instead of losing the secret silently.
+    /// </summary>
+    internal static void ValidateSeedCredentialsWithoutVault(
+        IEnumerable<ClusterAuthenticationCredentials> clusterAuthenticationCredentials)
+    {
+        if (HEAppE.DataAccessTier.Vault.Settings.VaultConnectorSettings.Enabled || clusterAuthenticationCredentials == null) return;
+
+        foreach (var cred in clusterAuthenticationCredentials)
+            if (!string.IsNullOrEmpty(cred.Password) || !string.IsNullOrEmpty(cred.PrivateKey) ||
+                !string.IsNullOrEmpty(cred.PrivateKeyPassphrase) || !string.IsNullOrEmpty(cred.PrivateKeyCertificate))
+                throw new DbContextException("SeedSecretWithoutVault", cred.Id);
     }
 
     private void ValidateSeed()

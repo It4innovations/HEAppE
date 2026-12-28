@@ -9,6 +9,8 @@ using Microsoft.Extensions.Logging;
 using Renci.SshNet;
 using Timer = System.Timers.Timer;
 using HEAppE.Exceptions.Internal;
+using HEAppE.Utils;
+using SshCaAPI.Configuration;
 
 namespace HEAppE.ConnectionPool
 {
@@ -55,7 +57,7 @@ namespace HEAppE.ConnectionPool
         private readonly TimeSpan _maxUnusedDuration;
         private int _currentTotalPhysicalConnectionsCount;
         
-        private readonly ConcurrentDictionary<(long, long?), SharedUserContext> _userContexts;
+        private readonly ConcurrentDictionary<(long, long?, string), SharedUserContext> _userContexts;
         private readonly int _connectionRetryAttempts = 3;
         private readonly int _connectionTimeoutMs = 30000;
         private volatile bool _disposed;
@@ -95,7 +97,7 @@ namespace HEAppE.ConnectionPool
             _maxConnectionsPerUser = maxSize; 
             _maxSessionsPerConnection = maxSessionsPerConnection;
             _adapter = adapter;
-            _userContexts = new ConcurrentDictionary<(long, long?), SharedUserContext>();
+            _userContexts = new ConcurrentDictionary<(long, long?, string), SharedUserContext>();
             _connectionRetryAttempts = retryAttempts;
             _connectionTimeoutMs = timeoutMs;
             _acquireTimeoutMs = acquireTimeoutMs;
@@ -126,7 +128,12 @@ namespace HEAppE.ConnectionPool
                 throw new ObjectDisposedException(nameof(ConnectionPool), "Cannot acquire connection from a disposed ConnectionPool.");
 
             _logger.LogDebug($"[User:{credentials.Username} (ID:{credentials.Id})] [Target:{GetProtocolName()}://{TargetNodeStr}] Requesting connection.");
-            var poolKey = (credentials.Id, credentials.SessionUserId);
+            // With ephemeral SSH keys every user has an own key and certificate, so the connections of two
+            // users are never shared, whatever the caller set as the session user.
+            string userPartition = SshCaSettings.UseEphemeralKeys && !string.IsNullOrWhiteSpace(sshCaToken)
+                ? EphemeralSshKeyStore.GetUserPartition(sshCaToken)
+                : null;
+            var poolKey = (credentials.Id, credentials.SessionUserId, userPartition);
             var userContext = _userContexts.GetOrAdd(poolKey, key => {
                 _logger.LogDebug($"[User:{credentials.Username} (ID:{key.Item1})] [SessionUser:{key.Item2}] [Target:{GetProtocolName()}://{TargetNodeStr}] Creating new SharedUserContext with capacity {_maxConnectionsPerUser}");
                 return new SharedUserContext(_maxConnectionsPerUser, _maxSessionsPerConnection);
@@ -277,7 +284,7 @@ namespace HEAppE.ConnectionPool
 
                                     _logger.LogDebug($"[User:{credentials.Username} (ID:{credentials.Id})] [Target:{GetProtocolName()}://{TargetNodeStr}] Initializing new physical connection. Total connections: {_currentTotalPhysicalConnectionsCount + 1}");
                                     await EnsureVaultDataLoadedAsync(credentials);
-                                    var newConnection = await InitializeConnectionAsync(credentials, cluster, sshCaToken, lexisToken, refreshSshCaToken);
+                                    var newConnection = await InitializeConnectionAsync(credentials, cluster, sshCaToken, lexisToken, refreshSshCaToken, userPartition);
                                     emptySlot.ConnectionInfo = newConnection;
                                     emptySlot.ReferenceCount = 1;
 
@@ -327,7 +334,7 @@ namespace HEAppE.ConnectionPool
             if (connection == null)
                 return;
 
-            var poolKey = (connection.AuthCredentials.Id, connection.AuthCredentials.SessionUserId);
+            var poolKey = (connection.AuthCredentials.Id, connection.AuthCredentials.SessionUserId, connection.UserPartition);
             if (_userContexts.TryGetValue(poolKey, out var userContext))
             {
                 for (int i = 0; i < userContext.Slots.Length; i++)
@@ -450,10 +457,11 @@ namespace HEAppE.ConnectionPool
 
                                 if (allEmpty)
                                 {
-                                    if (((System.Collections.Generic.ICollection<System.Collections.Generic.KeyValuePair<(long, long?), SharedUserContext>>)_userContexts).Remove(
-                                        new System.Collections.Generic.KeyValuePair<(long, long?), SharedUserContext>(userEntry.Key, userContext)))
+                                    if (((System.Collections.Generic.ICollection<System.Collections.Generic.KeyValuePair<(long, long?, string), SharedUserContext>>)_userContexts).Remove(
+                                        new System.Collections.Generic.KeyValuePair<(long, long?, string), SharedUserContext>(userEntry.Key, userContext)))
                                     {
                                         _logger.LogDebug($"[User:ID:{userEntry.Key.Item1}] [SessionUser:{userEntry.Key.Item2}] [Target:{GetProtocolName()}://{TargetNodeStr}] Removed idle empty SharedUserContext from pool.");
+                                        DiscardEphemeralKey(userEntry.Key);
                                     }
                                 }
                             }
@@ -481,6 +489,16 @@ namespace HEAppE.ConnectionPool
                     }
                 }
             });
+        }
+
+        /// <summary>
+        ///     The ephemeral SSH key of a user lives as long as the connections of that user in this pool.
+        /// </summary>
+        private void DiscardEphemeralKey((long, long?, string) poolKey)
+        {
+            if (poolKey.Item3 == null) return;
+            if (EphemeralSshKeyStore.Remove(EphemeralSshKeyStore.BuildScope(_masterNodeName, poolKey.Item1, poolKey.Item3)))
+                _logger.LogDebug($"[User:ID:{poolKey.Item1}] [Target:{GetProtocolName()}://{TargetNodeStr}] Ephemeral SSH key discarded.");
         }
 
         private async Task EnsureVaultDataLoadedAsync(ClusterAuthenticationCredentials cred)
@@ -561,13 +579,13 @@ namespace HEAppE.ConnectionPool
             return false;
         }
 
-        private async Task<ConnectionInfo> InitializeConnectionAsync(ClusterAuthenticationCredentials cred, Cluster cluster, string sshCaToken, string lexisToken, Func<Task<string>>? refreshSshCaToken = null)
+        private async Task<ConnectionInfo> InitializeConnectionAsync(ClusterAuthenticationCredentials cred, Cluster cluster, string sshCaToken, string lexisToken, Func<Task<string>>? refreshSshCaToken = null, string userPartition = null)
         {
             await EnsureVaultDataLoadedAsync(cred);
 
             int maxRetries = _connectionRetryAttempts;
             int currentAttempt = 0;
-            ConnectionInfo connection = new ConnectionInfo { LastUsed = DateTime.UtcNow, AuthCredentials = cred };
+            ConnectionInfo connection = new ConnectionInfo { LastUsed = DateTime.UtcNow, AuthCredentials = cred, UserPartition = userPartition };
             
             // Note: username might change after CreateConnectionObjectAsync (e.g. for SSH CA)
             string username = cred.Username;
@@ -712,6 +730,7 @@ namespace HEAppE.ConnectionPool
                 }
                 try { userContext.UserSemaphore?.Dispose(); } catch { }
                 try { userContext.ActiveSessionsSemaphore?.Dispose(); } catch { }
+                try { DiscardEphemeralKey(userEntry.Key); } catch { }
             }
             _userContexts.Clear();
         }

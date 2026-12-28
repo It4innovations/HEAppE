@@ -121,6 +121,8 @@ public class Startup
         Configuration.Bind("HealthCheckSettings", new HealthCheckSettings());
         Configuration.Bind("ExpirioSettings", new ExpirioSettings());
         Configuration.Bind("JwtTokenIntrospectionConfiguration", new JwtTokenIntrospectionConfiguration());
+        // Checked once all the settings it reads are bound
+        VaultConnectorSettings.ValidateDeploymentMode(JwtTokenIntrospectionConfiguration.IsEnabled);
 
         // Unified Token Exchange: bind targets from configuration
         var tokenExchangeTargets = new List<TokenExchangeTargetConfiguration>();
@@ -358,6 +360,20 @@ public class Startup
         app.UseRequestLocalization();
         app.UseMiddleware<RequestResponseLoggingMiddleware>(false);
         app.UseMiddleware<ExceptionMiddleware>();
+        // The client-address header is set by the reverse proxy. Sent by any other peer it comes from
+        // the client itself and would let it choose the address that the rate limits are counted for.
+        var realIpHeader = Configuration["IpRateLimiting:RealIpHeader"];
+        if (!string.IsNullOrWhiteSpace(realIpHeader))
+        {
+            app.Use((context, next) =>
+            {
+                if (context.Request.Headers.ContainsKey(realIpHeader) &&
+                    !HEAppE.Utils.Security.TrustedProxy.IsTrusted(context.Connection.RemoteIpAddress, ApplicationAPIConfiguration.TrustedProxyNetworks))
+                    context.Request.Headers.Remove(realIpHeader);
+                return next(context);
+            });
+        }
+
         app.UseIpRateLimiting();
         app.UseStatusCodePages();
         app.UseStaticFiles();

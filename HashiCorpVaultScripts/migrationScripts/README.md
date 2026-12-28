@@ -9,8 +9,10 @@ Before performing any update, it is important to back up the entire database. Pe
 Next, you need to export the data into a format that can be imported into Hashicorp Vault. Use the script `backupDataToCsv.sh` for this purpose.
 
 ```bash
-./backupDataToCsv.sh
+DB_PASSWORD='<password>' ./backupDataToCsv.sh -d <DB_NAME> -u <DB_USER>
 ```
+
+The database password is read from the `DB_PASSWORD` environment variable; when it is not set, the script asks for it. It is not accepted on the command line.
 
 This script will create a CSV format data export, which will be subsequently processed by the `importDataToVault.sh` script.
 
@@ -31,7 +33,9 @@ Before importing data into the vault, it is necessary to initialize the vault. U
 After successfully initializing the vault, you can import the data using the `importDataToVault.sh` script.
 
 ```bash
-./importDataToVault.sh
+VAULT_TOKEN='<root_token>' ./importDataToVault.sh
 ```
+
+The Vault root token is read from the `VAULT_TOKEN` environment variable; when it is not set, the script asks for it. It is not accepted on the command line. `jq` has to be installed.
 
 The migration is now complete. It is recommended to verify that all data has been correctly imported and that the application is functioning as expected.

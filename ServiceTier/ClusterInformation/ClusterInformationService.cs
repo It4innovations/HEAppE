@@ -218,7 +218,7 @@ public class ClusterInformationService : IClusterInformationService
 
         // Validate user and projects
         var (loggedUser, projectIds) = UserAndLimitationManagementService
-            .GetValidatedUserForSessionCode(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, AdaptorUserRoleType.Administrator, _expirioService);
+            .GetValidatedInstanceAdministrator(sessionCode, unitOfWork, _userOrgService, _sshCertificateAuthorityService, _httpContextKeys, _logger, _expirioService);
 
         if (loggedUser is null || !projectIds.Any())
             throw new Exception("Operation permission denied.");
